@@ -160,7 +160,7 @@
   --color-warning-bg: rgba(245, 158, 11, 0.12);
   --color-error: #EF4444;
   --color-error-bg: rgba(239, 68, 68, 0.12);
-  --color-info: #3B82F6;
+  --color-info: #2563EB;
   --color-info-bg: rgba(59, 130, 246, 0.12);
   
   /* 🎯 Focus Ring */
@@ -227,7 +227,7 @@ html:not([data-theme]) {
   --ai-dark: var(--color-brand-600);
   --ai-soft: #C7D2FE;
   --ai-bg: var(--color-brand-alpha-12);
-  --ai-border: rgba(99, 102, 241, 0.25);
+  --ai-border: rgba(37, 99, 235, 0.25);
   
   --success: var(--color-success);
   --success-bg: var(--color-success-bg);
@@ -350,7 +350,7 @@ html[data-theme='light'] {
   --ai-dark: var(--color-brand-600);
   --ai-soft: #312E81;  /* 深紫蓝 - 确保可读性 */
   --ai-bg: var(--color-brand-alpha-12);
-  --ai-border: rgba(99, 102, 241, 0.2);
+  --ai-border: rgba(37, 99, 235, 0.2);
   
   --success: #16A34A;
   --success-bg: rgba(22, 163, 74, 0.08);

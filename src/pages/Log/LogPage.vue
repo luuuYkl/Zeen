@@ -5,24 +5,25 @@
     <template #actions>
       <div class="desktop-actions">
         <a-button type="outline" size="small" @click="exportLogs">
-          <template #icon>📥</template>
+          <template #icon><IconDownload /></template>
           导出
         </a-button>
         <a-button type="primary" size="small" @click="generateReport">
-          <template #icon>📊</template>
+          <template #icon><IconBarChart /></template>
           生成报告
         </a-button>
       </div>
       <div class="mobile-actions">
         <a-button type="primary" size="small" @click="generateReport">
-          <template #icon>📊</template>
+          <template #icon><IconBarChart /></template>
           报告
         </a-button>
       </div>
     </template>
 
     <PullToRefresh @refresh="handleRefresh">
-      <div class="log-content">
+      <div class="page-wrapper">
+        <div class="log-content">
         <!-- 第一部分：今日概览 -->
         <section class="today-overview">
           <div class="overview-cards">
@@ -261,6 +262,7 @@
           </div>
         </section>
       </div>
+      </div>
     </PullToRefresh>
 
     <!-- 确认对话框 -->
@@ -325,6 +327,7 @@ import { API } from "@/services/api";
 import PageScaffold from "@/components/common/PageScaffold.vue";
 import PullToRefresh from "@/components/common/PullToRefresh.vue";
 import { Message } from "@arco-design/web-vue";
+import { IconDownload, IconBarChart } from "@arco-design/web-vue/es/icon";
 import LogGroupSection from "@/components/log/LogGroupSection.vue";
 import LogCard from "@/components/log/LogCard.vue";
 import { 
@@ -1078,6 +1081,15 @@ onMounted(async () => {
 
 <style scoped>
 /* ============ 页面布局 ============ */
+.page-wrapper {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  max-width: 1250px;
+  margin: 0 auto;
+}
+
 .log-content {
   display: flex;
   flex-direction: column;
@@ -1423,13 +1435,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.log-content {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.5;
 }
 
 .log-tags {
@@ -1779,6 +1784,10 @@ onMounted(async () => {
 }
 
 @media (max-width: 768px) {
+  .page-wrapper {
+    padding: var(--space-3);
+  }
+
   .overview-cards {
     grid-template-columns: repeat(2, 1fr);
     gap: var(--space-2);

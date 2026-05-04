@@ -7,7 +7,7 @@
   >
     <!-- 主体布局 -->
     <div class="app-body" :class="{ 'app-body--full': !showNavigation }">
-      <!-- 左侧导航（始终折叠：仅图标） -->
+      <!-- 左侧导航（桌面端：图标侧边栏） -->
       <aside
         class="app-sidebar"
         v-if="showNavigation"
@@ -15,7 +15,9 @@
         aria-label="主导航菜单"
       >
         <div class="sidebar-header">
-          <span class="sidebar-logo" aria-hidden="true">📋</span>
+          <span class="sidebar-logo" aria-hidden="true">
+            <IconApps :size="22" />
+          </span>
         </div>
 
         <nav class="sidebar-nav" aria-label="主导航">
@@ -25,7 +27,7 @@
             :aria-current="route.path === '/home' ? 'page' : undefined"
             title="今日"
           >
-            <span class="nav-icon" aria-hidden="true">📅</span>
+            <IconCalendar :size="20" />
           </router-link>
           <router-link
             to="/plan"
@@ -33,7 +35,7 @@
             :aria-current="route.path === '/plan' ? 'page' : undefined"
             title="计划"
           >
-            <span class="nav-icon" aria-hidden="true">📝</span>
+            <IconBook :size="20" />
           </router-link>
           <router-link
             to="/log"
@@ -41,7 +43,7 @@
             :aria-current="route.path === '/log' ? 'page' : undefined"
             title="复盘"
           >
-            <span class="nav-icon" aria-hidden="true">📊</span>
+            <IconBarChart :size="20" />
           </router-link>
           <router-link
             to="/user/profile"
@@ -49,7 +51,7 @@
             :aria-current="route.path === '/user/profile' ? 'page' : undefined"
             title="个人"
           >
-            <span class="nav-icon" aria-hidden="true">👤</span>
+            <IconUser :size="20" />
           </router-link>
         </nav>
 
@@ -70,7 +72,55 @@
         </router-view>
       </main>
     </div>
+
+    <!-- 底部导航（移动端） -->
+    <nav
+      class="app-bottom-nav"
+      v-if="showNavigation && isMobile"
+      role="navigation"
+      aria-label="底部导航"
+    >
+      <router-link
+        to="/home"
+        class="bottom-nav-item"
+        :class="{ active: route.path === '/home' }"
+        :aria-current="route.path === '/home' ? 'page' : undefined"
+      >
+        <IconCalendar :size="20" />
+        <span class="bottom-nav-label">今日</span>
+      </router-link>
+      <router-link
+        to="/plan"
+        class="bottom-nav-item"
+        :class="{ active: route.path === '/plan' }"
+        :aria-current="route.path === '/plan' ? 'page' : undefined"
+      >
+        <IconBook :size="20" />
+        <span class="bottom-nav-label">计划</span>
+      </router-link>
+      <router-link
+        to="/log"
+        class="bottom-nav-item"
+        :class="{ active: route.path === '/log' }"
+        :aria-current="route.path === '/log' ? 'page' : undefined"
+      >
+        <IconBarChart :size="20" />
+        <span class="bottom-nav-label">复盘</span>
+      </router-link>
+      <router-link
+        to="/user/profile"
+        class="bottom-nav-item"
+        :class="{ active: route.path === '/user/profile' }"
+        :aria-current="route.path === '/user/profile' ? 'page' : undefined"
+      >
+        <IconUser :size="20" />
+        <span class="bottom-nav-label">个人</span>
+      </router-link>
+    </nav>
   </a-layout>
+
+  <!-- 桌面快捷助手 -->
+  <DesktopAssistant />
 
   <!-- 全局专注模式任务选择弹窗 -->
   <FocusTaskSelector
@@ -85,9 +135,25 @@ import { computed, onMounted, watch, ref, nextTick } from "vue";
 import { useUserStore } from "@/store/user";
 import { useFocusStore } from "@/store/focus";
 import { useRoute, useRouter } from "vue-router";
+import { Message } from "@arco-design/web-vue";
+
+// Arco Design Icons
+import {
+  IconApps,
+  IconCalendar,
+  IconBook,
+  IconBarChart,
+  IconUser,
+} from "@arco-design/web-vue/es/icon";
 
 // 专注模式组件
 import FocusTaskSelector from "@/components/focus/FocusTaskSelector.vue";
+
+// 桌面快捷助手
+import DesktopAssistant from "@/components/common/DesktopAssistant/DesktopAssistant.vue";
+
+// 移动端断点
+const MOBILE_BREAKPOINT = 768;
 
 // 路由
 const route = useRoute();
@@ -102,6 +168,17 @@ const mainContent = ref<HTMLElement | null>(null);
 const userStore = useUserStore();
 const focusStore = useFocusStore();
 const user = computed(() => userStore.user);
+
+// 响应式：检测是否为移动端
+const isMobile = ref(false);
+function checkMobile() {
+  isMobile.value = window.innerWidth < MOBILE_BREAKPOINT;
+}
+
+onMounted(() => {
+  checkMobile();
+  window.addEventListener("resize", checkMobile);
+});
 const avatarUrl = computed(() =>
   user.value?.username
     ? `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(user.value.username)}`
@@ -115,7 +192,7 @@ function goProfile() {
 // 应用启动时初始化主题和恢复用户状态
 onMounted(async () => {
   userStore.initTheme();
-  
+
   // 尝试恢复用户登录状态
   try {
     console.log("[App] 尝试恢复用户登录状态...");
@@ -123,6 +200,15 @@ onMounted(async () => {
     console.log("[App] 用户状态恢复结果:", user);
   } catch (e) {
     console.warn("[App] 用户状态恢复失败:", e);
+  }
+
+  // 监听 Electron 主进程的登录要求事件
+  if ((window as any).electronAPI?.onRequireLogin) {
+    const handler = (_event: any, _data: any) => {
+      Message.info("请先登录后使用 AI 助手");
+      router.push("/login");
+    };
+    (window as any).electronAPI.onRequireLogin(handler);
   }
 
   // 路由变化时聚焦到主内容区域
@@ -139,8 +225,10 @@ onMounted(async () => {
 watch(
   () => userStore.theme,
   (newTheme) => {
-    // 仅设置data-theme属性，让CSS Tokens自动生效
+    // 设置data-theme属性，让CSS Tokens自动生效
     document.documentElement.setAttribute("data-theme", newTheme);
+    // 同步设置color-scheme，确保原生表单控件颜色正确
+    document.documentElement.style.colorScheme = newTheme;
   },
   { immediate: true },
 );
@@ -290,5 +378,88 @@ watch(
 .app-main > * {
   flex: 1;
   width: 100%;
+}
+
+/* ========================================
+   📱 底部导航（移动端）
+   ======================================== */
+.app-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--bottom-nav-height);
+  background: rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: var(--z-fixed);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 var(--space-2);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  height: 100%;
+  gap: 2px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 500;
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) 0;
+}
+
+.bottom-nav-item:hover,
+.bottom-nav-item:focus {
+  color: var(--text-main);
+  background: var(--bg-card-hover);
+  outline: none;
+}
+
+.bottom-nav-item.active {
+  color: var(--ai-main);
+}
+
+.bottom-nav-label {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+/* ========================================
+   📱 响应式适配
+   ======================================== */
+@media (max-width: 768px) {
+  /* 移动端：隐藏侧边栏 */
+  .app-sidebar {
+    display: none !important;
+  }
+
+  /* 移动端：主体全宽 */
+  .app-body {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* 移动端：主内容区减少 padding，为底部导航留空间 */
+  .app-main {
+    padding: var(--space-4) var(--space-4) calc(var(--bottom-nav-height) + var(--space-4));
+  }
+}
+
+@media (min-width: 769px) {
+  /* 桌面端：隐藏底部导航 */
+  .app-bottom-nav {
+    display: none !important;
+  }
 }
 </style>

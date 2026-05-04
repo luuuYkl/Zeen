@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from "vue-router";
+import { createRouter, createWebHashHistory } from "vue-router";
 import HomePage from "@/pages/Home/HomePage.vue";
 import PlanCreatePage from "@/pages/Plan/PlanCreatePage.vue";
 import PlanOverviewPage from "@/pages/Plan/PlanOverviewPage.vue";
@@ -13,6 +13,7 @@ import LoginPage from "@/pages/Auth/LoginPage.vue";
 import RegisterPage from "@/pages/Auth/RegisterPage.vue";
 import SchedulePage from "@/pages/Schedule/SchedulePage.vue";
 import ProfilePage from "@/pages/User/ProfilePage.vue";
+import NotificationSettings from "@/pages/User/NotificationSettings.vue";
 import FocusPage from "@/pages/Focus/FocusPage.vue";
 import { useUserStore } from "@/store/user";
 
@@ -66,6 +67,11 @@ const routes = [
     component: ProfilePage,
     meta: { requiresAuth: true },
   },
+  {
+    path: "/user/notifications",
+    component: NotificationSettings,
+    meta: { requiresAuth: true },
+  },
   { path: "/schedule", component: SchedulePage, meta: { requiresAuth: true } },
   { path: "/login", component: LoginPage, meta: { hideNav: true } },
   {
@@ -75,7 +81,7 @@ const routes = [
   },
 ];
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHashHistory(),
   routes,
 });
 

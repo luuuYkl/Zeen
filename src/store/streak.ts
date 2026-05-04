@@ -8,6 +8,18 @@ const APIAny = API as any;
 export const useStreakStore = defineStore("streak", () => {
   const streak = ref<any>(null);
 
+  /** 获取今天的日期字符串 YYYY-MM-DD */
+  function getTodayStr(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  /** 获取昨天的日期字符串 YYYY-MM-DD */
+  function getYesterdayStr(): string {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+
   // 加载用户签到（容错：若后端返回错误或为空则返回默认值）
   async function loadStreak(userId: number) {
     try {
@@ -46,19 +58,49 @@ export const useStreakStore = defineStore("streak", () => {
     }
   }
 
+  /** 判断今天是否已经打卡 */
+  function hasCheckedInToday(): boolean {
+    if (!streak.value?.last_checkin) return false;
+    return streak.value.last_checkin === getTodayStr();
+  }
+
   async function doCheckIn(userId: number) {
+    // 如果今天已经打卡，直接返回当前记录，防止重复打卡
+    if (hasCheckedInToday()) {
+      return streak.value;
+    }
+
     try {
       const fn = APIAny.checkIn || APIAny.postCheckIn || APIAny.doCheckIn;
       if (!fn) {
-        // mock 行为：简单更新本地状态
+        // mock 行为：处理断签逻辑
+        const today = getTodayStr();
+        const yesterday = getYesterdayStr();
+        const lastCheckin = streak.value?.last_checkin;
+
+        let newStreak: number;
+        if (!lastCheckin) {
+          // 首次打卡
+          newStreak = 1;
+        } else if (lastCheckin === yesterday) {
+          // 昨天打卡了，连续累加
+          newStreak = (streak.value?.current_streak ?? 0) + 1;
+        } else if (lastCheckin === today) {
+          // 今天已打卡（前面已拦截，此处为兜底）
+          newStreak = streak.value?.current_streak ?? 1;
+        } else {
+          // 断签了，重新从1开始
+          newStreak = 1;
+        }
+
         streak.value = {
           user_id: userId,
-          current_streak: (streak.value?.current_streak ?? 0) + 1,
+          current_streak: newStreak,
           longest_streak: Math.max(
             streak.value?.longest_streak ?? 0,
-            (streak.value?.current_streak ?? 0) + 1,
+            newStreak,
           ),
-          last_checkin: new Date().toISOString().slice(0, 10),
+          last_checkin: today,
         };
         return streak.value;
       }
@@ -72,5 +114,5 @@ export const useStreakStore = defineStore("streak", () => {
     }
   }
 
-  return { streak, loadStreak, doCheckIn };
+  return { streak, loadStreak, doCheckIn, hasCheckedInToday };
 });

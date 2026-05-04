@@ -33,7 +33,6 @@ win:
     - target: nsis
       arch:
         - x64
-  icon: build/icon.ico
   artifactName: ${productName}-${version}-${arch}-setup.${ext}
 
 # NSIS 安装程序配置
@@ -43,9 +42,6 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: ScheduleApp
-  installerIcon: build/icon.ico
-  uninstallerIcon: build/icon.ico
-  installerHeaderIcon: build/icon.ico
   deleteAppDataOnUninstall: true
 
 # 安全配置
@@ -54,9 +50,9 @@ forceCodeSigning: false
 # 发布配置
 publish: null
 
-# 额外资源
-extraResources:
-  - from: "electron/protected"
-    to: "protected"
-    filter:
-      - "**/*.jsc"
+# 额外资源（代码保护构建时使用）
+# extraResources:
+#   - from: "electron/protected"
+#     to: "protected"
+#     filter:
+#       - "**/*.jsc"

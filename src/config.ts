@@ -42,7 +42,7 @@ export const APP_CONFIG = {
    * 🎨 主题配置
    */
   THEME: {
-    PRIMARY_COLOR: "#3B82F6",
+    PRIMARY_COLOR: "#2563EB",
     DARK_MODE: false,
   },
 

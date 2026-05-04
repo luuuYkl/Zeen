@@ -565,7 +565,7 @@ watch(
 
 .tag {
   background: rgba(99, 102, 241, 0.08);
-  color: #6366f1;
+  color: var(--ai-main);
   font-size: 11px;
   border-radius: 6px;
   padding: 2px 6px;

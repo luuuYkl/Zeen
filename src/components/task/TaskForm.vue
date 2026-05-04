@@ -363,7 +363,7 @@ defineExpose({
 .form-group textarea:focus,
 .form-group select:focus {
   outline: none;
-  border-color: var(--primary, #3B82F6);
+  border-color: var(--primary, #2563EB);
 }
 
 .form-row {
@@ -379,7 +379,7 @@ defineExpose({
 .btn-primary {
   width: 100%;
   padding: var(--space-3, 12px) var(--space-4, 16px);
-  background: var(--primary, #3B82F6);
+  background: var(--primary, #2563EB);
   color: white;
   border: none;
   border-radius: var(--radius-md, 8px);
@@ -406,7 +406,7 @@ defineExpose({
 }
 
 .date-separator {
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary, #475569);
   font-size: 16px;
 }
 
@@ -422,15 +422,15 @@ defineExpose({
   border: 1px solid var(--border-subtle, #e0e0e0);
   border-radius: var(--radius-sm, 6px);
   font-size: 12px;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary, #475569);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .date-preset-btn:hover {
-  background: var(--primary, #3B82F6);
+  background: var(--primary, #2563EB);
   color: white;
-  border-color: var(--primary, #3B82F6);
+  border-color: var(--primary, #2563EB);
 }
 
 /* 优先级芯片 */
@@ -445,7 +445,7 @@ defineExpose({
   background: var(--bg-main, #fff);
   border-radius: var(--radius-sm, 6px);
   font-size: 13px;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary, #475569);
   cursor: pointer;
   transition: all 0.2s;
   font-weight: 500;
@@ -475,19 +475,19 @@ defineExpose({
   background: var(--bg-main, #fff);
   border-radius: var(--radius-full, 9999px);
   font-size: 12px;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary, #475569);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .tag-chip:hover {
-  border-color: var(--primary, #3B82F6);
+  border-color: var(--primary, #2563EB);
   color: var(--text-main, #333);
 }
 
 .tag-chip.active {
-  background: var(--primary, #3B82F6);
-  border-color: var(--primary, #3B82F6);
+  background: var(--primary, #2563EB);
+  border-color: var(--primary, #2563EB);
   color: white;
 }
 

@@ -61,6 +61,6 @@ const handleChange = (value: boolean | number | string) => {
 
 /* 开启颜色 */
 :deep(.arco-switch-checked) {
-  background-color: var(--ai-main, #6366f1) !important;
+  background-color: var(--ai-main, #2563EB) !important;
 }
 </style>

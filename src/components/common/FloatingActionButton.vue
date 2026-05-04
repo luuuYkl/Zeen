@@ -17,7 +17,7 @@
           aria-label="新建计划"
           tabindex="0"
         >
-          <span class="menu-icon">📝</span>
+          <span class="menu-icon"><IconBook :size="18" /></span>
           <span class="menu-text">计划</span>
         </button>
         <button 
@@ -29,7 +29,7 @@
           aria-label="新建日程"
           tabindex="0"
         >
-          <span class="menu-icon">⏰</span>
+          <span class="menu-icon"><IconClockCircle :size="18" /></span>
           <span class="menu-text">日程</span>
         </button>
       </div>
@@ -49,7 +49,7 @@
       :aria-expanded="isOpen"
       tabindex="0"
     >
-      <span class="fab-icon">+</span>
+      <span class="fab-icon"><IconPlus :size="24" /></span>
       <span class="fab-text">新建</span>
     </button>
   </div>
@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
+import { IconBook, IconClockCircle, IconPlus } from '@arco-design/web-vue/es/icon'
 
 const router = useRouter()
 const isOpen = ref(false)
@@ -242,12 +243,14 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  background: var(--bg-card);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border-main);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   min-width: 120px;
   z-index: 1;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .fab-menu-item {

@@ -8,6 +8,9 @@ import App from "./App.vue";
 import ArcoVue from "@arco-design/web-vue";
 import "@arco-design/web-vue/dist/arco.css";
 
+// Arco Design 主题覆盖（必须在 arco.css 之后导入）
+import "./styles/arco-theme.css";
+
 // 设计系统样式（按顺序导入：tokens → base → components）
 import "./style.css";
 

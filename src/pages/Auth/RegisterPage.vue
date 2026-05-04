@@ -228,6 +228,12 @@ function goLogin() {
   font-size: 1rem;
   transition: all 0.2s;
   background: var(--bg-input);
+  color: var(--text-main);
+  color-scheme: light;
+}
+
+.form-input::placeholder {
+  color: var(--text-muted);
 }
 
 .form-input:focus {

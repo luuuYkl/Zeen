@@ -1,0 +1,338 @@
+/* ========================================
+   🎨 Arco Design Vue 主题覆盖
+   将 Arco 默认主题与项目 Design Tokens 对齐
+   必须在 arco.css 之后导入
+   ======================================== */
+
+/* ========================================
+   1. 品牌色覆盖 - 统一为 #2563EB
+   ======================================== */
+:root {
+  /* Arco 蓝色系 → 项目品牌蓝 */
+  --arcoblue-1: #DBEAFE;
+  --arcoblue-2: #BFDBFE;
+  --arcoblue-3: #93C5FD;
+  --arcoblue-4: #60A5FA;
+  --arcoblue-5: #3B82F6;
+  --arcoblue-6: #2563EB;
+  --arcoblue-7: #1D4ED8;
+  --arcoblue-8: #1E40AF;
+  --arcoblue-9: #1E3A8A;
+  --arcoblue-10: #172554;
+
+  /* 成功色 */
+  --green-1: #DCFCE7;
+  --green-2: #BBF7D0;
+  --green-3: #86EFAC;
+  --green-4: #4ADE80;
+  --green-5: #22C55E;
+  --green-6: #16A34A;
+  --green-7: #15803D;
+  --green-8: #166534;
+  --green-9: #14532D;
+  --green-10: #052E16;
+
+  /* 警告色 */
+  --orange-1: #FEF3C7;
+  --orange-2: #FDE68A;
+  --orange-3: #FCD34D;
+  --orange-4: #FBBF24;
+  --orange-5: #F59E0B;
+  --orange-6: #D97706;
+  --orange-7: #B45309;
+  --orange-8: #92400E;
+  --orange-9: #78350F;
+  --orange-10: #451A03;
+
+  /* 错误色 */
+  --red-1: #FEE2E2;
+  --red-2: #FECACA;
+  --red-3: #FCA5A5;
+  --red-4: #F87171;
+  --red-5: #EF4444;
+  --red-6: #DC2626;
+  --red-7: #B91C1C;
+  --red-8: #991B1B;
+  --red-9: #7F1D1D;
+  --red-10: #450A0A;
+
+  /* 圆角覆盖 */
+  --border-radius-none: 0;
+  --border-radius-small: 4px;
+  --border-radius-medium: 8px;
+  --border-radius-large: 12px;
+  --border-radius-circle: 9999px;
+
+  /* 阴影覆盖 */
+  --shadow-special: 0 0 1px rgba(0, 0, 0, 0.3);
+  --shadow1-center: 0 0 5px rgba(0, 0, 0, 0.05);
+  --shadow1-up: 0 -2px 5px rgba(0, 0, 0, 0.05);
+  --shadow1-down: 0 2px 5px rgba(0, 0, 0, 0.05);
+  --shadow1-left: -2px 0 5px rgba(0, 0, 0, 0.05);
+  --shadow1-right: 2px 0 5px rgba(0, 0, 0, 0.05);
+  --shadow2-center: 0 0 10px rgba(0, 0, 0, 0.08);
+  --shadow2-up: 0 -4px 10px rgba(0, 0, 0, 0.08);
+  --shadow2-down: 0 4px 10px rgba(0, 0, 0, 0.08);
+  --shadow2-left: -4px 0 10px rgba(0, 0, 0, 0.08);
+  --shadow2-right: 4px 0 10px rgba(0, 0, 0, 0.08);
+  --shadow3-center: 0 0 20px rgba(0, 0, 0, 0.1);
+}
+
+/* ========================================
+   2. 全局组件样式覆盖
+   ======================================== */
+
+/* Button */
+.arco-btn-primary {
+  background-color: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+}
+
+.arco-btn-primary:hover {
+  background-color: var(--color-brand-600);
+  border-color: var(--color-brand-600);
+}
+
+.arco-btn-primary:active {
+  background-color: var(--color-brand-700);
+  border-color: var(--color-brand-700);
+}
+
+.arco-btn-primary.arco-btn-disabled {
+  background-color: var(--color-disabled-surface);
+  border-color: transparent;
+}
+
+/* Link */
+.arco-link {
+  color: var(--color-brand-500);
+}
+
+.arco-link:hover {
+  color: var(--color-brand-600);
+}
+
+/* Input */
+.arco-input-wrapper:focus-within,
+.arco-textarea-wrapper:focus-within {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Select */
+.arco-select-view:focus-within {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Checkbox & Radio */
+.arco-checkbox-checked .arco-checkbox-icon,
+.arco-radio-checked .arco-radio-icon {
+  background-color: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+}
+
+/* Switch */
+.arco-switch-checked {
+  background-color: var(--color-brand-500);
+}
+
+/* Slider */
+.arco-slider-bar {
+  background-color: var(--color-brand-500);
+}
+
+.arco-slider-button {
+  border-color: var(--color-brand-500);
+}
+
+/* Progress */
+.arco-progress-line-path-inner {
+  background-color: var(--color-brand-500);
+}
+
+/* Tabs */
+.arco-tabs-nav-type-line .arco-tabs-nav-ink {
+  background-color: var(--color-brand-500);
+}
+
+.arco-tabs-nav-type-line .arco-tabs-tab-active,
+.arco-tabs-nav-type-line .arco-tabs-tab-active:hover {
+  color: var(--color-brand-500);
+}
+
+/* Menu */
+.arco-menu-light .arco-menu-item.arco-menu-selected,
+.arco-menu-light .arco-menu-inline-header.arco-menu-selected {
+  color: var(--color-brand-500);
+  background-color: var(--color-brand-alpha-12);
+}
+
+/* Pagination */
+.arco-pagination-item-active,
+.arco-pagination-item-active:hover {
+  background-color: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+}
+
+/* Step */
+.arco-steps-item-active .arco-steps-icon {
+  background-color: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+}
+
+/* DatePicker */
+.arco-picker-cell-selected .arco-picker-cell-date {
+  background-color: var(--color-brand-500);
+}
+
+.arco-picker-cell-today::after {
+  background-color: var(--color-brand-500);
+}
+
+/* Tag */
+.arco-tag-checked {
+  background-color: var(--color-brand-alpha-12);
+  border-color: var(--color-brand-border);
+  color: var(--color-brand-text);
+}
+
+/* Modal / Drawer */
+.arco-modal,
+.arco-drawer {
+  border-radius: var(--radius-lg);
+}
+
+/* Message / Notification */
+.arco-message-wrapper .arco-message-info {
+  background-color: var(--color-brand-alpha-12);
+  border-color: var(--color-brand-border);
+}
+
+/* ========================================
+   3. 暗色主题覆盖
+   ======================================== */
+html[data-theme='dark'],
+html:not([data-theme]) {
+  /* Arco 暗色变量映射 */
+  --color-bg-1: var(--color-bg-page);
+  --color-bg-2: var(--color-bg-card);
+  --color-bg-3: var(--color-bg-elevated);
+  --color-bg-4: var(--color-bg-elevated);
+  --color-bg-5: var(--color-bg-elevated);
+  --color-bg-white: var(--color-bg-card);
+
+  --color-text-1: var(--color-text-primary);
+  --color-text-2: var(--color-text-secondary);
+  --color-text-3: var(--color-text-muted);
+  --color-text-4: rgba(156, 156, 157, 0.6);
+
+  --color-fill-1: rgba(255, 255, 255, 0.04);
+  --color-fill-2: rgba(255, 255, 255, 0.06);
+  --color-fill-3: rgba(255, 255, 255, 0.08);
+  --color-fill-4: rgba(255, 255, 255, 0.12);
+
+  --color-border-1: rgba(255, 255, 255, 0.04);
+  --color-border-2: rgba(255, 255, 255, 0.06);
+  --color-border-3: rgba(255, 255, 255, 0.10);
+  --color-border-4: rgba(255, 255, 255, 0.15);
+
+  /* Arco 组件暗色覆盖 */
+  --arco-color-bg-1: var(--color-bg-page);
+  --arco-color-bg-2: var(--color-bg-card);
+  --arco-color-bg-3: var(--color-bg-elevated);
+  --arco-color-bg-popup: var(--color-bg-elevated);
+  --arco-color-bg-overlay: var(--color-bg-overlay);
+
+  --arco-color-text-1: var(--color-text-primary);
+  --arco-color-text-2: var(--color-text-secondary);
+  --arco-color-text-3: var(--color-text-muted);
+  --arco-color-text-4: rgba(156, 156, 157, 0.6);
+
+  --arco-color-border-1: rgba(255, 255, 255, 0.04);
+  --arco-color-border-2: rgba(255, 255, 255, 0.06);
+  --arco-color-border-3: rgba(255, 255, 255, 0.10);
+  --arco-color-border-4: rgba(255, 255, 255, 0.15);
+
+  --arco-color-fill-1: rgba(255, 255, 255, 0.04);
+  --arco-color-fill-2: rgba(255, 255, 255, 0.06);
+  --arco-color-fill-3: rgba(255, 255, 255, 0.08);
+  --arco-color-fill-4: rgba(255, 255, 255, 0.12);
+}
+
+/* ========================================
+   4. 亮色主题覆盖
+   ======================================== */
+html[data-theme='light'] {
+  /* Arco 亮色变量映射 */
+  --color-bg-1: #FFFFFF;
+  --color-bg-2: #F8FAFC;
+  --color-bg-3: #F1F5F9;
+  --color-bg-4: #E2E8F0;
+  --color-bg-5: #CBD5E1;
+  --color-bg-white: #FFFFFF;
+
+  --color-text-1: #0F172A;
+  --color-text-2: #475569;
+  --color-text-3: #94A3B8;
+  --color-text-4: rgba(148, 163, 184, 0.6);
+
+  --color-fill-1: rgba(15, 23, 42, 0.04);
+  --color-fill-2: rgba(15, 23, 42, 0.06);
+  --color-fill-3: rgba(15, 23, 42, 0.08);
+  --color-fill-4: rgba(15, 23, 42, 0.12);
+
+  --color-border-1: rgba(15, 23, 42, 0.06);
+  --color-border-2: rgba(15, 23, 42, 0.12);
+  --color-border-3: rgba(15, 23, 42, 0.18);
+  --color-border-4: rgba(15, 23, 42, 0.24);
+
+  /* Arco 组件亮色覆盖 */
+  --arco-color-bg-1: #FFFFFF;
+  --arco-color-bg-2: #F8FAFC;
+  --arco-color-bg-3: #F1F5F9;
+  --arco-color-bg-popup: #FFFFFF;
+  --arco-color-bg-overlay: rgba(255, 255, 255, 0.9);
+
+  --arco-color-text-1: #0F172A;
+  --arco-color-text-2: #475569;
+  --arco-color-text-3: #94A3B8;
+  --arco-color-text-4: rgba(148, 163, 184, 0.6);
+
+  --arco-color-border-1: rgba(15, 23, 42, 0.06);
+  --arco-color-border-2: rgba(15, 23, 42, 0.12);
+  --arco-color-border-3: rgba(15, 23, 42, 0.18);
+  --arco-color-border-4: rgba(15, 23, 42, 0.24);
+
+  --arco-color-fill-1: rgba(15, 23, 42, 0.04);
+  --arco-color-fill-2: rgba(15, 23, 42, 0.06);
+  --arco-color-fill-3: rgba(15, 23, 42, 0.08);
+  --arco-color-fill-4: rgba(15, 23, 42, 0.12);
+}
+
+/* ========================================
+   5. 滚动条美化
+   ======================================== */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-main);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-main) transparent;
+}

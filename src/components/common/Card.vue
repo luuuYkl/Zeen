@@ -35,8 +35,8 @@ defineProps<{
 
 /* AI 卡片特殊样式 */
 .card--ai {
-  border-left: 3px solid var(--ai-main, #6366f1);
-  background: var(--ai-bg, rgba(99, 102, 241, 0.12));
+  border-left: 3px solid var(--ai-main, #2563EB);
+  background: var(--ai-bg, rgba(37, 99, 235, 0.12));
 }
 
 .card--ai :deep(.arco-card-body) {

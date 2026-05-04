@@ -2,16 +2,17 @@
 <!-- 用户通知设置页面 -->
 
 <template>
+  <PageScaffold
+    title="通知设置"
+    subtitle="管理您的提醒偏好和通知选项"
+    :back-to="true"
+  >
   <div class="notification-settings">
-    <!-- 页面头部 -->
-    <div class="page-header">
-      <h1 class="page-title">通知设置</h1>
-      <p class="page-subtitle">管理您的提醒偏好和通知选项</p>
-    </div>
 
     <!-- 通知总开关 -->
     <div class="settings-section">
       <div class="section-header">
+        <span class="section-icon"><IconSettings :size="18" /></span>
         <h2>全局设置</h2>
       </div>
 
@@ -31,6 +32,7 @@
     <!-- 浏览器权限状态 -->
     <div v-if="notificationsEnabled" class="settings-section">
       <div class="section-header">
+        <span class="section-icon"><IconSafe :size="18" /></span>
         <h2>权限状态</h2>
       </div>
 
@@ -57,8 +59,11 @@
     <!-- 提醒类型设置 -->
     <div v-if="notificationsEnabled" class="settings-section">
       <div class="section-header">
-        <h2>提醒类型</h2>
-        <p>选择您希望接收的提醒类型</p>
+        <span class="section-icon"><IconNotification :size="18" /></span>
+        <div class="section-header-text">
+          <h2>提醒类型</h2>
+          <p>选择您希望接收的提醒类型</p>
+        </div>
       </div>
 
       <div class="setting-group">
@@ -86,8 +91,11 @@
     <!-- 活跃时间段设置 -->
     <div v-if="notificationsEnabled" class="settings-section">
       <div class="section-header">
-        <h2>活跃时间段</h2>
-        <p>设置您通常活跃的时间段，系统将在这些时间内发送提醒</p>
+        <span class="section-icon"><IconClockCircle :size="18" /></span>
+        <div class="section-header-text">
+          <h2>活跃时间段</h2>
+          <p>设置您通常活跃的时间段，系统将在这些时间内发送提醒</p>
+        </div>
       </div>
 
       <div class="time-settings-grid">
@@ -153,8 +161,11 @@
     <!-- 提前提醒设置 -->
     <div v-if="notificationsEnabled" class="settings-section">
       <div class="section-header">
-        <h2>提前提醒</h2>
-        <p>设置不同类型提醒的提前时间</p>
+        <span class="section-icon"><IconCalendarClock :size="18" /></span>
+        <div class="section-header-text">
+          <h2>提前提醒</h2>
+          <p>设置不同类型提醒的提前时间</p>
+        </div>
       </div>
 
       <div class="advance-settings">
@@ -283,6 +294,7 @@
       <Button @click="resetToDefaults" variant="outline"> 恢复默认 </Button>
     </div>
   </div>
+  </PageScaffold>
 </template>
 
 <script setup lang="ts">
@@ -295,6 +307,14 @@ import {
 } from "@/services/reminders";
 import Switch from "@/components/common/Switch.vue";
 import Button from "@/components/common/Button.vue";
+import PageScaffold from "@/components/common/PageScaffold.vue";
+import {
+  IconSettings,
+  IconSafe,
+  IconNotification,
+  IconClockCircle,
+  IconCalendarClock,
+} from "@arco-design/web-vue/es/icon";
 
 // 服务实例
 const notificationService = useNotification();
@@ -522,52 +542,69 @@ setInterval(updatePendingRemindersCount, 5000);
   padding: 20px;
 }
 
-.page-header {
-  margin-bottom: 32px;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 8px;
-}
-
-.page-subtitle {
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
 .settings-section {
   background: var(--bg-card);
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 24px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--border-subtle);
+  transition: box-shadow 0.2s ease;
+}
+
+.settings-section:hover {
   box-shadow: var(--shadow-sm);
 }
 
 .section-header {
-  margin-bottom: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--primary-subtle, rgba(37, 99, 235, 0.08));
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.section-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .section-header h2 {
   font-size: 18px;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 4px;
+  margin: 0;
 }
 
 .section-header p {
   color: var(--text-secondary);
   font-size: 14px;
+  margin: 0;
 }
 
 .setting-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border-color);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  transition: background 0.2s ease;
+}
+
+.setting-item:hover {
+  background: var(--bg-elevated);
 }
 
 .setting-item:last-child {
@@ -658,10 +695,23 @@ setInterval(updatePendingRemindersCount, 5000);
 
 .time-input {
   padding: 8px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-md);
   font-size: 14px;
   width: 120px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.time-input:hover {
+  border-color: var(--primary);
+}
+
+.time-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-subtle, rgba(37, 99, 235, 0.12));
 }
 
 .time-input.single {
@@ -696,10 +746,24 @@ setInterval(updatePendingRemindersCount, 5000);
 
 .day-select {
   padding: 8px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-md);
   font-size: 14px;
   margin-right: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.day-select:hover {
+  border-color: var(--primary);
+}
+
+.day-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-subtle, rgba(37, 99, 235, 0.12));
 }
 
 .slider-container {
@@ -763,11 +827,15 @@ setInterval(updatePendingRemindersCount, 5000);
 
 .actions-footer {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   justify-content: flex-end;
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border-color);
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-card);
+  z-index: 10;
+  padding: var(--space-4) var(--space-5);
+  margin: 0 calc(-1 * var(--space-5));
+  border-top: 1px solid var(--border-subtle);
 }
 
 /* 响应式设计 */

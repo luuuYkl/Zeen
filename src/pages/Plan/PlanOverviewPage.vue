@@ -21,7 +21,8 @@
       </Button>
     </template>
 
-    <div class="plan-overview">
+    <div class="page-wrapper">
+      <div class="plan-overview">
       <!-- ========== 统计概览区域 ========== -->
       <div class="stats-section">
         <div class="mini-stat-card">
@@ -312,6 +313,7 @@
           </div>
         </div>
       </div>
+    </div>
     </div>
   </PageScaffold>
 </template>
@@ -658,9 +660,16 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.plan-overview {
-  max-width: 1200px;
+.page-wrapper {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  max-width: 1250px;
   margin: 0 auto;
+}
+
+.plan-overview {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -1443,6 +1452,10 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
+  .page-wrapper {
+    padding: var(--space-3);
+  }
+
   .stats-section {
     flex-wrap: wrap;
     gap: var(--space-2);

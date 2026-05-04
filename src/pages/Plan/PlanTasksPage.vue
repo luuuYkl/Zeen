@@ -333,10 +333,12 @@
                   <template v-if="editingId === task.id">
                     <div class="task-edit-form">
                       <input v-model="editForm.title" type="text" class="edit-input" />
-                      <input v-model="editForm.start_date" type="date" class="edit-date" title="开始日期" />
-                      <input v-model="editForm.end_date" type="date" class="edit-date" title="结束日期" />
-                      <button class="edit-save" @click="saveEdit">✓</button>
-                      <button class="edit-cancel" @click="cancelEdit">✕</button>
+                      <template v-if="!editForm.isMerged">
+                        <input v-model="editForm.start_date" type="date" class="edit-date" title="开始日期" />
+                        <input v-model="editForm.end_date" type="date" class="edit-date" title="结束日期" />
+                      </template>
+                      <button class="edit-save" @click.stop="saveEdit">✓</button>
+                      <button class="edit-cancel" @click.stop="cancelEdit">✕</button>
                     </div>
                   </template>
                   
@@ -380,8 +382,8 @@
                       </div>
                     </div>
                     <div class="task-actions">
-                      <button class="action-btn" @click="startEdit(task)" title="编辑">✏️</button>
-                      <button class="action-btn delete" @click="deleteTask(task)" title="删除">🗑️</button>
+                      <button class="action-btn" @click.stop="startEdit(task)" title="编辑">✏️</button>
+                      <button class="action-btn delete" @click.stop="deleteTask(task)" title="删除">🗑️</button>
                     </div>
                   </template>
                 </li>
@@ -521,6 +523,7 @@ const editForm = reactive({
   title: "",
   start_date: "",
   end_date: "",
+  isMerged: false,
 });
 
 // 合并重复任务 - 相同 repeat_group_id 的任务合并为一条显示
@@ -1002,6 +1005,7 @@ function startEdit(task: any) {
   editForm.title = task.title;
   editForm.start_date = task.start_date;
   editForm.end_date = task.end_date;
+  editForm.isMerged = !!task.isMerged;
 }
 
 // 取消编辑
@@ -1011,11 +1015,24 @@ function cancelEdit() {
 
 // 保存编辑
 async function saveEdit() {
-  await taskStore.updateTask(editForm.id, {
-    title: editForm.title,
-    start_date: editForm.start_date,
-    end_date: editForm.end_date,
-  });
+  if (editForm.isMerged) {
+    // 合并任务（重复任务）：只更新所有子任务的标题，日期保持各自独立
+    const task = mergedTaskList.value.find(t => t.id === editForm.id);
+    if (task?.isMerged && task.subTasks) {
+      for (const sub of task.subTasks) {
+        await taskStore.updateTask(sub.id, {
+          title: editForm.title,
+        });
+      }
+    }
+  } else {
+    // 普通任务：正常更新标题和日期
+    await taskStore.updateTask(editForm.id, {
+      title: editForm.title,
+      start_date: editForm.start_date,
+      end_date: editForm.end_date,
+    });
+  }
   editingId.value = null;
   await taskStore.loadTasks(planId);
 }

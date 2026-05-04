@@ -77,7 +77,7 @@ import { computed } from 'vue'
 export interface TimelineEvent {
   id: string | number
   title: string
-  type: 'task' | 'schedule' | 'focus' | 'meal' | 'break'
+  type: 'task' | 'work' | 'study' | 'exercise' | 'meeting' | 'focus' | 'schedule' | 'meal' | 'break'
   startHour: number
   endHour: number
   completed: boolean
@@ -146,11 +146,13 @@ const timeText = computed(() => {
 }
 
 .tooltip-content {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-main);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -217,7 +219,7 @@ const timeText = computed(() => {
   color: var(--text-secondary);
   line-height: 1.5;
   padding: var(--space-1) var(--space-2);
-  background: var(--bg-card-hover);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-sm);
 }
 

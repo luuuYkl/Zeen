@@ -35,6 +35,10 @@ function close() {
 /* Arco Modal 自定义样式覆盖 */
 :deep(.arco-modal) {
   border-radius: var(--radius-md, 12px);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 :deep(.arco-modal-header) {

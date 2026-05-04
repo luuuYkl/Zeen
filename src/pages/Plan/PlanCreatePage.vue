@@ -1333,7 +1333,7 @@ onUnmounted(() => {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--ai-main, #6366f1);
+  background: var(--ai-main, #2563EB);
   color: white;
   font-size: 13px;
   font-weight: 700;

@@ -35,7 +35,7 @@
           @click="goToFocusMode"
           class="focus-btn"
         >
-          <span class="focus-icon">🎯</span>
+          <span class="focus-icon"><IconFire :size="14" /></span>
           <span class="focus-text">专注模式</span>
         </Button>
         <Button 
@@ -44,39 +44,40 @@
           @click="goToCreateTask"
           class="cta-main"
         >
-          <span class="cta-icon">+</span>
+          <span class="cta-icon"><IconPlus :size="14" /></span>
           <span class="cta-text">添加任务</span>
         </Button>
       </div>
     </template>
 
     <!-- ========== 主内容区 ========== -->
-    <div class="home-content">
+    <div class="page-wrapper">
+      <div class="home-content">
       <!-- 今日仪表盘摘要卡片 -->
       <div class="dashboard-summary">
         <div class="summary-card summary-pending" @click="goToCreateTask">
-          <div class="summary-icon">📋</div>
+          <div class="summary-icon"><IconList :size="20" /></div>
           <div class="summary-info">
             <span class="summary-value">{{ pendingCount }}</span>
             <span class="summary-label">待办</span>
           </div>
         </div>
         <div class="summary-card summary-done">
-          <div class="summary-icon">✅</div>
+          <div class="summary-icon"><IconCheck :size="20" /></div>
           <div class="summary-info">
             <span class="summary-value">{{ completedCount }}</span>
             <span class="summary-label">已完成</span>
           </div>
         </div>
         <div class="summary-card summary-focus" @click="goToFocusMode">
-          <div class="summary-icon">🎯</div>
+          <div class="summary-icon"><IconFire :size="20" /></div>
           <div class="summary-info">
             <span class="summary-value">{{ focusTimeToday }}</span>
             <span class="summary-label">专注</span>
           </div>
         </div>
         <div class="summary-card summary-plan">
-          <div class="summary-icon">📊</div>
+          <div class="summary-icon"><IconBarChart :size="20" /></div>
           <div class="summary-info">
             <div class="summary-progress">
               <div class="progress-bar-mini">
@@ -93,6 +94,7 @@
       <div class="timeline-section">
         <TimelineView />
       </div>
+    </div>
     </div>
     
     <!-- ========== 浮动操作区 ========== -->
@@ -118,6 +120,15 @@ import TimelineView from "@/components/home/TimelineView.vue";         // 时间
 import PageScaffold from "@/components/common/PageScaffold.vue";       // 页面脚手架
 import Button from "@/components/common/Button.vue";                   // 通用按钮
 import FloatingActionButton from "@/components/common/FloatingActionButton.vue"; // 浮动操作按钮
+
+// Arco Icons
+import {
+  IconFire,
+  IconPlus,
+  IconList,
+  IconCheck,
+  IconBarChart,
+} from "@arco-design/web-vue/es/icon";
 
 // ═══════════════════════════════════════════════════════════════
 // 初始化
@@ -201,6 +212,18 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.page-wrapper {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  max-width: 950px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .home-content {
   width: 100%;
   height: 100%;
@@ -328,6 +351,10 @@ onMounted(() => {
 
 /* 大屏幕优化 */
 @media (min-width: 1400px) {
+  .page-wrapper {
+    max-width: 1550px;
+  }
+
   .timeline-section {
     max-width: 1500px;
   }
@@ -350,8 +377,13 @@ onMounted(() => {
 
 /* 平板和小屏幕 */
 @media (max-width: 1023px) {
+  .page-wrapper {
+    max-width: 100%;
+    padding: var(--space-3);
+  }
+
   .home-content {
-    padding: 0 var(--space-2);
+    padding: 0;
   }
   
   .timeline-section {

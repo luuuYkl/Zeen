@@ -33,7 +33,7 @@
    ======================================== */
 .page-fade-enter-active,
 .page-fade-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 200ms var(--ease-standard), transform 200ms var(--ease-standard);
 }
 
 .page-fade-enter-from {
@@ -48,7 +48,7 @@
 
 /* 列表项交错入场动画 */
 .stagger-enter-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 260ms var(--ease-standard), transform 260ms var(--ease-standard);
 }
 
 .stagger-enter-from {
@@ -59,10 +59,39 @@
 /* 通用淡入动画 */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 200ms var(--ease-standard);
 }
 
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* ========================================
+   ✨ 全局微交互
+   ======================================== */
+
+/* 按钮点击反馈 */
+button:not(:disabled):active,
+.btn:not(:disabled):active,
+a.btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* 链接点击反馈 */
+a:active {
+  transform: scale(0.98);
+}
+
+/* 列表项悬停高亮 */
+.list-item,
+.task-row {
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
+}
+
+.list-item:hover,
+.task-row:hover {
+  background: var(--bg-card-hover);
 }

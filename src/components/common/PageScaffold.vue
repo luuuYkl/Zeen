@@ -10,7 +10,7 @@
           :aria-label="'返回上一页'"
           title="返回"
         >
-          <span class="back-icon">←</span>
+          <IconArrowLeft :size="16" />
         </button>
         <div v-if="title || subtitle" class="page__title-wrapper" @click="toggleHeaderPanel">
           <div class="title-row">
@@ -28,7 +28,7 @@
               :class="{ 'is-expanded': isHeaderPanelExpanded }"
               aria-label="展开或收起面板"
             >
-              <span class="toggle-icon">{{ isHeaderPanelExpanded ? '▼' : '▶' }}</span>
+              <IconCaretDown :size="12" :class="{ 'toggle-rotated': !isHeaderPanelExpanded }" />
             </button>
           </div>
           <p v-if="subtitle" id="page-subtitle" class="page__subtitle">
@@ -62,6 +62,7 @@
 <script setup lang="ts">
 import { ref, useSlots } from 'vue';
 import { useRouter } from 'vue-router';
+import { IconArrowLeft, IconCaretDown } from '@arco-design/web-vue/es/icon';
 
 interface Props {
   title?: string;
@@ -208,10 +209,8 @@ defineExpose({
   transform: rotate(0deg);
 }
 
-.toggle-icon {
-  font-size: 12px;
-  color: var(--text-secondary);
-  transition: transform 0.2s ease;
+.toggle-rotated {
+  transform: rotate(-90deg);
 }
 
 .page__header-panel {

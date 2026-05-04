@@ -2,8 +2,19 @@
   <PageScaffold
     class="layer-context"
   >
+    <template #actions>
+      <Button variant="outline" size="small" @click="router.push('/user/notifications')">
+        <IconNotification :size="14" /> 通知设置
+      </Button>
+    </template>
     <PullToRefresh @refresh="handleRefresh">
-    <div class="profile-container">
+    <div class="page-wrapper">
+      <div class="profile-container" :class="{ 'is-loading': loading }">
+      <!-- 加载状态 -->
+      <div v-if="loading" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <span class="loading-text">加载中...</span>
+      </div>
       <!-- 1. 用户信息卡片 -->
       <section class="user-profile-card">
         <div class="user-main-info">
@@ -11,7 +22,7 @@
           <div class="user-details">
             <h1 class="user-name">{{ user?.username || "未登录用户" }}</h1>
             <div class="user-meta">
-              <span class="user-type">👤 个人用户</span>
+              <span class="user-type"><IconUser :size="14" /> 个人用户</span>
               <span class="user-join-date">加入于 {{ joinDate }}</span>
             </div>
           </div>
@@ -19,7 +30,7 @@
         <!-- 成就摘要 -->
         <div class="achievement-summary">
           <div class="achievement-item">
-            <span class="achievement-icon">🔥</span>
+            <span class="achievement-icon"><IconFire :size="18" /></span>
             <div class="achievement-content">
               <span class="achievement-value">{{ streakDays }}天</span>
               <span class="achievement-label">连续打卡</span>
@@ -27,7 +38,7 @@
           </div>
           <div class="achievement-divider"></div>
           <div class="achievement-item">
-            <span class="achievement-icon">🔄</span>
+            <span class="achievement-icon"><IconRefresh :size="18" /></span>
             <div class="achievement-content">
               <span class="achievement-value">{{ habitStreakDays }}天</span>
               <span class="achievement-label">习惯坚持</span>
@@ -38,11 +49,40 @@
 
       <!-- 2. 行为结果统计模块 -->
       <section class="behavior-stats-section">
+        <!-- 前三张通用统计卡片 -->
         <div class="stat-card" v-for="stat in behaviorStats" :key="stat.key">
-          <div class="stat-icon">{{ stat.icon }}</div>
+          <div class="stat-icon">
+            <IconFire v-if="stat.key === 'streak'" :size="24" />
+            <IconBarChart v-else-if="stat.key === 'completion'" :size="24" />
+            <IconClockCircle v-else-if="stat.key === 'focus'" :size="24" />
+          </div>
           <div class="stat-value">{{ stat.value }}</div>
           <div class="stat-name">{{ stat.name }}</div>
           <div class="stat-trend" :class="stat.trendClass">{{ stat.trend }}</div>
+        </div>
+
+        <!-- 活跃计划卡片：紧凑展示计划信息 -->
+        <div class="stat-card stat-card--plans" @click="router.push('/plan')">
+          <div class="stat-icon"><IconBook :size="24" /></div>
+          <div class="stat-value">{{ activePlanCount || '--' }}</div>
+          <div class="stat-name">活跃计划</div>
+
+          <!-- 紧凑计划摘要 -->
+          <div v-if="activePlansWithProgress.length > 0" class="plan-compact-summary">
+            <div class="plan-compact-name" :title="activePlansWithProgress[0].title">
+              {{ activePlansWithProgress[0].title }}
+            </div>
+            <div class="plan-compact-bar">
+              <div
+                class="plan-compact-fill"
+                :style="{ width: activePlansWithProgress[0].progress + '%' }"
+              ></div>
+            </div>
+            <div v-if="activePlansWithProgress.length > 1" class="plan-compact-more">
+              +{{ activePlansWithProgress.length - 1 }} 更多
+            </div>
+          </div>
+          <div v-else class="stat-trend positive">创建计划</div>
         </div>
       </section>
 
@@ -50,11 +90,16 @@
       <div class="dual-column-layout">
         <!-- 左栏: 行为分析模块 -->
         <section class="behavior-analysis-section">
-          <h2 class="section-title">📊 行为分析</h2>
+          <h2 class="section-title"><IconBarChart :size="18" /> 行为分析</h2>
           <div class="analysis-grid">
             <div class="analysis-card" v-for="item in analysisItems" :key="item.key">
               <div class="analysis-header">
-                <span class="analysis-icon">{{ item.icon }}</span>
+                <span class="analysis-icon">
+                  <IconSun v-if="item.key === 'peak'" :size="16" />
+                  <IconFire v-else-if="item.key === 'focusPeak'" :size="16" />
+                  <IconRefresh v-else-if="item.key === 'habit'" :size="16" />
+                  <IconBulb v-else-if="item.key === 'sprint'" :size="16" />
+                </span>
                 <span class="analysis-title">{{ item.title }}</span>
               </div>
               <div class="analysis-value">{{ item.value }}</div>
@@ -63,11 +108,11 @@
             <!-- 行为趋势图 -->
             <div class="analysis-card trend-card">
               <div class="analysis-header">
-                <span class="analysis-icon">📈</span>
+                <span class="analysis-icon"><IconArrowRise :size="16" /></span>
                 <span class="analysis-title">完成率趋势</span>
               </div>
               <div class="trend-chart">
-                <div class="trend-bar" v-for="(bar, index) in trendData" :key="index" :style="{ height: bar.height + '%' }">
+                <div class="trend-bar" v-for="(bar, index) in trendData" :key="index" :style="{ height: bar.height + '%' }" :title="`${bar.rate}%`">
                   <span class="trend-label">{{ bar.label }}</span>
                 </div>
               </div>
@@ -80,13 +125,13 @@
         <div class="right-column">
           <!-- 4. 系统设置模块 -->
           <section class="system-settings-section">
-        <h2 class="section-title">⚙️ 系统设置</h2>
+        <h2 class="section-title"><IconSettings :size="18" /> 系统设置</h2>
 
         <!-- 4.1 提醒偏好 -->
         <div class="settings-group">
           <div class="settings-group-header" @click="toggleSection('reminder')">
             <div class="settings-group-left">
-              <span class="setting-icon">🔔</span>
+              <span class="setting-icon"><IconNotification :size="18" /></span>
               <div class="setting-text">
                 <span class="setting-name">提醒偏好</span>
                 <span class="setting-hint">{{ reminderSummaryText }}</span>
@@ -95,7 +140,7 @@
             <div class="settings-group-right">
               <Switch
                 :modelValue="userSettings.settings.value.reminderEnabled"
-                @update:modelValue="(v: boolean) => userSettings.updateSetting('reminderEnabled', v)"
+                @update:modelValue="(v: boolean) => updateSettingWithFeedback('reminderEnabled', v)"
                 @click.stop
               />
               <span class="setting-arrow" :class="{ expanded: expandedSections.reminder }">›</span>
@@ -106,14 +151,17 @@
             <div v-if="expandedSections.reminder && userSettings.settings.value.reminderEnabled" class="settings-group-body">
               <!-- 提前提醒时间 -->
               <div class="sub-setting-row">
-                <div class="sub-setting-text">
-                  <span class="sub-setting-name">提前提醒时间</span>
-                  <span class="sub-setting-desc">任务到期前多久发送提醒</span>
+                <div class="sub-setting-left">
+                  <span class="sub-setting-icon"><IconClockCircle :size="16" /></span>
+                  <div class="sub-setting-text">
+                    <span class="sub-setting-name">提前提醒时间</span>
+                    <span class="sub-setting-desc">任务到期前多久发送提醒</span>
+                  </div>
                 </div>
                 <select
                   class="setting-select"
                   :value="userSettings.settings.value.reminderAdvanceMinutes"
-                  @change="userSettings.updateSetting('reminderAdvanceMinutes', Number(($event.target as HTMLSelectElement).value) as ReminderAdvance)"
+                  @change="updateSettingWithFeedback('reminderAdvanceMinutes', Number(($event.target as HTMLSelectElement).value) as ReminderAdvance)"
                 >
                   <option v-for="opt in userSettings.reminderAdvanceOptions" :key="opt.value" :value="opt.value">
                     {{ opt.label }}
@@ -123,47 +171,66 @@
 
               <!-- 提醒声音 -->
               <div class="sub-setting-row">
-                <div class="sub-setting-text">
-                  <span class="sub-setting-name">提醒声音</span>
-                  <span class="sub-setting-desc">提醒时播放声音</span>
+                <div class="sub-setting-left">
+                  <span class="sub-setting-icon"><IconSound :size="16" /></span>
+                  <div class="sub-setting-text">
+                    <span class="sub-setting-name">提醒声音</span>
+                    <span class="sub-setting-desc">提醒时播放声音</span>
+                  </div>
                 </div>
                 <Switch
                   :modelValue="userSettings.settings.value.reminderSoundEnabled"
-                  @update:modelValue="(v: boolean) => userSettings.updateSetting('reminderSoundEnabled', v)"
+                  @update:modelValue="(v: boolean) => updateSettingWithFeedback('reminderSoundEnabled', v)"
                 />
               </div>
 
               <!-- 每日签到提醒 -->
               <div class="sub-setting-row">
-                <div class="sub-setting-text">
-                  <span class="sub-setting-name">每日签到提醒</span>
-                  <span class="sub-setting-desc">每天定时提醒签到</span>
+                <div class="sub-setting-left">
+                  <span class="sub-setting-icon"><IconCalendar :size="16" /></span>
+                  <div class="sub-setting-text">
+                    <span class="sub-setting-name">每日签到提醒</span>
+                    <span class="sub-setting-desc">每天定时提醒签到</span>
+                  </div>
                 </div>
                 <div class="sub-setting-control-inline">
                   <Switch
                     :modelValue="userSettings.settings.value.dailyCheckinEnabled"
-                    @update:modelValue="(v: boolean) => userSettings.updateSetting('dailyCheckinEnabled', v)"
+                    @update:modelValue="(v: boolean) => updateSettingWithFeedback('dailyCheckinEnabled', v)"
                   />
                   <input
                     v-if="userSettings.settings.value.dailyCheckinEnabled"
                     type="time"
                     class="setting-time-input"
                     :value="userSettings.settings.value.dailyCheckinTime"
-                    @change="userSettings.updateSetting('dailyCheckinTime', ($event.target as HTMLInputElement).value)"
+                    @change="updateSettingWithFeedback('dailyCheckinTime', ($event.target as HTMLInputElement).value)"
                   />
                 </div>
               </div>
 
               <!-- 每周回顾提醒 -->
               <div class="sub-setting-row">
-                <div class="sub-setting-text">
-                  <span class="sub-setting-name">每周回顾提醒</span>
-                  <span class="sub-setting-desc">每周定时提醒回顾总结</span>
+                <div class="sub-setting-left">
+                  <span class="sub-setting-icon"><IconBook :size="16" /></span>
+                  <div class="sub-setting-text">
+                    <span class="sub-setting-name">每周回顾提醒</span>
+                    <span class="sub-setting-desc">每周定时提醒回顾总结</span>
+                  </div>
                 </div>
                 <Switch
                   :modelValue="userSettings.settings.value.weeklyReviewEnabled"
-                  @update:modelValue="(v: boolean) => userSettings.updateSetting('weeklyReviewEnabled', v)"
+                  @update:modelValue="(v: boolean) => updateSettingWithFeedback('weeklyReviewEnabled', v)"
                 />
+              </div>
+
+              <!-- 更多提醒设置入口 -->
+              <div class="settings-more-card" @click="router.push('/user/notifications')">
+                <span class="more-icon"><IconNotification :size="18" /></span>
+                <div class="more-text">
+                  <span class="more-title">更多提醒设置</span>
+                  <span class="more-desc">活跃时间段、提醒类型、权限管理</span>
+                </div>
+                <span class="more-arrow"><IconRight :size="16" /></span>
               </div>
             </div>
           </Transition>
@@ -173,7 +240,7 @@
         <div class="settings-group">
           <div class="settings-group-header" @click="toggleSection('ai')">
             <div class="settings-group-left">
-              <span class="setting-icon">🧠</span>
+              <span class="setting-icon"><IconRobot :size="18" /></span>
               <div class="setting-text">
                 <span class="setting-name">AI 参与度</span>
                 <span class="setting-hint">{{ userSettings.aiLevelLabel.value }} · {{ aiLevelDescText }}</span>
@@ -182,7 +249,7 @@
             <div class="settings-group-right">
               <Switch
                 :modelValue="userSettings.settings.value.aiEnabled"
-                @update:modelValue="(v: boolean) => userSettings.updateSetting('aiEnabled', v)"
+                @update:modelValue="(v: boolean) => updateSettingWithFeedback('aiEnabled', v)"
                 @click.stop
               />
               <span class="setting-arrow" :class="{ expanded: expandedSections.ai }">›</span>
@@ -198,7 +265,7 @@
                   :key="level.value"
                   class="ai-level-option"
                   :class="{ active: userSettings.settings.value.aiLevel === level.value }"
-                  @click="userSettings.updateSetting('aiLevel', level.value as AILevel)"
+                  @click="updateSettingWithFeedback('aiLevel', level.value as AILevel)"
                 >
                   <div class="ai-level-radio">
                     <div class="ai-level-radio-dot" :class="{ checked: userSettings.settings.value.aiLevel === level.value }"></div>
@@ -213,16 +280,16 @@
               <!-- AI 功能预览 -->
               <div class="ai-feature-preview">
                 <div class="ai-feature-tag" :class="{ enabled: userSettings.isAIFeatureEnabled('suggest') }">
-                  💡 智能建议
+                  <IconBulb :size="12" /> 智能建议
                 </div>
                 <div class="ai-feature-tag" :class="{ enabled: userSettings.isAIFeatureEnabled('analysis') }">
-                  📊 日志分析
+                  <IconBarChart :size="12" /> 日志分析
                 </div>
                 <div class="ai-feature-tag" :class="{ enabled: userSettings.isAIFeatureEnabled('review') }">
-                  📝 自动复盘
+                  <IconBook :size="12" /> 自动复盘
                 </div>
                 <div class="ai-feature-tag" :class="{ enabled: userSettings.isAIFeatureEnabled('smartReminder') }">
-                  ⏰ 智能提醒
+                  <IconClockCircle :size="12" /> 智能提醒
                 </div>
               </div>
             </div>
@@ -234,18 +301,19 @@
           <section class="account-management-section">
             <div class="account-actions">
               <Button variant="outline" size="small" @click="exportData" class="account-btn">
-                <span class="btn-icon">📦</span> 导出数据
+                <span class="btn-icon"><IconExport :size="14" /></span> 导出数据
               </Button>
               <Button variant="outline" size="small" @click="showPrivacy" class="account-btn">
-                <span class="btn-icon">🔒</span> 隐私设置
+                <span class="btn-icon"><IconLock :size="14" /></span> 隐私设置
               </Button>
               <Button variant="danger" size="small" @click="logout" class="account-btn logout-btn">
-                <span class="btn-icon">🚪</span> 退出登录
+                <span class="btn-icon"><IconPoweroff :size="14" /></span> 退出登录
               </Button>
             </div>
           </section>
         </div><!-- /.right-column -->
       </div><!-- /.dual-column-layout -->
+    </div>
     </div>
     </PullToRefresh>
   </PageScaffold>
@@ -266,6 +334,27 @@ import Card from '@/components/common/Card.vue';
 import Button from '@/components/common/Button.vue';
 import Switch from '@/components/common/Switch.vue';
 import PullToRefresh from '@/components/common/PullToRefresh.vue';
+import { Message } from "@arco-design/web-vue";
+import {
+  IconUser,
+  IconFire,
+  IconRefresh,
+  IconBarChart,
+  IconRobot,
+  IconLock,
+  IconPoweroff,
+  IconClockCircle,
+  IconBook,
+  IconSun,
+  IconBulb,
+  IconArrowRise,
+  IconSettings,
+  IconNotification,
+  IconExport,
+  IconCalendar,
+  IconSound,
+  IconRight,
+} from '@arco-design/web-vue/es/icon';
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -330,9 +419,11 @@ const joinDate = computed(() => {
     return `${now.getFullYear()}年${now.getMonth() + 1}月`;
   }
 
-  const earliest = dates.sort()[0];
-  const d = new Date(earliest);
-  return `${d.getFullYear()}年${d.getMonth() + 1}月`;
+  // 使用 Date 对象排序，避免字符串字典序错误
+  const earliest = dates
+    .map((d) => new Date(d))
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  return `${earliest.getFullYear()}年${earliest.getMonth() + 1}月`;
 });
 
 /** 连续打卡天数 */
@@ -341,9 +432,12 @@ const streakDays = computed(() => streakStore.streak?.current_streak ?? 0);
 /** 最长连续天数 */
 const longestStreak = computed(() => streakStore.streak?.longest_streak ?? 0);
 
-/** 今日任务完成率 */
+/** 今日任务完成率（仅统计今日任务） */
 const todayCompletionRate = computed(() => {
-  const tasks = taskStore.tasks;
+  const today = new Date().toISOString().slice(0, 10);
+  const tasks = taskStore.tasks.filter(
+    (t) => t.start_date <= today && t.end_date >= today
+  );
   if (!tasks || tasks.length === 0) return 0;
   const done = tasks.filter((t) => t.status === "done").length;
   return Math.round((done / tasks.length) * 100);
@@ -522,7 +616,6 @@ const completionTrend = computed(() => {
 const behaviorStats = computed(() => [
   {
     key: 'streak',
-    icon: '🔥',
     name: '连续天数',
     value: streakDays.value || '--',
     trend: streakDays.value > 0 ? `最长${longestStreak.value}天` : '开始打卡',
@@ -530,26 +623,16 @@ const behaviorStats = computed(() => [
   },
   {
     key: 'completion',
-    icon: '📊',
     name: '完成率',
     value: taskStore.tasks.length > 0 ? `${todayCompletionRate.value}%` : '--',
-    trend: completionTrend.value.value || '本周',
-    trendClass: completionTrend.value.class,
+    trend: taskStore.tasks.length > 0 ? (completionTrend.value.value || '本周') : '添加今日任务',
+    trendClass: taskStore.tasks.length > 0 ? completionTrend.value.class : 'positive',
   },
   {
     key: 'focus',
-    icon: '⏱️',
     name: '专注时长',
     value: recentWorkHours.value > 0 ? `${recentWorkHours.value}h` : '--',
-    trend: recentWorkHours.value > 0 ? '最近' : '暂无',
-    trendClass: 'positive',
-  },
-  {
-    key: 'plans',
-    icon: '📋',
-    name: '活跃计划',
-    value: activePlanCount.value || '--',
-    trend: planStore.plans.length > 0 ? `共${planStore.plans.length}个` : '创建计划',
+    trend: recentWorkHours.value > 0 ? '最近' : '去专注页面开启',
     trendClass: 'positive',
   },
 ]);
@@ -559,28 +642,24 @@ const behaviorStats = computed(() => [
 const analysisItems = computed(() => [
   {
     key: 'peak',
-    icon: '🌅',
     title: '黄金时段',
     value: peakPeriod.value,
     description: '效率最高时间段',
   },
   {
     key: 'focusPeak',
-    icon: '🎯',
     title: '专注峰值',
     value: focusPeak.value,
     description: '单日最长专注时间',
   },
   {
     key: 'habit',
-    icon: '🔄',
     title: '习惯坚持',
     value: habitStreakDays.value > 0 ? `${habitStreakDays.value}天` : '--',
     description: '连续有完成任务的天数',
   },
   {
     key: 'sprint',
-    icon: '⚡',
     title: '冲刺记录',
     value: sprintRecord.value > 0 ? `${sprintRecord.value}项` : '--',
     description: '单日最多完成任务',
@@ -594,19 +673,73 @@ const trendData = computed(() => {
   if (days.length === 0) {
     // 没有数据时显示空柱状图
     return [
-      { label: '一', height: 5 },
-      { label: '二', height: 5 },
-      { label: '三', height: 5 },
-      { label: '四', height: 5 },
-      { label: '五', height: 5 },
-      { label: '六', height: 5 },
-      { label: '日', height: 5 },
+      { label: '一', height: 5, rate: 0 },
+      { label: '二', height: 5, rate: 0 },
+      { label: '三', height: 5, rate: 0 },
+      { label: '四', height: 5, rate: 0 },
+      { label: '五', height: 5, rate: 0 },
+      { label: '六', height: 5, rate: 0 },
+      { label: '日', height: 5, rate: 0 },
     ];
   }
   return days.map((d) => ({
     label: d.label,
     height: Math.max(d.rate, 5), // 最低5%以显示柱子
+    rate: d.rate,
   }));
+});
+
+// ========== 活跃计划数据（带进度）==========
+
+interface PlanProgress {
+  id: number;
+  title: string;
+  description?: string;
+  start_date: string;
+  end_date: string;
+  status?: string;
+  tags?: string[];
+  progress: number;
+  totalTasks: number;
+  doneTasks: number;
+}
+
+const activePlansWithProgress = computed<PlanProgress[]>(() => {
+  const today = new Date().toISOString().slice(0, 10);
+  const plans = planStore.plans;
+  const tasks = taskStore.tasks;
+
+  // 筛选活跃计划：状态为 IN_PROGRESS 或无状态但结束日期 >= 今天
+  const active = plans.filter((p) =>
+    p.status === 'IN_PROGRESS' ||
+    (!p.status && p.end_date >= today) ||
+    (p.status === 'NOT_STARTED' && p.end_date >= today)
+  );
+
+  return active
+    .map((plan) => {
+      const planTasks = tasks.filter((t) => t.plan_id === plan.id);
+      const total = planTasks.length;
+      const done = planTasks.filter((t) => t.status === 'done').length;
+      const progress = total > 0 ? Math.round((done / total) * 100) : 0;
+      return {
+        id: plan.id,
+        title: plan.title,
+        description: plan.description,
+        start_date: plan.start_date,
+        end_date: plan.end_date,
+        status: plan.status,
+        tags: plan.tags,
+        progress,
+        totalTasks: total,
+        doneTasks: done,
+      };
+    })
+    .sort((a, b) => {
+      // 优先按进度升序（进度低的优先），然后按截止日期升序
+      if (a.progress !== b.progress) return a.progress - b.progress;
+      return a.end_date.localeCompare(b.end_date);
+    });
 });
 
 // ========== 系统设置 ==========
@@ -650,11 +783,20 @@ const aiLevelDescText = computed(() => {
 });
 
 function exportData() {
-  alert("数据导出功能开发中...");
+  Message.info({ content: "数据导出功能开发中...", duration: 2000 });
 }
 
 function showPrivacy() {
-  alert("隐私政策：我们重视您的隐私，所有数据存储在本地。");
+  Message.info({ content: "隐私政策：我们重视您的隐私，所有数据存储在本地。", duration: 3000 });
+}
+
+/** 包装设置更新，添加操作反馈 */
+function updateSettingWithFeedback<K extends keyof typeof userSettings.settings.value>(
+  key: K,
+  value: (typeof userSettings.settings.value)[K]
+) {
+  userSettings.updateSetting(key, value);
+  Message.success({ content: "设置已保存", duration: 1500 });
 }
 
 function logout() {
@@ -674,14 +816,57 @@ onMounted(async () => {
 
 <style scoped>
 /* 主容器 */
+.page-wrapper {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  max-width: 1450px;
+  margin: 0 auto;
+}
+
 .profile-container {
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
+  position: relative;
+}
+
+/* 加载状态 */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: rgba(var(--bg-page-rgb, 255, 255, 255), 0.7);
+  backdrop-filter: blur(2px);
+  z-index: 10;
+  border-radius: var(--radius-lg);
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border-main);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  font-size: 14px;
+  color: var(--text-secondary);
 }
 
 /* 1. 用户信息卡片 */
@@ -708,7 +893,7 @@ onMounted(async () => {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  border: 3px solid var(--ai-main);
+  border: 3px solid var(--primary);
   flex-shrink: 0;
 }
 
@@ -749,7 +934,7 @@ onMounted(async () => {
 .achievement-summary {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
@@ -848,6 +1033,51 @@ onMounted(async () => {
 .stat-trend.negative {
   color: var(--error);
   background: var(--error-bg);
+}
+
+/* 活跃计划卡片 - 紧凑摘要 */
+.stat-card--plans {
+  cursor: pointer;
+}
+
+.plan-compact-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-1);
+  width: 100%;
+}
+
+.plan-compact-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.plan-compact-bar {
+  width: 80%;
+  height: 4px;
+  background: var(--bg-muted);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.plan-compact-fill {
+  height: 100%;
+  background: linear-gradient(to right, var(--ai-main), var(--ai-light));
+  border-radius: var(--radius-full);
+  transition: width 0.4s ease;
+}
+
+.plan-compact-more {
+  font-size: 10px;
+  color: var(--text-muted);
 }
 
 /* 3. 行为分析模块 */
@@ -1042,7 +1272,7 @@ onMounted(async () => {
   border-top: 1px solid var(--border-main);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
 
 /* 子设置行 */
@@ -1050,12 +1280,36 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-2) 0;
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-sm);
   border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.2s ease;
 }
 
-.sub-setting-row:last-child {
+.sub-setting-row:hover {
+  background: var(--bg-elevated);
+}
+
+.sub-setting-row:last-of-type {
   border-bottom: none;
+}
+
+.sub-setting-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sub-setting-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .sub-setting-text {
@@ -1084,26 +1338,102 @@ onMounted(async () => {
 .setting-select {
   padding: 6px 10px;
   border: 1px solid var(--border-main);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font-size: 13px;
   color: var(--text-main);
   background: var(--bg-card);
   outline: none;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.setting-select:hover {
+  border-color: var(--primary);
 }
 
 .setting-select:focus {
-  border-color: var(--ai-main);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-subtle, rgba(37, 99, 235, 0.12));
 }
 
 .setting-time-input {
-  padding: 4px 8px;
+  padding: 5px 10px;
   border: 1px solid var(--border-main);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
   color: var(--text-main);
   background: var(--bg-card);
-  width: 90px;
+  width: 100px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.setting-time-input:hover {
+  border-color: var(--primary);
+}
+
+.setting-time-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-subtle, rgba(37, 99, 235, 0.12));
+}
+
+/* 更多提醒设置入口卡片 */
+.settings-more-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  margin-top: var(--space-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.settings-more-card:hover {
+  background: var(--bg-card-hover, var(--bg-elevated));
+  border-color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-more-card:hover .more-arrow {
+  transform: translateX(3px);
+}
+
+.more-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--primary-subtle, rgba(37, 99, 235, 0.08));
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.more-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.more-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.more-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.more-arrow {
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
 }
 
 /* AI 等级选择器 */
@@ -1246,19 +1576,47 @@ onMounted(async () => {
 }
 
 .logout-btn {
-  background: var(--error-bg) !important;
-  border-color: var(--error) !important;
-  color: var(--error) !important;
+  background: var(--error-bg);
+  border-color: var(--error);
+  color: var(--error);
+}
+
+/* 打卡状态 */
+.checkin-status {
+  color: var(--text-muted);
+  transition: color 0.3s ease;
+}
+
+.checkin-status.checked {
+  color: var(--success);
+}
+
+.checkin-text {
+  color: var(--text-secondary);
+  transition: color 0.3s ease;
+}
+
+.checkin-text.checked {
+  color: var(--success);
 }
 
 /* ========== 响应式：小屏回退单列 ========== */
 @media (max-width: 1023px) {
+  .page-wrapper {
+    padding: var(--space-3);
+  }
+
   .dual-column-layout {
     grid-template-columns: 1fr;
   }
 
   .right-column {
     position: static;
+    order: -1; /* 移动端设置区前置，避免用户滚动到底部才能找到 */
+  }
+
+  .behavior-analysis-section {
+    order: 0;
   }
 
   .analysis-grid {

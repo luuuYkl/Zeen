@@ -21,7 +21,12 @@
 .card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-main);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.card:active {
+  transform: translateY(0);
   box-shadow: var(--shadow-sm);
 }
 
@@ -40,11 +45,21 @@
 }
 
 .card--ai::before {
-  content: '✨';
+  content: '';
   position: absolute;
   left: var(--space-2);
   top: var(--space-4);
-  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  background: var(--ai-main);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z'/%3E%3C/svg%3E");
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z'/%3E%3C/svg%3E");
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
   opacity: 0.8;
 }
 
@@ -87,14 +102,14 @@
 }
 
 .btn--primary:hover {
-  opacity: 0.85;
+  opacity: 0.9;
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
 }
 
 .btn--primary:active {
-  opacity: 0.75;
-  transform: translateY(0);
+  opacity: 0.85;
+  transform: scale(0.98) translateY(0);
 }
 
 .btn--primary:disabled {
@@ -122,7 +137,7 @@
 
 .btn--secondary:active {
   background: rgba(255, 255, 255, 0.08);
-  transform: translateY(0);
+  transform: scale(0.98) translateY(0);
 }
 
 .btn--secondary:disabled {
@@ -148,6 +163,7 @@
 
 .btn--ghost:active {
   opacity: 0.7;
+  transform: scale(0.98);
 }
 
 .btn--ghost:disabled {

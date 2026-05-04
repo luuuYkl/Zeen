@@ -63,6 +63,15 @@ export const useUserStore = defineStore("user", () => {
   // ========== 方法 ==========
 
   /**
+   * 同步登录状态到 Electron 主进程
+   */
+  function syncLoginStateToMain() {
+    if (typeof window !== "undefined" && (window as any).electronAPI?.user?.setLoginState) {
+      (window as any).electronAPI.user.setLoginState(!!token.value);
+    }
+  }
+
+  /**
    * 恢复用户会话
    * 优先从内存读取，其次从 Bridge 安全存储回填，最后尝试调用后端
    * @returns 用户信息或 null
@@ -74,9 +83,15 @@ export const useUserStore = defineStore("user", () => {
 
       await hydrateAuthFromStorage();
       const tk = token.value;
-      if (!tk) return null;
+      if (!tk) {
+        syncLoginStateToMain();
+        return null;
+      }
 
-      if (user.value) return user.value;
+      if (user.value) {
+        syncLoginStateToMain();
+        return user.value;
+      }
 
       // 尝试调用后端获取用户信息（兼容多种 API 命名）
       const fn = APIAny.me || APIAny.getProfile || APIAny.fetchProfile;
@@ -91,16 +106,19 @@ export const useUserStore = defineStore("user", () => {
           token.value = null;
           await persistAuth();
         }
+        syncLoginStateToMain();
         return user.value;
       }
 
       // 无可用的后端接口，返回 null
+      syncLoginStateToMain();
       return null;
     } catch (e) {
       // 发生错误时清理所有数据
       token.value = null;
       user.value = null;
       await persistAuth();
+      syncLoginStateToMain();
       // eslint-disable-next-line no-console
       console.error("[user.store] restore error:", e);
       return null;
@@ -132,6 +150,7 @@ export const useUserStore = defineStore("user", () => {
       user.value = { id: Date.now(), username };
     }
     await persistAuth();
+    syncLoginStateToMain();
     return user.value;
   }
 
@@ -156,6 +175,7 @@ export const useUserStore = defineStore("user", () => {
       user.value = { id: Date.now(), username: payload.username };
     }
     await persistAuth();
+    syncLoginStateToMain();
     return user.value;
   }
 
@@ -167,6 +187,7 @@ export const useUserStore = defineStore("user", () => {
     token.value = null;
     user.value = null;
     await persistAuth();
+    syncLoginStateToMain();
   }
 
   /**

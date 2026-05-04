@@ -318,8 +318,8 @@ function getProgressClass(progress: number): string {
   width: 340px;
   max-height: 480px;
   overflow-y: auto;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-main, #e5e7eb);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: var(--radius-lg, 12px);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
   padding: 16px;
@@ -328,6 +328,8 @@ function getProgressClass(progress: number): string {
   gap: 12px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   z-index: 1000;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 /* 头部 */

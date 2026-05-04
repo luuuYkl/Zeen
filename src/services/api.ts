@@ -272,12 +272,29 @@ const mockAPI: APIInterface = {
     return { ...s };
   },
 
-  /** 执行签到（更新连续天数） */
+  /** 执行签到（更新连续天数，支持断签重置） */
   async checkIn(userId: number): Promise<Streak> {
     const s = mockStreaks.value.find((x) => x.user_id === userId);
     if (!s) throw new Error("未找到签到记录");
-    s.current_streak += 1;
-    s.last_checkin = new Date().toISOString().split("T")[0];
+
+    const today = new Date().toISOString().split("T")[0];
+    // 如果今天已经打卡，直接返回
+    if (s.last_checkin === today) return { ...s };
+
+    // 计算昨天日期
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = yesterdayDate.toISOString().split("T")[0];
+
+    if (!s.last_checkin || s.last_checkin === yesterday) {
+      // 首次打卡 或 昨天打卡了，连续累加
+      s.current_streak += 1;
+    } else {
+      // 断签了，重新从1开始
+      s.current_streak = 1;
+    }
+
+    s.last_checkin = today;
     if (s.current_streak > s.longest_streak)
       s.longest_streak = s.current_streak;
     return { ...s };

@@ -134,12 +134,34 @@
           @mouseenter="handleMouseEnter($event, event)"
           @mouseleave="handleMouseLeave"
           @dragstart="handleDragStart($event, event)"
+          @dragend="handleDragEnd"
           @click="handleEventClick(event)"
         >
           <div class="event-icon">{{ getEventIcon(event) }}</div>
           <div class="event-content">
-            <span class="event-title">{{ event.title }}</span>
-            <span class="event-time">{{ formatEventTime(event) }}</span>
+            <div class="event-main-line">
+              <span
+                v-if="event.originalData?.priority"
+                class="priority-dot"
+                :class="event.originalData.priority"
+              ></span>
+              <span class="event-title">{{ event.title }}</span>
+              <span
+                v-if="event.endHour - event.startHour >= 0.75"
+                class="event-time"
+              >{{ formatEventTime(event) }}</span>
+            </div>
+            <div
+              v-if="event.originalData?.progress !== undefined && event.endHour - event.startHour >= 1"
+              class="event-progress"
+            >
+              <div class="progress-track">
+                <div
+                  class="progress-fill"
+                  :style="{ width: event.originalData.progress + '%' }"
+                ></div>
+              </div>
+            </div>
           </div>
           <!-- 调整大小手柄 -->
           <div 
@@ -339,7 +361,7 @@
       </div>
     </div>
 
-    <!-- ========== 任务详情弹窗（Teleport 到 body 避免父容器 transform 影响 fixed 定位） ========== -->
+    <!-- ========== 任务/日程详情弹窗（Teleport 到 body 避免父容器 transform 影响 fixed 定位） ========== -->
     <Teleport to="body">
       <transition name="popover-fade">
         <div
@@ -352,10 +374,18 @@
           }"
         >
           <TaskDetailPopover
+            v-if="popoverType === 'task'"
             :taskId="popoverTaskId"
             :activeDate="popoverActiveDate"
             @close="closePopover"
             @split="handleSplit"
+            @popoverEnter="handlePopoverEnter"
+            @popoverLeave="handlePopoverLeave"
+          />
+          <ScheduleDetailPopover
+            v-else
+            :scheduleId="popoverTaskId"
+            @close="closePopover"
             @popoverEnter="handlePopoverEnter"
             @popoverLeave="handlePopoverLeave"
           />
@@ -371,12 +401,13 @@ import { useTaskStore } from "@/store/tasks";
 import { useScheduleStore } from "@/store/schedules";
 import { useRouter } from "vue-router";
 import TaskDetailPopover from "@/components/task/TaskDetailPopover.vue";
+import ScheduleDetailPopover from "@/components/schedule/ScheduleDetailPopover.vue";
 import EventTooltip from "./EventTooltip.vue";
 
 interface TimelineEvent {
   id: string | number;
   title: string;
-  type: 'task' | 'schedule' | 'focus' | 'meal' | 'break';
+  type: 'task' | 'work' | 'study' | 'exercise' | 'meeting' | 'focus' | 'schedule' | 'meal' | 'break';
   startHour: number;
   endHour: number;
   completed: boolean;
@@ -405,7 +436,7 @@ function assignColumnsToEvents(events: TimelineEvent[], maxColumns: number = MAX
   // 每一列的最后一个结束时间
   const columnEndTimes: number[] = [];
   
-  return sorted.map(event => {
+  const result = sorted.map(event => {
     // 找到第一个不重叠的列
     let columnIndex = 0;
     while (columnIndex < columnEndTimes.length && columnEndTimes[columnIndex] > event.startHour) {
@@ -422,9 +453,22 @@ function assignColumnsToEvents(events: TimelineEvent[], maxColumns: number = MAX
     return {
       ...event,
       columnIndex,
-      totalColumns: Math.min(columnEndTimes.length, maxColumns)
+      totalColumns: 1 // 临时值，稍后计算
     };
   });
+  
+  // 计算每个事件重叠组的正确总列数
+  for (let i = 0; i < result.length; i++) {
+    let groupMaxCol = result[i].columnIndex + 1;
+    for (let j = 0; j < result.length; j++) {
+      if (i !== j && eventsOverlap(result[i], result[j])) {
+        groupMaxCol = Math.max(groupMaxCol, result[j].columnIndex + 1);
+      }
+    }
+    result[i].totalColumns = Math.min(groupMaxCol, maxColumns);
+  }
+  
+  return result;
 }
 
 // 计算同一时间段内的事件总数（用于显示溢出）
@@ -498,11 +542,12 @@ const activeTooltip = ref<string | number | null>(null);
 const mousePosition = ref({ x: 0, y: 0 });
 const activeEvent = ref<TimelineEvent | null>(null);
 
-// ========== Popover 状态管理（任务详情弹窗） ==========
+// ========== Popover 状态管理（任务/日程详情弹窗） ==========
 const popoverTaskId = ref<number | null>(null);
 const popoverActiveDate = ref(todayStr);
 const popoverVisible = ref(false);
 const popoverPosition = ref({ x: 0, y: 0 });
+const popoverType = ref<'task' | 'schedule'>('task');
 let showPopoverTimer: number | null = null;
 let hidePopoverTimer: number | null = null;
 let pendingPopoverEvent: HTMLElement | null = null;
@@ -552,6 +597,7 @@ function closePopover() {
   clearPopoverTimers();
   popoverVisible.value = false;
   popoverTaskId.value = null;
+  popoverType.value = 'task';
 }
 
 // ========== 视图模式（单日/三日/一周） ==========
@@ -973,7 +1019,7 @@ const sortedEvents = computed<TimelineEvent[]>(() => {
     let endHour = parseTimeToHour(t.end_time);
     
     // 如果任务没有时间信息，给它分配一个默认位置
-    if (startHour === 0 && endHour === 0) {
+    if ((startHour === 0 && endHour === 0) || isNaN(startHour) || isNaN(endHour)) {
       // 从9点开始，默认1小时
       startHour = 9;
       endHour = 10;
@@ -1040,7 +1086,7 @@ function getEventsForDay(dateStr: string | null, maxColumns: number = MAX_VISIBL
     let startHour = parseTimeToHour(t.start_time);
     let endHour = parseTimeToHour(t.end_time);
     
-    if (startHour === 0 && endHour === 0) {
+    if ((startHour === 0 && endHour === 0) || isNaN(startHour) || isNaN(endHour)) {
       let defaultHour = 9;
       while (occupiedSlots.includes(defaultHour) && defaultHour < END_HOUR) {
         defaultHour++;
@@ -1072,10 +1118,11 @@ function getEventsForDay(dateStr: string | null, maxColumns: number = MAX_VISIBL
 }
 
 // 辅助函数
-function parseTimeToHour(timeStr?: string): number {
+function parseTimeToHour(timeStr?: string | null): number {
   if (!timeStr) return 0;
   const [h, m] = timeStr.split(':').map(Number);
-  return h + (m || 0) / 60;
+  const hour = h + (m || 0) / 60;
+  return isNaN(hour) ? 0 : hour;
 }
 
 function getScheduleType(title: string): TimelineEvent['type'] {
@@ -1091,33 +1138,54 @@ function getScheduleType(title: string): TimelineEvent['type'] {
 
 function getTaskType(task: any): TimelineEvent['type'] {
   const title = (task.title || '').toLowerCase();
-  if (title.includes('focus') || title.includes('专注')) {
+  if (title.includes('focus') || title.includes('专注') || title.includes('番茄')) {
     return 'focus';
+  }
+  if (title.includes('work') || title.includes('工作') || title.includes('开发') || title.includes('编码') || title.includes('code')) {
+    return 'work';
+  }
+  if (title.includes('study') || title.includes('学习') || title.includes('阅读') || title.includes('看书') || title.includes('课程')) {
+    return 'study';
+  }
+  if (title.includes('exercise') || title.includes('运动') || title.includes('健身') || title.includes('跑步') || title.includes('run') || title.includes('瑜伽')) {
+    return 'exercise';
+  }
+  if (title.includes('meeting') || title.includes('会议') || title.includes('讨论') || title.includes('汇报') || title.includes('review')) {
+    return 'meeting';
   }
   return 'task';
 }
 
 function getEventIcon(event: TimelineEvent): string {
   if (event.completed) return '✓';
-  
+
   switch (event.type) {
+    case 'work': return '💼';
+    case 'study': return '📚';
+    case 'exercise': return '🏃';
+    case 'meeting': return '🤝';
     case 'focus': return '🎯';
     case 'meal': return '🍽️';
     case 'break': return '☕';
     case 'schedule': return '📌';
-    case 'task': 
+    case 'task':
     default: return '📋';
   }
 }
 
 function getEventStyle(event: TimelineEvent): Record<string, string> {
-  const top = ((event.startHour - START_HOUR) / TOTAL_HOURS) * 100;
+  let top = ((event.startHour - START_HOUR) / TOTAL_HOURS) * 100;
   let height = ((event.endHour - event.startHour) / TOTAL_HOURS) * 100;
+  
+  // 安全检查：防止 NaN 导致所有块堆叠在顶部
+  if (isNaN(top)) top = 0;
+  if (isNaN(height)) height = 4;
   
   // 如果正在调整这个事件的大小，动态更新高度
   if (resizingEvent.value?.id === event.id && resizeDeltaHour.value !== 0) {
     const newEndHour = event.endHour + resizeDeltaHour.value;
     height = ((newEndHour - event.startHour) / TOTAL_HOURS) * 100;
+    if (isNaN(height)) height = 4;
   }
   
   // 处理重叠事件的并排显示
@@ -1126,7 +1194,7 @@ function getEventStyle(event: TimelineEvent): Record<string, string> {
   const visibleColumns = Math.min(totalColumns, MAX_VISIBLE_COLUMNS);
   
   // 计算宽度百分比（留出小间隙）
-  const gap = 2; // 像素间隙
+  const gap = 2; // 百分比间隙（约0.67%）
   const widthPercent = (100 - (gap * (visibleColumns - 1)) / 3) / visibleColumns;
   const leftPercent = columnIndex * (widthPercent + gap / 3);
   
@@ -1174,6 +1242,10 @@ function isCurrentHour(hour: number): boolean {
 function getTypeLabel(type: TimelineEvent['type']): string {
   const labels: Record<TimelineEvent['type'], string> = {
     task: '任务',
+    work: '工作',
+    study: '学习',
+    exercise: '运动',
+    meeting: '会议',
     schedule: '日程',
     focus: '专注',
     meal: '用餐',
@@ -1212,74 +1284,58 @@ function handleMouseEnter(event: MouseEvent, timelineEvent: TimelineEvent) {
 
   const isTask = timelineEvent.id.toString().startsWith('t-');
 
-  if (isTask) {
-    // 任务类型：延迟显示弹窗
-    activeTooltip.value = null;
-    activeEvent.value = null;
+  // 任务和日程都使用大弹窗
+  activeTooltip.value = null;
+  activeEvent.value = null;
 
-    // 追踪延迟期间的鼠标位置，弹窗显示时使用最新位置
-    pendingPopoverMouse = { x: event.clientX, y: event.clientY };
-    const target = event.currentTarget as HTMLElement;
-    if (target) {
-      pendingPopoverEvent = target;
-      target.addEventListener('mousemove', trackPendingMouse);
-    }
-
-    showPopoverTimer = window.setTimeout(async () => {
-      const POPOVER_W = 340;
-      const OFFSET = 3;
-
-      let x = pendingPopoverMouse.x + OFFSET;
-      let y = pendingPopoverMouse.y + OFFSET;
-
-      // 右边缘检测
-      if (pendingPopoverMouse.x + POPOVER_W + OFFSET > window.innerWidth) {
-        x = pendingPopoverMouse.x - POPOVER_W - OFFSET;
-      }
-      if (x < 0) x = OFFSET;
-
-      // 先设置初步位置并渲染弹窗（暂不做底部检测）
-      popoverPosition.value = { x, y };
-
-      // 弹窗已定位，移除 mousemove 追踪
-      if (pendingPopoverEvent) {
-        pendingPopoverEvent.removeEventListener('mousemove', trackPendingMouse);
-        pendingPopoverEvent = null;
-      }
-
-      popoverTaskId.value = timelineEvent.originalData.id;
-      const idStr = String(timelineEvent.id);
-      const datePart = idStr.split('-').slice(2).join('-');
-      popoverActiveDate.value = datePart || todayStr;
-      popoverVisible.value = true;
-
-      // 等待 DOM 渲染后测量实际高度，精确修正垂直位置
-      await nextTick();
-      if (popoverAnchorRef.value) {
-        const actualH = popoverAnchorRef.value.offsetHeight;
-        if (pendingPopoverMouse.y + actualH + OFFSET > window.innerHeight) {
-          y = pendingPopoverMouse.y - actualH - OFFSET;
-        }
-        if (y < 0) y = OFFSET;
-        popoverPosition.value = { x, y };
-      }
-    }, 300);
-  } else {
-    // 非任务类型：使用原有的简单 tooltip
-    activeTooltip.value = timelineEvent.id;
-    activeEvent.value = timelineEvent;
-
-    const target = event.currentTarget as HTMLElement;
-    const eventsArea = target.closest('.events-area, .events-area-week, .events-area-multi') as HTMLElement;
-
-    if (eventsArea) {
-      const containerRect = eventsArea.getBoundingClientRect();
-      mousePosition.value = {
-        x: event.clientX - containerRect.left,
-        y: event.clientY - containerRect.top
-      };
-    }
+  // 追踪延迟期间的鼠标位置，弹窗显示时使用最新位置
+  pendingPopoverMouse = { x: event.clientX, y: event.clientY };
+  const target = event.currentTarget as HTMLElement;
+  if (target) {
+    pendingPopoverEvent = target;
+    target.addEventListener('mousemove', trackPendingMouse);
   }
+
+  showPopoverTimer = window.setTimeout(async () => {
+    const POPOVER_W = 340;
+    const OFFSET = 3;
+
+    let x = pendingPopoverMouse.x + OFFSET;
+    let y = pendingPopoverMouse.y + OFFSET;
+
+    // 右边缘检测
+    if (pendingPopoverMouse.x + POPOVER_W + OFFSET > window.innerWidth) {
+      x = pendingPopoverMouse.x - POPOVER_W - OFFSET;
+    }
+    if (x < 0) x = OFFSET;
+
+    // 先设置初步位置并渲染弹窗（暂不做底部检测）
+    popoverPosition.value = { x, y };
+
+    // 弹窗已定位，移除 mousemove 追踪
+    if (pendingPopoverEvent) {
+      pendingPopoverEvent.removeEventListener('mousemove', trackPendingMouse);
+      pendingPopoverEvent = null;
+    }
+
+    popoverTaskId.value = timelineEvent.originalData.id;
+    const idStr = String(timelineEvent.id);
+    const datePart = idStr.split('-').slice(2).join('-');
+    popoverActiveDate.value = datePart || todayStr;
+    popoverType.value = isTask ? 'task' : 'schedule';
+    popoverVisible.value = true;
+
+    // 等待 DOM 渲染后测量实际高度，精确修正垂直位置
+    await nextTick();
+    if (popoverAnchorRef.value) {
+      const actualH = popoverAnchorRef.value.offsetHeight;
+      if (pendingPopoverMouse.y + actualH + OFFSET > window.innerHeight) {
+        y = pendingPopoverMouse.y - actualH - OFFSET;
+      }
+      if (y < 0) y = OFFSET;
+      popoverPosition.value = { x, y };
+    }
+  }, 300);
 }
 
 function handleMouseLeave() {
@@ -1289,8 +1345,7 @@ function handleMouseLeave() {
     // 如果弹窗正在显示或即将显示，延迟隐藏
     if (showPopoverTimer) { clearTimeout(showPopoverTimer); showPopoverTimer = null; }
     hidePopoverTimer = window.setTimeout(() => {
-      popoverVisible.value = false;
-      popoverTaskId.value = null;
+      closePopover();
     }, 200);
   }
 
@@ -1335,7 +1390,10 @@ function handleDragOver(event: DragEvent) {
   dragDeltaHour.value = Math.round(delta / SNAP_INTERVAL) * SNAP_INTERVAL;
 }
 
-function handleDragEnd() {
+function handleDragEnd(event?: DragEvent) {
+  if (event) {
+    event.preventDefault();
+  }
   if (draggedEvent.value && dragDeltaHour.value !== 0) {
     // 更新事件时间
     updateEventTime(draggedEvent.value, dragDeltaHour.value);
@@ -1705,8 +1763,7 @@ onUnmounted(() => {
   margin-left: var(--space-2);
   background: var(--bg-card);
   border-radius: var(--radius-sm);
-  min-height: 100%;
-  height: 100%;
+  min-height: 650px;
   padding: var(--space-2);
 }
 
@@ -1739,55 +1796,119 @@ onUnmounted(() => {
 .event-block {
   position: absolute;
   left: var(--space-2);
-  right: var(--space-2);
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-standard);
+  transition: transform var(--dur-fast) var(--ease-standard),
+              box-shadow var(--dur-fast) var(--ease-standard),
+              opacity var(--dur-fast) var(--ease-standard),
+              filter var(--dur-fast) var(--ease-standard);
   min-height: 32px;
   overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .event-block:hover {
-  transform: translateX(2px);
-  box-shadow: var(--shadow-sm);
+  transform: translateX(2px) scale(1.005);
+  z-index: 5;
 }
 
-/* 事件类型颜色 */
+.event-block.task:hover {
+  box-shadow: 0 0 20px rgba(37, 99, 235, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.work:hover {
+  box-shadow: 0 0 20px rgba(79, 70, 229, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.study:hover {
+  box-shadow: 0 0 20px rgba(6, 182, 212, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.exercise:hover {
+  box-shadow: 0 0 20px rgba(236, 72, 153, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.meeting:hover {
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.schedule:hover {
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.focus:hover {
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.meal:hover {
+  box-shadow: 0 0 20px rgba(217, 119, 6, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.event-block.break:hover {
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* 事件类型颜色 — 左侧细色条 */
 .event-block.task {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(37, 99, 235, 0.08) 100%);
-  border-left: 3px solid var(--color-brand-500);
+  border-left: 2px solid var(--color-brand-500);
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.event-block.work {
+  border-left: 2px solid #4F46E5;
+  box-shadow: 0 0 12px rgba(79, 70, 229, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.event-block.study {
+  border-left: 2px solid #06B6D4;
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.event-block.exercise {
+  border-left: 2px solid #EC4899;
+  box-shadow: 0 0 12px rgba(236, 72, 153, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.event-block.meeting {
+  border-left: 2px solid #F59E0B;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .event-block.schedule {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(168, 85, 247, 0.08) 100%);
-  border-left: 3px solid #A855F7;
+  border-left: 2px solid #A855F7;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .event-block.focus {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.08) 100%);
-  border-left: 3px solid #EF4444;
+  border-left: 2px solid #EF4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .event-block.meal {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.08) 100%);
-  border-left: 3px solid #F59E0B;
+  border-left: 2px solid #D97706;
+  box-shadow: 0 0 12px rgba(217, 119, 6, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .event-block.break {
-  background: linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(34, 197, 94, 0.08) 100%);
-  border-left: 3px solid #22C55E;
+  border-left: 2px solid #22C55E;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .event-block.completed {
-  opacity: 0.6;
+  opacity: 0.55;
+  filter: grayscale(0.4);
 }
 
 .event-block.completed .event-title {
   text-decoration: line-through;
+  text-decoration-color: var(--text-muted);
+  text-decoration-thickness: 1px;
 }
 
 /* ========== 全局 Tooltip 样式 ========== */
@@ -1944,9 +2065,11 @@ onUnmounted(() => {
 
 /* 拖拽状态 */
 .event-block.dragging {
-  opacity: 0.5;
-  transform: scale(0.98);
+  opacity: 0.7;
+  transform: scale(0.97);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   cursor: grabbing;
+  filter: brightness(1.05);
 }
 
 .event-block:active {
@@ -1967,7 +2090,7 @@ onUnmounted(() => {
 }
 
 .resize-handle:hover {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.1), transparent);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.08), transparent);
 }
 
 .resize-handle::after {
@@ -1976,10 +2099,10 @@ onUnmounted(() => {
   bottom: 2px;
   left: 50%;
   transform: translateX(-50%);
-  width: 24px;
-  height: 3px;
+  width: 32px;
+  height: 2px;
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 2px;
+  border-radius: 1px;
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -1989,9 +2112,9 @@ onUnmounted(() => {
 }
 
 .event-icon {
-  font-size: 14px;
+  font-size: 16px;
   flex-shrink: 0;
-  width: 20px;
+  width: 22px;
   text-align: center;
 }
 
@@ -2003,23 +2126,72 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
   min-width: 0;
 }
 
+.event-main-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.priority-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.priority-dot.high {
+  background: var(--color-error);
+  box-shadow: 0 0 4px rgba(239, 68, 68, 0.4);
+}
+
+.priority-dot.medium {
+  background: var(--color-warning);
+}
+
+.priority-dot.low {
+  background: var(--color-success);
+}
+
 .event-title {
+  flex: 1;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: 0.2px;
 }
 
 .event-time {
   font-size: 11px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.event-progress {
+  margin-top: 2px;
+}
+
+.progress-track {
+  height: 2px;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--color-brand-500);
+  border-radius: 1px;
+  transition: width var(--dur-fast) var(--ease-standard);
 }
 
 /* 空状态 */
