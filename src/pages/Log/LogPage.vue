@@ -323,7 +323,7 @@ import {
   rescheduleTasksByEfficiency, 
   addRestReminders 
 } from "@/services/task-optimizer";
-import { API } from "@/services/api";
+import { scheduleAPI } from "@/services/data-layer";
 import PageScaffold from "@/components/common/PageScaffold.vue";
 import PullToRefresh from "@/components/common/PullToRefresh.vue";
 import { Message } from "@arco-design/web-vue";
@@ -917,7 +917,7 @@ async function addRestRemindersForTasks(userId: number) {
     // 创建日程提醒（如果API支持）
     for (const schedule of result.schedules) {
       try {
-        await API.createSchedule(schedule);
+        await scheduleAPI.create(schedule as any);
       } catch (error) {
         console.warn('创建日程失败:', error);
       }

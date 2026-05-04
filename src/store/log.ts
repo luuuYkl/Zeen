@@ -6,18 +6,13 @@ import { ref } from "vue";
 import type { LogEntry } from "@/services/generate-log";
 import { generateDailyLog } from "@/services/generate-log";
 import type { Task, ScheduleItem } from "@/services/api.types";
+import { logAPI } from "@/services/data-layer";
 import { APP_CONFIG } from "@/config";
 import {
   getStorageSync,
   setStorageSync,
   STORAGE_KEYS,
 } from "@/services/local-storage";
-
-/** 获取认证 token */
-function getAuthHeaders(): Record<string, string> {
-  const token = getStorageSync<string>("auth_token");
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
 /**
  * 日志 Store
@@ -53,32 +48,19 @@ export const useLogStore = defineStore("log", () => {
   async function loadLogs(userId: number, startDate?: string, endDate?: string) {
     loading.value = true;
     try {
-      if (!APP_CONFIG.USE_MOCK) {
-        // 后端模式：调用 /logs API
-        const params = new URLSearchParams();
-        if (startDate) params.set("startDate", startDate);
-        if (endDate) params.set("endDate", endDate);
-        const qs = params.toString() ? `?${params.toString()}` : "";
-
-        const response = await fetch(`${APP_CONFIG.API_BASE_URL}/logs${qs}`, {
-          headers: {
-            ...getAuthHeaders(),
-            "Content-Type": "application/json",
-          },
-        });
-
-        if (response.ok) {
-          logs.value = await response.json();
-        } else {
-          console.warn("加载日志失败，使用本地缓存");
-          const key = getLogStorageKey(userId);
-          logs.value = getStorageSync<LogEntry[]>(key) ?? [];
-        }
+      // 优先通过 data-layer 加载（Electron 下走 SQLite，Web 下走 localStorage）
+      if (startDate && endDate) {
+        logs.value = await logAPI.getByDateRange(userId, startDate, endDate) as any;
       } else {
-        // Mock 模式：从本地存储读取
+        logs.value = await logAPI.list(userId) as any;
+      }
+
+      // 如果 data-layer 返回空，降级到 localStorage
+      if (!logs.value || logs.value.length === 0) {
         const key = getLogStorageKey(userId);
         logs.value = getStorageSync<LogEntry[]>(key) ?? [];
       }
+
       return logs.value;
     } finally {
       loading.value = false;
@@ -89,20 +71,15 @@ export const useLogStore = defineStore("log", () => {
    * 获取指定日期的日志
    */
   async function getLogByDate(date: string): Promise<LogEntry | null> {
-    if (!APP_CONFIG.USE_MOCK) {
-      try {
-        const response = await fetch(`${APP_CONFIG.API_BASE_URL}/logs/${date}`, {
-          headers: {
-            ...getAuthHeaders(),
-            "Content-Type": "application/json",
-          },
-        });
-        if (response.ok) {
-          return await response.json();
-        }
-      } catch {
-        // 忽略错误
-      }
+    // 先从内存查找
+    const cached = logs.value.find((log) => log.date === date);
+    if (cached) return cached;
+
+    // 从 data-layer 查找
+    const userId = (await import('@/store/user')).useUserStore().user?.id;
+    if (userId) {
+      const result = await logAPI.getByDate(userId, date) as any;
+      if (result) return result;
     }
 
     // 降级：从本地缓存查找
@@ -127,37 +104,37 @@ export const useLogStore = defineStore("log", () => {
     // 生成新的日志内容（客户端 AI 生成）
     const newLog = await generateDailyLog(userId, tasks, schedules);
 
-    if (!APP_CONFIG.USE_MOCK) {
-      // 后端模式：调用 /logs/generate 触发服务端保存
-      try {
-        const response = await fetch(`${APP_CONFIG.API_BASE_URL}/logs/generate`, {
-          method: "POST",
-          headers: {
-            ...getAuthHeaders(),
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ date: today }),
-        });
+    // 通过 data-layer 保存（Electron 下走 SQLite IPC）
+    try {
+      const saved = await logAPI.upsert({
+        user_id: userId,
+        date: today,
+        content: newLog.content || '',
+        tasks_done: newLog.tasks_done ?? tasks.filter(t => t.status === 'done').length,
+        tasks_total: newLog.tasks_total ?? tasks.length,
+        schedules_done: newLog.schedules_done ?? schedules.filter(s => s.completed).length,
+        schedules_total: newLog.schedules_total ?? schedules.length,
+        mood: (newLog.mood as any) || null,
+        work_hours: (newLog.work_hours as any) || null,
+        highlight: (newLog.highlight as any) || null,
+        efficiency_periods: (newLog.efficiency_periods as any) || null,
+      }) as any;
 
-        if (response.ok) {
-          const serverLog = await response.json();
-          // 合并客户端 AI 生成的内容（如果服务端没有 AI 能力）
-          const mergedLog = serverLog.content ? serverLog : { ...serverLog, ...newLog };
-          // 更新本地列表
-          const idx = logs.value.findIndex((l) => l.date === today);
-          if (idx !== -1) {
-            logs.value[idx] = mergedLog;
-          } else {
-            logs.value.unshift(mergedLog);
-          }
-          return mergedLog;
+      if (saved) {
+        // 更新本地列表
+        const idx = logs.value.findIndex((l) => l.date === today);
+        if (idx !== -1) {
+          logs.value[idx] = saved;
+        } else {
+          logs.value.unshift(saved);
         }
-      } catch (error) {
-        console.warn("服务端日志保存失败，使用本地存储", error);
+        return saved;
       }
+    } catch (error) {
+      console.warn("日志保存失败，使用本地存储", error);
     }
 
-    // Mock 模式 / 降级：保存到本地存储
+    // 降级：保存到本地存储
     const key = getLogStorageKey(userId);
     let existingLogs: LogEntry[] = getStorageSync<LogEntry[]>(key) ?? [];
     const todayLogIndex = existingLogs.findIndex((log) => log.date === today);

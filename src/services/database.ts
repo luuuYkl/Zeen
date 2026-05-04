@@ -2,9 +2,15 @@
  * 前端数据访问层
  * 通过 Electron IPC 调用主进程的本地数据库操作
  * 在非 Electron 环境下回退到 Mock 数据
+ *
+ * 注意：此文件仅在 Electron 环境下生效。
+ * USE_MOCK 配置不影响此文件的行为——在 Electron 中始终走 IPC SQLite。
+ * Web 环境下应使用 data-layer.ts 或 api.ts。
  */
 import { APP_CONFIG } from '../config';
-const USE_MOCK = APP_CONFIG.USE_MOCK;
+// 在 Electron 环境下，USE_MOCK 不影响 database.ts 的行为
+// database.ts 始终尝试走 IPC，仅在非 Electron 环境回退 Mock
+const USE_MOCK = false; // 强制 false，Electron 环境不走 Mock
 
 // 类型定义
 export interface User {

@@ -3,7 +3,7 @@
 
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import * as API from "@/services/api";
+import { authAPI } from "@/services/data-layer";
 import {
   getSecureAuthJson,
   getSecureAuthValue,
@@ -12,8 +12,6 @@ import {
   setSecureAuthJson,
   setSecureAuthValue,
 } from "@/services/secure-storage";
-
-const APIAny = API as any;
 
 /**
  * 用户 Store
@@ -73,7 +71,7 @@ export const useUserStore = defineStore("user", () => {
 
   /**
    * 恢复用户会话
-   * 优先从内存读取，其次从 Bridge 安全存储回填，最后尝试调用后端
+   * 优先从内存读取，其次从 Bridge 安全存储回填
    * @returns 用户信息或 null
    */
   async function restore() {
@@ -93,24 +91,7 @@ export const useUserStore = defineStore("user", () => {
         return user.value;
       }
 
-      // 尝试调用后端获取用户信息（兼容多种 API 命名）
-      const fn = APIAny.me || APIAny.getProfile || APIAny.fetchProfile;
-      if (fn) {
-        const resp = await fn(tk);
-        user.value = resp?.user ?? resp ?? null;
-        if (user.value) {
-          // 同步到安全存储
-          await persistAuth();
-        } else {
-          // 后端返回空，清理本地数据
-          token.value = null;
-          await persistAuth();
-        }
-        syncLoginStateToMain();
-        return user.value;
-      }
-
-      // 无可用的后端接口，返回 null
+      // 无可用的用户信息，返回 null
       syncLoginStateToMain();
       return null;
     } catch (e) {
@@ -132,22 +113,27 @@ export const useUserStore = defineStore("user", () => {
    * @returns 用户信息
    */
   async function login(username: string, password: string) {
-    if (APIAny.login) {
-      // 正确调用签名 login(username, password)
-      const res = await APIAny.login(username, password);
-      // mockAPI 直接返回 User 对象
-      if (res && typeof res === "object" && "id" in res) {
-        token.value = res.token ?? null;
-        user.value = res;
+    try {
+      const result: any = await authAPI.login(username, password);
+      // 兼容两种返回格式：{ success, user } 或直接 User 对象
+      if (result && result.success !== undefined) {
+        if (result.success && result.user) {
+          token.value = `local-token-${result.user.id}-${Date.now()}`;
+          user.value = result.user;
+        } else {
+          throw new Error(result.error || '登录失败');
+        }
+      } else if (result && result.id) {
+        // 直接返回 User 对象（Mock 模式）
+        token.value = `local-token-${result.id}-${Date.now()}`;
+        user.value = result;
       } else {
-        // 兼容后端返回 { user, token }
-        token.value = res?.token ?? res?.data?.token ?? null;
-        user.value = res?.user ?? res?.data?.user ?? null;
+        throw new Error('登录失败');
       }
-    } else {
-      // Fallback：Mock 登录
-      token.value = "mock-token-123456";
-      user.value = { id: Date.now(), username };
+    } catch (e: any) {
+      // eslint-disable-next-line no-console
+      console.error("[user.store] login error:", e);
+      throw e;
     }
     await persistAuth();
     syncLoginStateToMain();
@@ -160,19 +146,27 @@ export const useUserStore = defineStore("user", () => {
    * @returns 用户信息
    */
   async function register(payload: any) {
-    if (APIAny.register) {
-      const res = await APIAny.register(payload);
-      if (res && typeof res === "object" && "id" in res) {
-        token.value = res.token ?? null;
-        user.value = res;
+    try {
+      const result: any = await authAPI.register(payload.username, payload.password, payload.email);
+      // 兼容两种返回格式：{ success, user } 或直接 User 对象
+      if (result && result.success !== undefined) {
+        if (result.success && result.user) {
+          token.value = `local-token-${result.user.id}-${Date.now()}`;
+          user.value = result.user;
+        } else {
+          throw new Error(result.error || '注册失败');
+        }
+      } else if (result && result.id) {
+        // 直接返回 User 对象（Mock 模式）
+        token.value = `local-token-${result.id}-${Date.now()}`;
+        user.value = result;
       } else {
-        token.value = res?.token ?? res?.data?.token ?? null;
-        user.value = res?.user ?? res?.data?.user ?? null;
+        throw new Error('注册失败');
       }
-    } else {
-      // Fallback：Mock 注册
-      token.value = "mock-token-123456";
-      user.value = { id: Date.now(), username: payload.username };
+    } catch (e: any) {
+      // eslint-disable-next-line no-console
+      console.error("[user.store] register error:", e);
+      throw e;
     }
     await persistAuth();
     syncLoginStateToMain();

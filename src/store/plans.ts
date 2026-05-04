@@ -3,7 +3,7 @@
 
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { API } from "@/services/api";
+import { planAPI, taskAPI } from "@/services/data-layer";
 import type { Plan, UpdatePlanPayload } from "@/services/api.types";
 import type {
   Task,
@@ -34,7 +34,12 @@ export const usePlanStore = defineStore("plans", () => {
    * @returns 计划列表
    */
   async function loadPlans() {
-    plans.value = await API.fetchPlans();
+    const userId = (await import('@/store/user')).useUserStore().user?.id;
+    if (userId) {
+      plans.value = await planAPI.list(userId) as any;
+    } else {
+      plans.value = [];
+    }
     return plans.value;
   }
 
@@ -45,7 +50,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @note 如果返回的计划ID已存在，则更新现有计划而非新增
    */
   async function createPlan(planData: Partial<Plan>) {
-    const newPlan = await API.addPlan(planData);
+    const newPlan = await planAPI.create(planData as any) as any;
 
     // 检查是否已存在相同ID的计划
     const existingIndex = plans.value.findIndex((p) => p.id === newPlan.id);
@@ -68,7 +73,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @returns 更新后的计划对象
    */
   async function updatePlan(id: number, data: UpdatePlanPayload) {
-    const updated = await API.updatePlan(id, data);
+    const updated = await planAPI.update(id, data as any) as any;
     const i = plans.value.findIndex((p) => p.id === id);
     if (i !== -1) plans.value[i] = updated;
     return updated;
@@ -79,7 +84,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @param id 计划ID
    */
   async function removePlan(id: number) {
-    await API.deletePlan(id);
+    await planAPI.delete(id);
     const i = plans.value.findIndex((p) => p.id === id);
     if (i !== -1) plans.value.splice(i, 1);
   }
@@ -101,7 +106,13 @@ export const usePlanStore = defineStore("plans", () => {
    * @returns 任务列表
    */
   async function loadTasks(planId?: number) {
-    tasks.value = await API.fetchTasks(planId);
+    const userId = (await import('@/store/user')).useUserStore().user?.id;
+    if (userId) {
+      const allTasks = await taskAPI.list(userId) as any;
+      tasks.value = planId ? allTasks.filter((t: any) => t.plan_id === planId) : allTasks;
+    } else {
+      tasks.value = [];
+    }
     return tasks.value;
   }
 
@@ -111,7 +122,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @returns 创建的任务对象
    */
   async function createTask(payload: CreateTaskPayload) {
-    const newTask = await API.createTask(payload);
+    const newTask = await taskAPI.create(payload as any) as any;
     tasks.value.push(newTask);
     return newTask;
   }
@@ -123,7 +134,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @returns 更新后的任务对象
    */
   async function updateTask(id: number, data: UpdateTaskPayload) {
-    const updated = await API.updateTask(id, data);
+    const updated = await taskAPI.update(id, data as any) as any;
     const i = tasks.value.findIndex((t) => t.id === id);
     if (i !== -1) tasks.value[i] = updated;
     return updated;
@@ -134,7 +145,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @param id 任务ID
    */
   async function deleteTask(id: number) {
-    await API.deleteTask(id);
+    await taskAPI.delete(id);
     const i = tasks.value.findIndex((t) => t.id === id);
     if (i !== -1) tasks.value.splice(i, 1);
   }
@@ -152,7 +163,7 @@ export const usePlanStore = defineStore("plans", () => {
 
     // 只切换状态，不触发日志生成
     const newStatus = t.status === "done" ? "pending" : "done";
-    const updated = await API.updateTask(id, { status: newStatus });
+    const updated = await taskAPI.updateStatus(id, newStatus) as any;
     const i = tasks.value.findIndex((x) => x.id === id);
     if (i !== -1) tasks.value[i] = updated;
 

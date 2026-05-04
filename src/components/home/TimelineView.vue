@@ -200,16 +200,19 @@
           <!-- 简洁时间提示（紧随占位框顶部） -->
           <div 
             class="drag-time-hint"
+            :class="{ 'high-precision': isHighPrecision }"
             :style="{
               top: `calc(${dragPreviewTop}% - 24px)`,
               left: '50%',
               transform: 'translateX(-50%)'
             }"
           >
+            <span class="hint-mode">{{ precisionLabel }}</span>
             <span class="hint-time">{{ formatSnapTime(snapStartHour) }}</span>
             <span class="hint-separator"></span>
             <span class="hint-time">{{ formatSnapTime(snapEndHour) }}</span>
           </div>
+
         </template>
 
         <!-- 空状态 -->
@@ -498,8 +501,28 @@ const dragMouseY = ref(0);
 const dragPreviewTop = ref(0);
 const dragPreviewHeight = ref(0);
 
-// 吸附间隔：15分钟
-const SNAP_INTERVAL = 0.25;
+// ========== 速度感知高精度拖动配置 ==========
+// 标准吸附间隔：15分钟
+const NORMAL_INTERVAL = 0.25;
+// 高精度吸附间隔：5分钟
+const HIGH_PRECISION_INTERVAL = 1 / 12;
+// 速度阈值（像素/毫秒），低于此值进入高精度模式
+const DRAG_SPEED_THRESHOLD = 0.05;
+// 退出高精度模式的阈值（滞后，防止频繁切换）
+const DRAG_SPEED_EXIT_THRESHOLD = DRAG_SPEED_THRESHOLD * 1.5;
+
+
+// 速度检测状态
+let lastDragTime = 0;
+let lastDragY = 0;
+const speedHistory: number[] = []; // 移动平均滤波
+const isHighPrecision = ref(false);
+
+
+// 当前使用的吸附间隔（根据速度动态切换）
+const currentSnapInterval = computed(() =>
+  isHighPrecision.value ? HIGH_PRECISION_INTERVAL : NORMAL_INTERVAL
+);
 
 // 吸附后的开始和结束时间
 const snapStartHour = computed(() => {
@@ -511,6 +534,12 @@ const snapEndHour = computed(() => {
   if (!draggedEvent.value) return 0;
   return draggedEvent.value.endHour + dragDeltaHour.value;
 });
+
+// 精度模式标签
+const precisionLabel = computed(() =>
+  isHighPrecision.value ? '精细' : '标准'
+);
+
 
 
 // 时间格式化
@@ -575,10 +604,9 @@ function handlePopoverEnter() {
 }
 
 function handlePopoverLeave() {
-  // 鼠标离开弹窗，延迟隐藏
+  // 鼠标离开弹窗，延迟渐隐
   hidePopoverTimer = window.setTimeout(() => {
-    popoverVisible.value = false;
-    popoverTaskId.value = null;
+    closePopover();
   }, 200);
 }
 
@@ -595,9 +623,18 @@ function handlePopoverLeave() {
 
 function closePopover() {
   clearPopoverTimers();
-  popoverVisible.value = false;
-  popoverTaskId.value = null;
-  popoverType.value = 'task';
+  if (popoverVisible.value) {
+    // 先触发渐隐动画（popoverVisible = false 触发 transition leave）
+    popoverVisible.value = false;
+    // 延迟清除 taskId，让 transition 动画完整播放（匹配 CSS 0.25s 过渡时间）
+    setTimeout(() => {
+      popoverTaskId.value = null;
+      popoverType.value = 'task';
+    }, 250);
+  } else {
+    popoverTaskId.value = null;
+    popoverType.value = 'task';
+  }
 }
 
 // ========== 视图模式（单日/三日/一周） ==========
@@ -1366,6 +1403,12 @@ function handleDragStart(event: DragEvent, timelineEvent: TimelineEvent) {
   draggedEvent.value = timelineEvent;
   dragDeltaHour.value = 0;
   isDragging.value = true;
+  // 拖拽开始时关闭详情弹窗（触发渐隐动画）
+  closePopover();
+  // 重置速度检测状态，避免继承上一次拖动模式
+  lastDragTime = Date.now();
+  lastDragY = event.clientY;
+  isHighPrecision.value = false;
 }
 
 function handleDragOver(event: DragEvent) {
@@ -1376,6 +1419,33 @@ function handleDragOver(event: DragEvent) {
   
   if (!draggedEvent.value || !eventsAreaRef.value) return;
   
+  // === 速度检测（移动平均滤波 + 滞后判断） ===
+  const now = Date.now();
+  const currentY = event.clientY;
+  const timeDelta = now - lastDragTime;
+  
+  if (timeDelta > 0 && lastDragTime > 0) {
+    const distance = Math.abs(currentY - lastDragY);
+    const speed = distance / timeDelta; // 像素/毫秒
+    
+    // 移动平均滤波（取最近3次）
+    speedHistory.push(speed);
+    if (speedHistory.length > 3) speedHistory.shift();
+    const avgSpeed = speedHistory.reduce((a, b) => a + b, 0) / speedHistory.length;
+    
+    // 带滞后的判断：进入高精度用较低阈值，退出用较高阈值防止频繁切换
+    if (isHighPrecision.value) {
+      // 已经在高精度模式：需要速度超过退出阈值才切回标准
+      isHighPrecision.value = avgSpeed < DRAG_SPEED_EXIT_THRESHOLD;
+    } else {
+      // 在标准模式：速度低于进入阈值才切到高精度
+      isHighPrecision.value = avgSpeed < DRAG_SPEED_THRESHOLD;
+    }
+  }
+  
+  lastDragTime = now;
+  lastDragY = currentY;
+  
   // 更新鼠标Y坐标
   dragMouseY.value = event.clientY;
   
@@ -1385,10 +1455,13 @@ function handleDragOver(event: DragEvent) {
   const percentage = y / rect.height;
   const newStartHour = START_HOUR + percentage * TOTAL_HOURS;
   
-  // 计算时间偏移量（吸附到15分钟）
+  // 根据速度选择吸附精度（快速=15分钟，慢速=5分钟）
+  const snapInterval = currentSnapInterval.value;
   const delta = newStartHour - draggedEvent.value.startHour;
-  dragDeltaHour.value = Math.round(delta / SNAP_INTERVAL) * SNAP_INTERVAL;
+  dragDeltaHour.value = Math.round(delta / snapInterval) * snapInterval;
 }
+
+
 
 function handleDragEnd(event?: DragEvent) {
   if (event) {
@@ -1401,6 +1474,9 @@ function handleDragEnd(event?: DragEvent) {
   draggedEvent.value = null;
   dragDeltaHour.value = 0;
   isDragging.value = false;
+  lastDragTime = 0;
+  lastDragY = 0;
+  isHighPrecision.value = false;
 }
 
 async function updateEventTime(event: TimelineEvent, deltaHour: number) {
@@ -1442,13 +1518,21 @@ async function updateEventTime(event: TimelineEvent, deltaHour: number) {
   }
 }
 
-// ========== 调整大小功能 ==========
+// ========== 调整大小功能（速度感知） ==========
+// 调整大小速度检测状态
+let resizeLastTime = 0;
+let resizeLastY = 0;
+const resizeIsHighPrecision = ref(false);
+
 function startResize(event: MouseEvent, timelineEvent: TimelineEvent) {
   event.preventDefault();
   event.stopPropagation();
   
   resizingEvent.value = timelineEvent;
   resizeDeltaHour.value = 0;
+  resizeLastTime = 0;
+  resizeLastY = 0;
+  resizeIsHighPrecision.value = false;
   
   // 添加全局鼠标事件
   document.addEventListener('mousemove', handleResize);
@@ -1458,13 +1542,28 @@ function startResize(event: MouseEvent, timelineEvent: TimelineEvent) {
 function handleResize(event: MouseEvent) {
   if (!resizingEvent.value || !eventsAreaRef.value) return;
   
+  // === 速度检测 ===
+  const now = Date.now();
+  const currentY = event.clientY;
+  const timeDelta = now - resizeLastTime;
+  
+  if (timeDelta > 0 && resizeLastTime > 0) {
+    const distance = Math.abs(currentY - resizeLastY);
+    const speed = distance / timeDelta;
+    resizeIsHighPrecision.value = speed <= DRAG_SPEED_THRESHOLD;
+  }
+  
+  resizeLastTime = now;
+  resizeLastY = currentY;
+  
   const rect = eventsAreaRef.value.getBoundingClientRect();
   const y = event.clientY - rect.top;
   const percentage = Math.max(0, Math.min(1, y / rect.height));
   const targetHour = START_HOUR + percentage * TOTAL_HOURS;
   
-  // 计算新的结束时间（四舍五入到半小时）
-  const newEndHour = Math.round(targetHour * 2) / 2;
+  // 根据速度选择吸附精度
+  const resizeInterval = resizeIsHighPrecision.value ? HIGH_PRECISION_INTERVAL : 0.5;
+  const newEndHour = Math.round(targetHour / resizeInterval) * resizeInterval;
   const delta = newEndHour - resizingEvent.value.endHour;
   
   // 确保最小时长为0.5小时，且不超过结束时间
@@ -1473,6 +1572,7 @@ function handleResize(event: MouseEvent) {
   }
 }
 
+
 function endResize() {
   if (resizingEvent.value && resizeDeltaHour.value !== 0) {
     updateEventDuration(resizingEvent.value, resizeDeltaHour.value);
@@ -1480,6 +1580,9 @@ function endResize() {
   
   resizingEvent.value = null;
   resizeDeltaHour.value = 0;
+  resizeLastTime = 0;
+  resizeLastY = 0;
+  resizeIsHighPrecision.value = false;
   
   // 移除全局鼠标事件
   document.removeEventListener('mousemove', handleResize);
@@ -2249,6 +2352,26 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
+.hint-mode {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  font-weight: 400;
+}
+
+.drag-time-hint.high-precision .hint-mode {
+  color: var(--ai-main);
+  background: var(--ai-bg);
+  font-weight: 600;
+}
+
+.drag-time-hint.high-precision {
+  border-color: var(--ai-main);
+  box-shadow: 0 0 12px rgba(var(--ai-main-rgb, 59, 130, 246), 0.2);
+}
+
 .hint-time {
   color: var(--ai-main);
 }
@@ -2258,6 +2381,7 @@ onUnmounted(() => {
   height: 14px;
   background: rgba(var(--ai-main-rgb, 59, 130, 246), 0.3);
 }
+
 
 /* ========== 一周视图样式 ========== */
 .hour-mark.highlighted {

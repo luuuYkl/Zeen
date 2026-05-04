@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { API } from "@/services/api";
+import { scheduleAPI } from "@/services/data-layer";
 import type {
   ScheduleItem,
   CreateSchedulePayload,
@@ -16,7 +16,16 @@ export const useScheduleStore = defineStore("schedules", () => {
     loading.value = true;
     error.value = null;
     try {
-      schedules.value = await API.fetchSchedules(date);
+      const userId = (await import('@/store/user')).useUserStore().user?.id;
+      if (userId) {
+        if (date) {
+          schedules.value = await scheduleAPI.getByDate(userId, date) as any;
+        } else {
+          schedules.value = await scheduleAPI.list(userId) as any;
+        }
+      } else {
+        schedules.value = [];
+      }
     } catch (e: any) {
       error.value = e.message || "加载失败";
     } finally {
@@ -25,20 +34,20 @@ export const useScheduleStore = defineStore("schedules", () => {
   }
 
   async function create(payload: CreateSchedulePayload) {
-    const item = await API.createSchedule(payload);
+    const item = await scheduleAPI.create(payload as any) as any;
     schedules.value.push(item);
     return item;
   }
 
   async function update(id: number, payload: UpdateSchedulePayload) {
-    const updated = await API.updateSchedule(id, payload);
+    const updated = await scheduleAPI.update(id, payload as any) as any;
     const idx = schedules.value.findIndex((s) => s.id === id);
     if (idx !== -1) schedules.value[idx] = updated;
     return updated;
   }
 
   async function remove(id: number) {
-    await API.deleteSchedule(id);
+    await scheduleAPI.delete(id);
     const idx = schedules.value.findIndex((s) => s.id === id);
     if (idx !== -1) schedules.value.splice(idx, 1);
   }

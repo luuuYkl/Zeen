@@ -3,7 +3,7 @@
 
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { API } from "@/services/api";
+import { taskAPI } from "@/services/data-layer";
 import type {
   Task,
   TaskStatus,
@@ -37,7 +37,19 @@ export const useTaskStore = defineStore("tasks", () => {
     loading.value = true;
     error.value = null;
     try {
-      tasks.value = await API.fetchTasks(planId);
+      // 通过 data-layer 加载任务
+      // 注意：taskAPI.list 需要 userId，这里从 store 获取
+      const userId = (await import('@/store/user')).useUserStore().user?.id;
+      if (userId) {
+        let allTasks = await taskAPI.list(userId) as any;
+        // 如果指定了 planId，按计划过滤
+        if (planId !== undefined) {
+          allTasks = allTasks.filter((t: any) => t.plan_id === planId);
+        }
+        tasks.value = allTasks;
+      } else {
+        tasks.value = [];
+      }
     } catch (e: any) {
       error.value = e?.message ?? "加载任务失败";
       throw e;
@@ -68,7 +80,7 @@ export const useTaskStore = defineStore("tasks", () => {
     if (!t) return;
     const next: TaskStatus = t.status === "done" ? "pending" : "done";
     try {
-      const updated = await API.updateTaskStatus?.(taskId, next);
+      const updated = await taskAPI.updateStatus(taskId, next);
       if (updated) {
         Object.assign(t, updated);
       } else {
@@ -89,8 +101,8 @@ export const useTaskStore = defineStore("tasks", () => {
   async function createTask(payload: CreateTaskPayload) {
     error.value = null;
     try {
-      const created = await API.createTask(payload);
-      tasks.value.push(created);
+      const created = await taskAPI.create(payload as any);
+      tasks.value.push(created as any);
       return created;
     } catch (e: any) {
       error.value = e?.message ?? "创建任务失败";
@@ -107,9 +119,9 @@ export const useTaskStore = defineStore("tasks", () => {
   async function updateTask(id: number, payload: UpdateTaskPayload) {
     error.value = null;
     try {
-      const updated = await API.updateTask(id, payload);
+      const updated = await taskAPI.update(id, payload as any);
       const idx = findIndexById(id);
-      if (idx > -1) tasks.value[idx] = updated;
+      if (idx > -1) tasks.value[idx] = updated as any;
       return updated;
     } catch (e: any) {
       error.value = e?.message ?? "更新任务失败";
@@ -124,7 +136,7 @@ export const useTaskStore = defineStore("tasks", () => {
   async function deleteTask(id: number) {
     error.value = null;
     try {
-      await API.deleteTask(id);
+      await taskAPI.delete(id);
       const idx = findIndexById(id);
       if (idx > -1) tasks.value.splice(idx, 1);
     } catch (e: any) {
@@ -173,7 +185,7 @@ export const useTaskStore = defineStore("tasks", () => {
     await createTask(payload);
   }
 
-async function splitAndToggleMultiDayTask(taskId: number, activeDate: string) {
+  async function splitAndToggleMultiDayTask(taskId: number, activeDate: string) {
     const t = tasks.value.find((x) => x.id === taskId);
     if (!t) return;
 

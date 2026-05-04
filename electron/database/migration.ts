@@ -2,12 +2,20 @@
  * 数据迁移模块
  * 将 localStorage 中的数据迁移到 SQLite
  * 仅在首次初始化时执行
+ *
+ * 修复记录：
+ * - 修正 localStorage 键名（添加 scheduleapp_ 前缀）
+ * - 兼容新旧两种数据包装格式（{version, data} 和裸存）
+ * - 建立 plan_id 映射表，避免外键约束失败
+ * - 所有错误记录到 errors 数组而非仅 console.error
+ * - 补全日志迁移逻辑
  */
 import { BrowserWindow } from 'electron';
 import { getUserCount, createUser } from './repositories/user-repo';
 import { createPlan } from './repositories/plan-repo';
 import { createTask } from './repositories/task-repo';
 import { createSchedule } from './repositories/schedule-repo';
+import { upsertLog } from './repositories/log-repo';
 import { transaction } from './index';
 
 /**
@@ -31,41 +39,81 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
 
   try {
     // 从渲染进程获取 localStorage 数据
+    // 尝试多种可能的键名（带前缀和不带前缀）
     const localStorageData = await mainWindow.webContents.executeJavaScript(`
       (function() {
         const data = {};
-        const keys = ['user', 'tasks', 'plans', 'schedules', 'streak', 'logs'];
-        for (const key of keys) {
+        // 尝试带 scheduleapp_ 前缀的键名（新版）
+        const prefixedKeys = ['scheduleapp_users', 'scheduleapp_tasks', 'scheduleapp_plans', 'scheduleapp_schedules', 'scheduleapp_streaks', 'scheduleapp_logs'];
+        // 尝试不带前缀的键名（旧版）
+        const bareKeys = ['user', 'tasks', 'plans', 'schedules', 'streak', 'logs'];
+
+        for (const key of prefixedKeys) {
           try {
             const raw = localStorage.getItem(key);
-            data[key] = raw ? JSON.parse(raw) : null;
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              // 新版包装格式：{ version, data, updatedAt }
+              if (parsed && parsed.data !== undefined) {
+                data[key.replace('scheduleapp_', '')] = parsed.data;
+              } else {
+                data[key.replace('scheduleapp_', '')] = parsed;
+              }
+            }
+          } catch(e) {
+            // 忽略解析错误
+          }
+        }
+
+        // 如果带前缀的没找到，尝试旧版裸键
+        for (const key of bareKeys) {
+          if (data[key] !== undefined) continue; // 已通过前缀找到
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              // 新版包装格式
+              if (parsed && parsed.data !== undefined) {
+                data[key] = parsed.data;
+              } else {
+                data[key] = parsed;
+              }
+            }
           } catch(e) {
             data[key] = null;
           }
         }
+
         return data;
       })()
     `);
 
     // 迁移用户
-    if (localStorageData.user) {
+    // 兼容 scheduleapp_users（解析到 data.users）和旧版 user（解析到 data.user）
+    const userData = localStorageData.users || localStorageData.user;
+    if (userData) {
       try {
-        const userData = localStorageData.user;
-        // 如果已有用户数据，创建一个默认用户
+        // 兼容 user 可能是数组或对象
+        const userObj = Array.isArray(userData) ? userData[0] : userData;
+
         const defaultUser = createUser(
-          userData.username || 'default',
-          userData.password || 'default123',
-          userData.email || undefined
+          userObj.username || 'default',
+          userObj.password || 'default123',
+          userObj.email || undefined
         );
         migrated.push('users');
         console.log('[Migration] 用户数据迁移完成');
+
+        // 建立旧 plan_id → 新 plan_id 的映射表
+        const planIdMap = new Map<number | string, number>();
 
         // 迁移计划
         if (localStorageData.plans && Array.isArray(localStorageData.plans)) {
           transaction(() => {
             for (const plan of localStorageData.plans) {
               try {
-                createPlan({
+                const oldId = plan.id || plan.planId;
+                const newPlan = createPlan({
                   user_id: defaultUser.id,
                   title: plan.title || '未命名计划',
                   description: plan.description,
@@ -75,8 +123,12 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
                   status: plan.status || 'NOT_STARTED',
                   tags: plan.tags || [],
                 });
+                // 记录旧 ID → 新 ID 映射
+                if (oldId != null) {
+                  planIdMap.set(oldId, newPlan.id);
+                }
               } catch (e) {
-                console.error('[Migration] 计划迁移失败:', e);
+                errors.push(`计划迁移失败: ${e}`);
               }
             }
           });
@@ -88,8 +140,24 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
           transaction(() => {
             for (const task of localStorageData.tasks) {
               try {
+                // 通过映射表查找正确的 plan_id
+                const oldPlanId = task.plan_id || task.planId;
+                let resolvedPlanId: number;
+
+                if (oldPlanId != null && planIdMap.has(oldPlanId)) {
+                  resolvedPlanId = planIdMap.get(oldPlanId)!;
+                } else if (planIdMap.size > 0) {
+                  // 使用第一个可用的 plan_id
+                  resolvedPlanId = planIdMap.values().next().value;
+                  errors.push(`任务 "${task.title}" 的 plan_id(${oldPlanId}) 未找到映射，使用默认 plan_id(${resolvedPlanId})`);
+                } else {
+                  // 没有计划，跳过任务迁移
+                  errors.push(`任务 "${task.title}" 无法迁移：没有可用的计划`);
+                  continue;
+                }
+
                 createTask({
-                  plan_id: task.plan_id || task.planId || 1,
+                  plan_id: resolvedPlanId,
                   user_id: defaultUser.id,
                   title: task.title || '未命名任务',
                   start_date: task.start_date || task.startDate || new Date().toISOString().split('T')[0],
@@ -103,7 +171,7 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
                   repeat_group_id: task.repeat_group_id || task.repeatGroupId || null,
                 });
               } catch (e) {
-                console.error('[Migration] 任务迁移失败:', e);
+                errors.push(`任务迁移失败: ${e}`);
               }
             }
           });
@@ -125,7 +193,7 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
                   completed: schedule.completed || false,
                 });
               } catch (e) {
-                console.error('[Migration] 日程迁移失败:', e);
+                errors.push(`日程迁移失败: ${e}`);
               }
             }
           });
@@ -133,14 +201,35 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
         }
 
         // 迁移签到记录
-        if (localStorageData.streak) {
+        // 兼容 scheduleapp_streaks（解析到 data.streaks）和旧版 streak（解析到 data.streak）
+        if (localStorageData.streaks || localStorageData.streak) {
           // streak 数据在创建用户时已自动创建
           migrated.push('streaks');
         }
 
         // 迁移日志
         if (localStorageData.logs && Array.isArray(localStorageData.logs)) {
-          // 日志迁移需要 log-repo 的 upsertLog，但这里简化处理
+          transaction(() => {
+            for (const log of localStorageData.logs) {
+              try {
+                upsertLog({
+                  user_id: defaultUser.id,
+                  date: log.date || new Date().toISOString().split('T')[0],
+                  content: log.content || '',
+                  tasks_done: log.tasks_done ?? 0,
+                  tasks_total: log.tasks_total ?? 0,
+                  schedules_done: log.schedules_done ?? 0,
+                  schedules_total: log.schedules_total ?? 0,
+                  mood: log.mood || null,
+                  work_hours: log.work_hours ?? null,
+                  highlight: log.highlight || null,
+                  efficiency_periods: log.efficiency_periods || null,
+                });
+              } catch (e) {
+                errors.push(`日志迁移失败: ${e}`);
+              }
+            }
+          });
           migrated.push('logs');
         }
       } catch (e) {
@@ -153,6 +242,9 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
     }
 
     console.log('[Migration] localStorage 迁移完成:', migrated);
+    if (errors.length > 0) {
+      console.warn('[Migration] 迁移过程中出现以下错误:', errors);
+    }
     return { success: errors.length === 0, migrated, errors };
   } catch (error) {
     console.error('[Migration] 迁移失败:', error);
