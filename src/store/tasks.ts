@@ -4,6 +4,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { taskAPI } from "@/services/data-layer";
+import { getUserId } from "@/composables/useUserId";
 import type {
   Task,
   TaskStatus,
@@ -37,9 +38,7 @@ export const useTaskStore = defineStore("tasks", () => {
     loading.value = true;
     error.value = null;
     try {
-      // 通过 data-layer 加载任务
-      // 注意：taskAPI.list 需要 userId，这里从 store 获取
-      const userId = (await import('@/store/user')).useUserStore().user?.id;
+      const userId = await getUserId();
       if (userId) {
         let allTasks = await taskAPI.list(userId) as any;
         // 如果指定了 planId，按计划过滤

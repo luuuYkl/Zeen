@@ -4,6 +4,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { planAPI, taskAPI } from "@/services/data-layer";
+import { getUserId } from "@/composables/useUserId";
 import type { Plan, UpdatePlanPayload } from "@/services/api.types";
 import type {
   Task,
@@ -34,7 +35,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @returns 计划列表
    */
   async function loadPlans() {
-    const userId = (await import('@/store/user')).useUserStore().user?.id;
+    const userId = await getUserId();
     if (userId) {
       plans.value = await planAPI.list(userId) as any;
     } else {
@@ -106,7 +107,7 @@ export const usePlanStore = defineStore("plans", () => {
    * @returns 任务列表
    */
   async function loadTasks(planId?: number) {
-    const userId = (await import('@/store/user')).useUserStore().user?.id;
+    const userId = await getUserId();
     if (userId) {
       const allTasks = await taskAPI.list(userId) as any;
       tasks.value = planId ? allTasks.filter((t: any) => t.plan_id === planId) : allTasks;

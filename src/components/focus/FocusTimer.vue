@@ -43,36 +43,42 @@ const formattedDuration = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .timer-label {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
   color: var(--focus-text-secondary);
-  letter-spacing: 2px;
+  letter-spacing: 3px;
   text-transform: uppercase;
 }
 
 .timer-value {
-  font-size: 48px;
+  font-size: 72px;
   font-weight: 600;
   color: var(--focus-timer);
   font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 2px;
+  letter-spacing: 4px;
   line-height: 1;
-  text-shadow: 0 0 20px var(--focus-timer-glow), 0 0 60px var(--focus-timer-glow);
+  text-shadow: 0 0 30px var(--focus-timer-glow), 0 0 80px var(--focus-timer-glow);
 }
 
 /* 响应式 */
 @media (max-width: 768px) {
+  .focus-timer {
+    gap: 8px;
+  }
+
   .timer-value {
-    font-size: 36px;
+    font-size: 48px;
+    letter-spacing: 3px;
   }
   
   .timer-label {
-    font-size: 12px;
+    font-size: 14px;
+    letter-spacing: 2px;
   }
 }
 </style>

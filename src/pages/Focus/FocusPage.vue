@@ -7,38 +7,34 @@
   沉浸式专注视图，用于最小干扰下专注于当前时间与当前任务。
   
   【核心功能】
-  1. 专注信息区域 - 显示当前任务或无任务状态
-  2. 专注计时器 - 显示已专注时长
-  3. 时间轴区域 - 今日时间轴，自动定位到当前时间
-  4. 退出按钮 - 返回常规视图
+  1. 专注计时器 - 显示已专注时长
+  2. 专注任务卡片 - 显示当前任务或无任务状态
+  3. 退出按钮 - 返回常规视图
   
   【设计原则】
   - 完全脱离常规应用结构，无侧边导航、顶栏等
   - 只显示当前时间、当前任务、专注时长三个核心信息
   - 极简视觉设计，减少信息干扰
+  - 全屏居中布局，计时器和任务卡片垂直居中
   
   【布局结构】
   ┌─────────────────────────────────────────────────────────┐
   │                                      [退出按钮]           │
   ├─────────────────────────────────────────────────────────┤
-  │  上半部分（60%）：专注信息区域                           │
-  │  ┌───────────────────────────────────────────────────┐  │
-  │  │              已专注：01:23:45                      │  │
-  │  │                                                   │  │
-  │  │  ┌───────────────────────────────────────────┐   │  │
-  │  │  │  📋 深度工作                               │   │  │
-  │  │  │  09:00 - 11:00                            │   │  │
-  │  │  │  剩余：01:15:23                            │   │  │
-  │  │  └───────────────────────────────────────────┘   │  │
-  │  └───────────────────────────────────────────────────┘  │
-  ├─────────────────────────────────────────────────────────┤
-  │  下半部分（40%）：时间轴区域                            │
-  │  08:00 ─────────────────────────────────               │
-  │  09:00 ───┬────────────────────►                      │
-  │          │  📋 深度工作                               │
-  │  10:00 ───┴────────────────────►                      │
-  │         ●━━━━━━━━━━━━━━━━ (当前)                       │
-  │  11:00 ─────────────────────────────────               │
+  │                                                         │
+  │                                                         │
+  │              ┌──────────────────────────┐                │
+  │              │      已专注               │                │
+  │              │     01:23:45             │                │
+  │              └──────────────────────────┘                │
+  │                                                         │
+  │              ┌──────────────────────────┐                │
+  │              │  📋 深度工作              │                │
+  │              │  09:00 — 11:00           │                │
+  │              │  剩余：01:15:23           │                │
+  │              └──────────────────────────┘                │
+  │                                                         │
+  │                                                         │
   └─────────────────────────────────────────────────────────┘
 -->
 <template>
@@ -46,31 +42,19 @@
     <!-- 退出按钮 -->
     <FocusExitButton @exit="handleExit" />
 
-    <!-- 主内容区 -->
+    <!-- 主内容区（全屏居中） -->
     <div class="focus-content">
-      <!-- 专注信息区域（上半部分） -->
-      <div class="focus-info-section">
-        <!-- 专注计时器 -->
-        <FocusTimer :duration="focusDuration" />
-        
-        <!-- 专注任务卡片 -->
-        <FocusTaskCard 
-          :task="currentTask" 
-          :tasks="currentTasks"
-          @create-task="handleCreateTask"
-          @select-task="handleSelectTask"
-          @jump-to-detail="handleJumpToTaskDetail"
-        />
-      </div>
-
-      <!-- 时间轴区域（下半部分） -->
-      <div class="focus-timeline-section">
-        <FocusTimeline 
-          :events="todayEvents"
-          :current-time-position="currentTimePosition"
-          :auto-scroll-to-current="true"
-        />
-      </div>
+      <!-- 专注计时器 -->
+      <FocusTimer :duration="focusDuration" />
+      
+      <!-- 专注任务卡片 -->
+      <FocusTaskCard 
+        :task="currentTask" 
+        :tasks="currentTasks"
+        @create-task="handleCreateTask"
+        @select-task="handleSelectTask"
+        @jump-to-detail="handleJumpToTaskDetail"
+      />
     </div>
   </div>
 </template>
@@ -79,13 +63,11 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTaskStore } from "@/store/tasks";
-import { useScheduleStore } from "@/store/schedules";
 import { useFocusStore } from "@/store/focus";
 
 // 组件导入
 import FocusTimer from "@/components/focus/FocusTimer.vue";
 import FocusTaskCard from "@/components/focus/FocusTaskCard.vue";
-import FocusTimeline from "@/components/focus/FocusTimeline.vue";
 import FocusExitButton from "@/components/focus/FocusExitButton.vue";
 
 // 类型定义
@@ -103,7 +85,6 @@ interface TimelineEvent {
 const route = useRoute();
 const router = useRouter();
 const taskStore = useTaskStore();
-const scheduleStore = useScheduleStore();
 const focusStore = useFocusStore();
 
 // 今日日期字符串
@@ -114,7 +95,6 @@ const focusStartTime = ref<Date | null>(null);
 let timerInterval: number | null = null;
 
 // ========== 时间相关 ==========
-const currentMinute = ref(new Date().getHours() * 60 + new Date().getMinutes());
 const currentTime = ref(Date.now());  // 当前时间戳（毫秒），用于计算专注时长
 
 // ========== 专注时长计算 ==========
@@ -162,39 +142,17 @@ const currentTask = computed<TimelineEvent | null>(() => {
 });
 
 // ========== 今日事件 ==========
-const todayEvents = computed<TimelineEvent[]>(() => {
-  return getTodayEvents();
-});
-
 function getTodayEvents(): TimelineEvent[] {
   const events: TimelineEvent[] = [];
   const START_HOUR = 0;
   const END_HOUR = 24;
 
-  // 处理日程
-  scheduleStore.schedules
-    .filter(s => s.date === todayStr)
-    .forEach(s => {
-      const startHour = parseTimeToHour(s.start_time);
-      const endHour = parseTimeToHour(s.end_time);
-      
-      events.push({
-        id: 's-' + s.id,
-        title: s.title,
-        type: getScheduleType(s.title),
-        startHour: Math.max(START_HOUR, startHour),
-        endHour: Math.min(END_HOUR, endHour),
-        completed: s.completed || false,
-        originalData: s
-      });
-    });
-
   // 处理任务
-  const todayTasks = taskStore.tasks.filter(
+  const todayTasksList = taskStore.tasks.filter(
     t => t.start_date <= todayStr && t.end_date >= todayStr
   );
   
-  todayTasks.forEach((t) => {
+  todayTasksList.forEach((t) => {
     let startHour = parseTimeToHour(t.start_time);
     let endHour = parseTimeToHour(t.end_time);
     
@@ -220,31 +178,11 @@ function getTodayEvents(): TimelineEvent[] {
   return events;
 }
 
-// ========== 当前时间指示器位置 ==========
-const currentTimePosition = computed(() => {
-  const START_HOUR = 0;
-  const END_HOUR = 24;
-  const TOTAL_HOURS = END_HOUR - START_HOUR;
-  const currentHour = currentMinute.value / 60;
-  return ((currentHour - START_HOUR) / TOTAL_HOURS) * 100;
-});
-
 // ========== 辅助函数 ==========
 function parseTimeToHour(timeStr?: string | null): number {
   if (!timeStr) return 0;
   const [h, m] = timeStr.split(':').map(Number);
   return h + (m || 0) / 60;
-}
-
-function getScheduleType(title: string): TimelineEvent['type'] {
-  const lowerTitle = title.toLowerCase();
-  if (lowerTitle.includes('lunch') || lowerTitle.includes('午餐') || lowerTitle.includes('饭')) {
-    return 'meal';
-  }
-  if (lowerTitle.includes('break') || lowerTitle.includes('休息')) {
-    return 'break';
-  }
-  return 'schedule';
 }
 
 function getTaskType(task: any): TimelineEvent['type'] {
@@ -283,21 +221,10 @@ function handleSelectTask(taskId?: string) {
   focusStore.setTodayTasks(todayTasks.value);
 }
 
-function handleSelectTaskFromSelector(taskId: number) {
-  // 设置选中的任务
-  focusStore.selectTask(taskId);
-}
-
 function handleJumpToTaskDetail(taskId: string) {
   // 跳转到任务详情页
   const numericId = parseInt(taskId.replace('t-', ''));
   router.push(`/task/${numericId}`);
-}
-
-// ========== 更新当前时间 ==========
-function updateCurrentTime() {
-  const now = new Date();
-  currentMinute.value = now.getHours() * 60 + now.getMinutes();
 }
 
 // ========== 生命周期 ==========
@@ -308,7 +235,6 @@ onMounted(async () => {
   
   // 加载数据
   await taskStore.loadTasks();
-  await scheduleStore.load(todayStr);
   
   // 如果从任务详情页跳转过来，自动选中对应任务
   const taskId = route.query.taskId;
@@ -318,7 +244,6 @@ onMounted(async () => {
   
   // 每秒更新当前时间
   timerInterval = window.setInterval(() => {
-    updateCurrentTime();
     currentTime.value = Date.now();  // 每秒更新，触发 focusDuration 重新计算
   }, 1000);
 });
@@ -351,42 +276,20 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  max-width: 1200px;
+  align-items: center;
+  justify-content: center;
+  max-width: 800px;
   width: 100%;
   margin: 0 auto;
   padding: 40px 24px;
-  gap: 32px;
-}
-
-/* 专注信息区域 */
-.focus-info-section {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 40vh;
-  gap: 24px;
-}
-
-/* 时间轴区域 */
-.focus-timeline-section {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+  gap: 48px;
 }
 
 /* 响应式 */
 @media (max-width: 768px) {
   .focus-content {
     padding: 24px 16px;
-    gap: 24px;
-  }
-  
-  .focus-info-section {
-    min-height: 35vh;
-    gap: 16px;
+    gap: 36px;
   }
 }
 </style>

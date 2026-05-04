@@ -4,76 +4,19 @@
  * 在非 Electron 环境下回退到 Mock 数据
  *
  * 注意：此文件仅在 Electron 环境下生效。
- * USE_MOCK 配置不影响此文件的行为——在 Electron 中始终走 IPC SQLite。
- * Web 环境下应使用 data-layer.ts 或 api.ts。
+ * Web 环境下应使用 data-layer.ts。
+ *
+ * 类型定义统一使用 src/services/api.types.ts
  */
-import { APP_CONFIG } from '../config';
-// 在 Electron 环境下，USE_MOCK 不影响 database.ts 的行为
-// database.ts 始终尝试走 IPC，仅在非 Electron 环境回退 Mock
-const USE_MOCK = false; // 强制 false，Electron 环境不走 Mock
+import type {
+  User,
+  Plan,
+  Task,
+  ScheduleItem as Schedule,
+  Streak,
+} from './api.types';
 
-// 类型定义
-export interface User {
-  id: number;
-  username: string;
-  email: string | null;
-}
-
-export interface Plan {
-  id: number;
-  user_id: number;
-  title: string;
-  description: string | null;
-  start_date: string;
-  end_date: string;
-  frequency: string;
-  status: string;
-  tags: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Task {
-  id: number;
-  plan_id: number;
-  user_id: number;
-  title: string;
-  start_date: string;
-  end_date: string;
-  start_time: string | null;
-  end_time: string | null;
-  status: string;
-  note: string | null;
-  repeat_type: string;
-  repeat_end_date: string | null;
-  repeat_group_id: number | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Schedule {
-  id: number;
-  user_id: number;
-  title: string;
-  date: string;
-  start_time: string | null;
-  end_time: string | null;
-  description: string | null;
-  completed: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Streak {
-  id: number;
-  user_id: number;
-  current_streak: number;
-  longest_streak: number;
-  last_checkin: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
+// Log 类型在 api.types.ts 中未定义，此处保留本地定义
 export interface Log {
   id: number;
   user_id: number;
@@ -90,6 +33,9 @@ export interface Log {
   created_at: string;
   updated_at: string;
 }
+
+// database.ts 始终尝试走 IPC，仅在非 Electron 环境回退 Mock
+const USE_MOCK = false; // 强制 false，Electron 环境不走 Mock
 
 // 检查是否在 Electron 环境中
 function isElectron(): boolean {
@@ -117,7 +63,7 @@ export const authAPI = {
       if (username === 'admin') {
         return { success: false, error: '用户名已存在' };
       }
-      return { success: true, user: { id: 1, username, email: email || null } };
+      return { success: true, user: { id: 1, username, email: email || undefined } };
     }
     return getDbAPI().auth.register(username, password, email);
   },
@@ -126,7 +72,7 @@ export const authAPI = {
     if (USE_MOCK || !isElectron()) {
       // Mock: 模拟登录
       if (username === 'admin' && password === 'admin') {
-        return { success: true, user: { id: 1, username: 'admin', email: null } };
+        return { success: true, user: { id: 1, username: 'admin', email: undefined } };
       }
       return { success: false, error: '用户名或密码错误' };
     }
@@ -174,7 +120,7 @@ export const planAPI = {
         tags: data.tags ? JSON.stringify(data.tags) : null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      } as Plan;
+      } as unknown as Plan;
     }
     return getDbAPI().plan.create(data);
   },
@@ -232,7 +178,7 @@ export const taskAPI = {
         repeat_group_id: data.repeat_group_id ?? null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      } as Task;
+      } as unknown as Task;
     }
     return getDbAPI().task.create(data);
   },
@@ -302,7 +248,7 @@ export const scheduleAPI = {
         completed: data.completed ? 1 : 0,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      } as Schedule;
+      } as unknown as Schedule;
     }
     return getDbAPI().schedule.create(data);
   },
@@ -386,7 +332,7 @@ export const logAPI = {
         efficiency_periods: data.efficiency_periods ?? null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      } as Log;
+      } as unknown as Log;
     }
     return getDbAPI().log.upsert(data);
   },

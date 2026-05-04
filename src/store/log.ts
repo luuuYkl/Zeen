@@ -7,6 +7,7 @@ import type { LogEntry } from "@/services/generate-log";
 import { generateDailyLog } from "@/services/generate-log";
 import type { Task, ScheduleItem } from "@/services/api.types";
 import { logAPI } from "@/services/data-layer";
+import { getUserId } from "@/composables/useUserId";
 import { APP_CONFIG } from "@/config";
 import {
   getStorageSync,
@@ -76,7 +77,7 @@ export const useLogStore = defineStore("log", () => {
     if (cached) return cached;
 
     // 从 data-layer 查找
-    const userId = (await import('@/store/user')).useUserStore().user?.id;
+    const userId = await getUserId();
     if (userId) {
       const result = await logAPI.getByDate(userId, date) as any;
       if (result) return result;

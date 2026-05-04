@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { scheduleAPI } from "@/services/data-layer";
+import { getUserId } from "@/composables/useUserId";
 import type {
   ScheduleItem,
   CreateSchedulePayload,
@@ -16,7 +17,7 @@ export const useScheduleStore = defineStore("schedules", () => {
     loading.value = true;
     error.value = null;
     try {
-      const userId = (await import('@/store/user')).useUserStore().user?.id;
+      const userId = await getUserId();
       if (userId) {
         if (date) {
           schedules.value = await scheduleAPI.getByDate(userId, date) as any;

@@ -133,18 +133,18 @@ function getTaskIcon(event: TimelineEvent): string {
 <style scoped>
 .focus-task-card {
   width: 100%;
-  max-width: 600px;
+  max-width: 700px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
 }
 
 /* 冲突任务提示 */
 .conflict-hint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--focus-text-secondary);
-  padding: 6px 12px;
+  padding: 8px 16px;
   background: var(--focus-accent-bg);
   border-radius: var(--radius-full);
   border: 1px solid var(--focus-button-border);
@@ -153,13 +153,13 @@ function getTaskIcon(event: TimelineEvent): string {
 /* 任务卡片 */
 .task-card {
   width: 100%;
-  padding: 32px;
+  padding: 40px;
   background: var(--focus-card);
   border: 1px solid var(--focus-card-border);
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   backdrop-filter: blur(10px);
   box-shadow: 0 0 40px rgba(96, 165, 250, 0.03);
 }
@@ -167,16 +167,16 @@ function getTaskIcon(event: TimelineEvent): string {
 .task-header {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
 }
 
 .task-icon {
-  font-size: 32px;
+  font-size: 40px;
   flex-shrink: 0;
 }
 
 .task-title {
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 600;
   color: var(--focus-text);
   line-height: 1.3;
@@ -187,8 +187,8 @@ function getTaskIcon(event: TimelineEvent): string {
 .task-time {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 16px;
+  gap: 16px;
+  font-size: 20px;
   font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
   font-variant-numeric: tabular-nums;
   color: var(--focus-text-secondary);
@@ -206,18 +206,18 @@ function getTaskIcon(event: TimelineEvent): string {
 .task-remaining {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-top: 16px;
+  gap: 10px;
+  padding-top: 20px;
   border-top: 1px solid var(--focus-card-border);
 }
 
 .remaining-label {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--focus-text-secondary);
 }
 
 .remaining-value {
-  font-size: 18px;
+  font-size: 24px;
   font-weight: 600;
   color: var(--focus-accent);
   font-variant-numeric: tabular-nums;
@@ -228,8 +228,8 @@ function getTaskIcon(event: TimelineEvent): string {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: 32px;
+  gap: 28px;
+  padding: 40px;
   background: var(--focus-card);
   border: 1px solid var(--focus-card-border);
   border-radius: var(--radius-lg);
@@ -237,26 +237,26 @@ function getTaskIcon(event: TimelineEvent): string {
 }
 
 .no-task-text {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 500;
   color: var(--focus-text-secondary);
 }
 
 .no-task-actions {
   display: flex;
-  gap: 16px;
+  gap: 20px;
 }
 
 .action-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
+  gap: 10px;
+  padding: 14px 28px;
   background: var(--focus-button-bg);
   border: 1px solid var(--focus-button-border);
   border-radius: var(--radius-md);
   color: var(--focus-text);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -274,41 +274,54 @@ function getTaskIcon(event: TimelineEvent): string {
 }
 
 .action-icon {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .action-text {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 /* 响应式 */
 @media (max-width: 768px) {
+  .focus-task-card {
+    max-width: 100%;
+    gap: 16px;
+  }
+
   .task-card {
-    padding: 24px;
+    padding: 28px;
+    gap: 18px;
   }
   
   .task-icon {
-    font-size: 24px;
+    font-size: 28px;
   }
   
   .task-title {
-    font-size: 20px;
+    font-size: 24px;
   }
   
   .task-time {
-    font-size: 14px;
+    font-size: 16px;
+    gap: 12px;
+  }
+  
+  .remaining-value {
+    font-size: 20px;
   }
   
   .no-task-state {
-    padding: 24px;
+    padding: 28px;
+    gap: 20px;
   }
   
   .no-task-text {
-    font-size: 16px;
+    font-size: 18px;
   }
   
   .action-btn {
-    padding: 10px 20px;
+    padding: 12px 24px;
+    font-size: 14px;
   }
 }
 </style>
