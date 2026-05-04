@@ -1,3 +1,5 @@
+// @deprecated 请使用 src/services/database.ts 替代
+// 此文件保留用于向后兼容，新代码应使用 database.ts 的 IPC 调用
 import { secureGet, secureRemove, secureSet } from "@/services/bridge";
 
 const AUTH_KEY_PREFIX = "auth:";

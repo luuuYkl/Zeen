@@ -67,6 +67,119 @@ const electronAPI = {
     isMinimized: (): Promise<boolean> =>
       ipcRenderer.invoke('mainWindow:isMinimized'),
   },
+
+  // ========================================
+  // 本地数据库 API
+  // ========================================
+  db: {
+    // 数据库信息
+    getPath: (): Promise<string> =>
+      ipcRenderer.invoke('db:getPath'),
+
+    // 用户认证
+    auth: {
+      register: (username: string, password: string, email?: string): Promise<{ success: boolean; user?: any; error?: string }> =>
+        ipcRenderer.invoke('auth:register', username, password, email),
+      login: (username: string, password: string): Promise<{ success: boolean; user?: any; error?: string }> =>
+        ipcRenderer.invoke('auth:login', username, password),
+      getUser: (userId: number): Promise<any> =>
+        ipcRenderer.invoke('auth:getUser', userId),
+      listUsers: (): Promise<any[]> =>
+        ipcRenderer.invoke('auth:listUsers'),
+      changePassword: (userId: number, newPassword: string): Promise<boolean> =>
+        ipcRenderer.invoke('auth:changePassword', userId, newPassword),
+    },
+
+    // 计划
+    plan: {
+      create: (data: any): Promise<any> =>
+        ipcRenderer.invoke('plan:create', data),
+      list: (userId: number): Promise<any[]> =>
+        ipcRenderer.invoke('plan:list', userId),
+      get: (id: number): Promise<any> =>
+        ipcRenderer.invoke('plan:get', id),
+      update: (id: number, data: any): Promise<any> =>
+        ipcRenderer.invoke('plan:update', id, data),
+      delete: (id: number): Promise<boolean> =>
+        ipcRenderer.invoke('plan:delete', id),
+    },
+
+    // 任务
+    task: {
+      create: (data: any): Promise<any> =>
+        ipcRenderer.invoke('task:create', data),
+      list: (userId: number): Promise<any[]> =>
+        ipcRenderer.invoke('task:list', userId),
+      get: (id: number): Promise<any> =>
+        ipcRenderer.invoke('task:get', id),
+      update: (id: number, data: any): Promise<any> =>
+        ipcRenderer.invoke('task:update', id, data),
+      delete: (id: number): Promise<boolean> =>
+        ipcRenderer.invoke('task:delete', id),
+      updateStatus: (id: number, status: string): Promise<any> =>
+        ipcRenderer.invoke('task:updateStatus', id, status),
+      getByDate: (userId: number, date: string): Promise<any[]> =>
+        ipcRenderer.invoke('task:getByDate', userId, date),
+      getByDateRange: (userId: number, startDate: string, endDate: string): Promise<any[]> =>
+        ipcRenderer.invoke('task:getByDateRange', userId, startDate, endDate),
+      getStats: (userId: number): Promise<any> =>
+        ipcRenderer.invoke('task:getStats', userId),
+    },
+
+    // 日程
+    schedule: {
+      create: (data: any): Promise<any> =>
+        ipcRenderer.invoke('schedule:create', data),
+      list: (userId: number): Promise<any[]> =>
+        ipcRenderer.invoke('schedule:list', userId),
+      get: (id: number): Promise<any> =>
+        ipcRenderer.invoke('schedule:get', id),
+      update: (id: number, data: any): Promise<any> =>
+        ipcRenderer.invoke('schedule:update', id, data),
+      delete: (id: number): Promise<boolean> =>
+        ipcRenderer.invoke('schedule:delete', id),
+      getByDate: (userId: number, date: string): Promise<any[]> =>
+        ipcRenderer.invoke('schedule:getByDate', userId, date),
+      getByDateRange: (userId: number, startDate: string, endDate: string): Promise<any[]> =>
+        ipcRenderer.invoke('schedule:getByDateRange', userId, startDate, endDate),
+    },
+
+    // 签到
+    streak: {
+      get: (userId: number): Promise<any> =>
+        ipcRenderer.invoke('streak:get', userId),
+      checkIn: (userId: number): Promise<any> =>
+        ipcRenderer.invoke('streak:checkIn', userId),
+    },
+
+    // 日志
+    log: {
+      upsert: (data: any): Promise<any> =>
+        ipcRenderer.invoke('log:upsert', data),
+      list: (userId: number): Promise<any[]> =>
+        ipcRenderer.invoke('log:list', userId),
+      getByDate: (userId: number, date: string): Promise<any> =>
+        ipcRenderer.invoke('log:getByDate', userId, date),
+      getByDateRange: (userId: number, startDate: string, endDate: string): Promise<any[]> =>
+        ipcRenderer.invoke('log:getByDateRange', userId, startDate, endDate),
+      delete: (id: number): Promise<boolean> =>
+        ipcRenderer.invoke('log:delete', id),
+    },
+
+    // 备份/导入导出
+    backup: {
+      export: (): Promise<{ success: boolean; filePath?: string; error?: string }> =>
+        ipcRenderer.invoke('backup:export'),
+      import: (): Promise<{ success: boolean; error?: string }> =>
+        ipcRenderer.invoke('backup:import'),
+    },
+
+    // 数据迁移
+    migration: {
+      fromLocalStorage: (): Promise<{ success: boolean; migrated: string[]; errors: string[] }> =>
+        ipcRenderer.invoke('migration:fromLocalStorage'),
+    },
+  },
 };
 
 // 通过 contextBridge 安全地暴露 API
