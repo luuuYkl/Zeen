@@ -61,6 +61,14 @@
           <div class="stat-trend" :class="stat.trendClass">{{ stat.trend }}</div>
         </div>
 
+        <!-- 专注统计卡片 -->
+        <div class="stat-card stat-card--focus" @click="router.push('/focus/stats')">
+          <div class="stat-icon"><IconClockCircle :size="24" /></div>
+          <div class="stat-value">{{ focusStore.completedPomodoroCount || '--' }}</div>
+          <div class="stat-name">专注记录</div>
+          <div class="stat-trend positive">查看详情</div>
+        </div>
+
         <!-- 活跃计划卡片：紧凑展示计划信息 -->
         <div class="stat-card stat-card--plans" @click="router.push('/plan')">
           <div class="stat-icon"><IconBook :size="24" /></div>
@@ -327,6 +335,7 @@ import { usePlanStore } from "@/store/plans";
 import { useTaskStore } from "@/store/tasks";
 import { useLogStore } from "@/store/log";
 import { useStreakStore } from "@/store/streak";
+import { useFocusStore } from "@/store/focus";
 import { useUserSettings } from "@/composables/useUserSettings";
 import type { AILevel, ReminderAdvance } from "@/composables/useUserSettings";
 import PageScaffold from '@/components/common/PageScaffold.vue';
@@ -362,6 +371,7 @@ const planStore = usePlanStore();
 const taskStore = useTaskStore();
 const logStore = useLogStore();
 const streakStore = useStreakStore();
+const focusStore = useFocusStore();
 
 const user = computed(() => userStore.user);
 const avatarUrl = computed(() =>
@@ -474,31 +484,10 @@ const last7DaysCompletion = computed(() => {
   return days;
 });
 
-/** 最近一次工作时长（专注时长） */
+/** 今日专注时长（小时） */
 const recentWorkHours = computed(() => {
-  const logs = logStore.logs;
-  if (!logs || logs.length === 0) return 0;
-
-  // 从最近的日志中获取工作时长
-  const sortedLogs = [...logs].sort((a, b) => b.date.localeCompare(a.date));
-  for (const log of sortedLogs) {
-    if (log.work_hours && log.work_hours > 0) {
-      return log.work_hours;
-    }
-  }
-
-  // 如果日志中没有，从已完成且有时间的任务中计算
-  const tasks = taskStore.tasks;
-  const today = new Date().toISOString().slice(0, 10);
-  let totalMinutes = 0;
-  for (const t of tasks) {
-    if (t.status === 'done' && t.start_date <= today && t.end_date >= today && t.start_time && t.end_time) {
-      const [sh, sm] = t.start_time.split(':').map(Number);
-      const [eh, em] = t.end_time.split(':').map(Number);
-      totalMinutes += Math.max(0, (eh * 60 + em) - (sh * 60 + sm));
-    }
-  }
-  return Number((totalMinutes / 60).toFixed(1));
+  const seconds = focusStore.todayFocusTime;
+  return Number((seconds / 3600).toFixed(1));
 });
 
 /** 活跃计划数 */
@@ -568,18 +557,14 @@ const peakPeriod = computed(() => {
   return sorted[0][0];
 });
 
-/** 专注峰值：历史最长工作时长 */
+/** 专注峰值：历史最长单次专注时长 */
 const focusPeak = computed(() => {
-  const logs = logStore.logs;
-  if (!logs || logs.length === 0) return '暂无数据';
-
-  let maxHours = 0;
-  for (const log of logs) {
-    if (log.work_hours && log.work_hours > maxHours) {
-      maxHours = log.work_hours;
-    }
-  }
-  return maxHours > 0 ? `${maxHours}小时/天` : '暂无数据';
+  const seconds = focusStore.maxSingleFocusDuration;
+  if (seconds === 0) return "暂无数据";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h}小时${m}分钟`;
+  return `${m}分钟`;
 });
 
 /** 冲刺记录：单日最多完成任务数 */
@@ -650,7 +635,19 @@ const analysisItems = computed(() => [
     key: 'focusPeak',
     title: '专注峰值',
     value: focusPeak.value,
-    description: '单日最长专注时间',
+    description: '单次最长专注时间',
+  },
+  {
+    key: 'pomodoro',
+    title: '完成番茄',
+    value: focusStore.completedPomodoroCount > 0 ? `${focusStore.completedPomodoroCount}个` : '--',
+    description: '完整专注时段数',
+  },
+  {
+    key: 'stability',
+    title: '稳定性',
+    value: focusStore.focusStability > 0 ? `${focusStore.focusStability}分` : '--',
+    description: '专注节奏平稳程度',
   },
   {
     key: 'habit',
@@ -977,7 +974,7 @@ onMounted(async () => {
 /* 2. 行为结果统计模块 */
 .behavior-stats-section {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: var(--space-3);
 }
 
@@ -1033,6 +1030,11 @@ onMounted(async () => {
 .stat-trend.negative {
   color: var(--error);
   background: var(--error-bg);
+}
+
+/* 专注统计卡片 */
+.stat-card--focus {
+  cursor: pointer;
 }
 
 /* 活跃计划卡片 - 紧凑摘要 */

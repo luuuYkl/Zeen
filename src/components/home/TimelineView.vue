@@ -1048,7 +1048,7 @@ const sortedEvents = computed<TimelineEvent[]>(() => {
 
   // 处理任务 - 显示所有今日任务
   const todayTasks = taskStore.tasks.filter(
-    t => t.start_date <= todayStr && t.end_date >= todayStr && (!props.planId || t.plan_id === props.planId)
+    t => t != null && t.start_date <= todayStr && t.end_date >= todayStr && (!props.planId || t.plan_id === props.planId)
   );
   
   todayTasks.forEach((t) => {
@@ -1114,7 +1114,7 @@ function getEventsForDay(dateStr: string | null, maxColumns: number = MAX_VISIBL
 
   // 处理任务
   const dayTasks = taskStore.tasks.filter(
-    t => t.start_date <= dateStr && t.end_date >= dateStr && (!props.planId || t.plan_id === props.planId)
+    t => t != null && t.start_date <= dateStr && t.end_date >= dateStr && (!props.planId || t.plan_id === props.planId)
   );
   
   const occupiedSlots: number[] = [];

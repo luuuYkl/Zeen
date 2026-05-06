@@ -1,0 +1,166 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createTask = createTask;
+exports.findAllByUserId = findAllByUserId;
+exports.findByPlanId = findByPlanId;
+exports.findByDateRange = findByDateRange;
+exports.findByDate = findByDate;
+exports.findById = findById;
+exports.updateTask = updateTask;
+exports.updateTaskStatus = updateTaskStatus;
+exports.deleteTask = deleteTask;
+exports.getTaskStats = getTaskStats;
+/**
+ * 任务 Repository
+ * 处理任务相关的数据库操作
+ */
+const index_1 = require("../index");
+/**
+ * 创建新任务
+ */
+function createTask(input) {
+    const id = (0, index_1.insert)(`INSERT INTO tasks (plan_id, user_id, title, start_date, end_date, start_time, end_time, status, note, repeat_type, repeat_end_date, repeat_group_id, priority, tags)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+        input.plan_id,
+        input.user_id,
+        input.title,
+        input.start_date,
+        input.end_date,
+        input.start_time ?? null,
+        input.end_time ?? null,
+        input.status || 'pending',
+        input.note ?? null,
+        input.repeat_type || 'none',
+        input.repeat_end_date ?? null,
+        input.repeat_group_id ?? null,
+        input.priority ?? 'medium',
+        input.tags ?? null,
+    ]);
+    return findById(id);
+}
+/**
+ * 获取用户的所有任务
+ */
+function findAllByUserId(userId) {
+    return (0, index_1.queryAll)('SELECT * FROM tasks WHERE user_id = ? ORDER BY start_date DESC, start_time ASC', [userId]);
+}
+/**
+ * 按计划 ID 获取任务
+ */
+function findByPlanId(planId) {
+    return (0, index_1.queryAll)('SELECT * FROM tasks WHERE plan_id = ? ORDER BY start_date ASC, start_time ASC', [planId]);
+}
+/**
+ * 按日期范围获取任务
+ */
+function findByDateRange(userId, startDate, endDate) {
+    return (0, index_1.queryAll)(`SELECT * FROM tasks
+     WHERE user_id = ? AND start_date <= ? AND end_date >= ?
+     ORDER BY start_date ASC, start_time ASC`, [userId, endDate, startDate]);
+}
+/**
+ * 按日期获取任务
+ */
+function findByDate(userId, date) {
+    return (0, index_1.queryAll)(`SELECT * FROM tasks
+     WHERE user_id = ? AND start_date <= ? AND end_date >= ?
+     ORDER BY start_time ASC`, [userId, date, date]);
+}
+/**
+ * 根据 ID 查找任务
+ */
+function findById(id) {
+    return (0, index_1.queryOne)('SELECT * FROM tasks WHERE id = ?', [id]);
+}
+/**
+ * 更新任务
+ */
+function updateTask(id, data) {
+    const sets = [];
+    const params = [];
+    if (data.title !== undefined) {
+        sets.push('title = ?');
+        params.push(data.title);
+    }
+    if (data.start_date !== undefined) {
+        sets.push('start_date = ?');
+        params.push(data.start_date);
+    }
+    if (data.end_date !== undefined) {
+        sets.push('end_date = ?');
+        params.push(data.end_date);
+    }
+    if (data.start_time !== undefined) {
+        sets.push('start_time = ?');
+        params.push(data.start_time);
+    }
+    if (data.end_time !== undefined) {
+        sets.push('end_time = ?');
+        params.push(data.end_time);
+    }
+    if (data.status !== undefined) {
+        sets.push('status = ?');
+        params.push(data.status);
+    }
+    if (data.note !== undefined) {
+        sets.push('note = ?');
+        params.push(data.note);
+    }
+    if (data.repeat_type !== undefined) {
+        sets.push('repeat_type = ?');
+        params.push(data.repeat_type);
+    }
+    if (data.repeat_end_date !== undefined) {
+        sets.push('repeat_end_date = ?');
+        params.push(data.repeat_end_date);
+    }
+    if (data.repeat_group_id !== undefined) {
+        sets.push('repeat_group_id = ?');
+        params.push(data.repeat_group_id);
+    }
+    if (data.priority !== undefined) {
+        sets.push('priority = ?');
+        params.push(data.priority);
+    }
+    if (data.tags !== undefined) {
+        sets.push('tags = ?');
+        params.push(data.tags);
+    }
+    if (sets.length === 0)
+        return findById(id);
+    sets.push("updated_at = datetime('now')");
+    params.push(id);
+    (0, index_1.execute)(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`, params);
+    return findById(id);
+}
+/**
+ * 更新任务状态
+ */
+function updateTaskStatus(id, status) {
+    (0, index_1.execute)("UPDATE tasks SET status = ?, updated_at = datetime('now') WHERE id = ?", [status, id]);
+    return findById(id);
+}
+/**
+ * 删除任务
+ */
+function deleteTask(id) {
+    const affected = (0, index_1.execute)('DELETE FROM tasks WHERE id = ?', [id]);
+    return affected > 0;
+}
+/**
+ * 获取用户任务统计
+ */
+function getTaskStats(userId) {
+    const result = (0, index_1.queryOne)(`SELECT
+       COUNT(*) as total,
+       SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) as done,
+       SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+       SUM(CASE WHEN status = 'missed' THEN 1 ELSE 0 END) as missed
+     FROM tasks WHERE user_id = ?`, [userId]);
+    return {
+        total: result?.total || 0,
+        done: result?.done || 0,
+        pending: result?.pending || 0,
+        missed: result?.missed || 0,
+    };
+}

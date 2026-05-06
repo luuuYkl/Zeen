@@ -4,6 +4,7 @@
 
 import { APP_CONFIG } from "@/config";
 import type { LogEntry } from "./generate-log";
+import type { Task } from "./api.types";
 import {
   aiLogger,
   parseAIJSON,
@@ -12,6 +13,11 @@ import {
   extractContentFromResponse,
   isAIAvailable,
 } from "./ai-utils";
+import {
+  analyzeScheduleQuality,
+  type ScheduleQualityReport,
+  type ScheduleChange,
+} from "./schedule-analyzer";
 
 /**
  * AI日志分析结果
@@ -25,7 +31,7 @@ export interface AILogAnalysis {
     /** 趋势数据（最近7天的完成率） */
     data: Array<{ date: string; completionRate: number }>;
   };
-  
+
   /** 拖延风险 */
   risk: {
     level: 'low' | 'medium' | 'high';
@@ -34,7 +40,7 @@ export interface AILogAnalysis {
     /** 风险因素 */
     factors: string[];
   };
-  
+
   /** 行为洞察 */
   insights: Array<{
     type: 'pattern' | 'warning' | 'recommendation';
@@ -42,13 +48,16 @@ export interface AILogAnalysis {
     title: string;
     content: string;
   }>;
-  
+
   /** 高效时段 */
   efficiencyPeriods: string[];
-  
+
   /** 工作模式 */
   workPattern: 'early_bird' | 'night_owl' | 'balanced' | 'irregular';
-  
+
+  /** 日程质量报告（新增） */
+  scheduleQuality?: ScheduleQualityReport;
+
   /** 个性化建议 */
   personalizedSuggestions: Array<{
     id: number;
@@ -58,15 +67,18 @@ export interface AILogAnalysis {
     advice: string;
     actionLabel: string;
     action: string;
+    /** 具体的可执行调整项（新增） */
+    changes?: ScheduleChange[];
   }>;
 }
 
 /**
  * 分析用户历史日志
  * @param logs 日志列表
+ * @param tasks 当前任务列表（用于日程质量分析）
  * @returns AI分析结果
  */
-export async function analyzeLogsWithAI(logs: LogEntry[]): Promise<AILogAnalysis> {
+export async function analyzeLogsWithAI(logs: LogEntry[], tasks?: Task[]): Promise<AILogAnalysis> {
   // 如果日志数据不足，返回基础分析
   if (logs.length < 3) {
     return generateBasicAnalysis(logs);
@@ -75,15 +87,15 @@ export async function analyzeLogsWithAI(logs: LogEntry[]): Promise<AILogAnalysis
   // 如果启用了AI，尝试调用AI服务
   if (APP_CONFIG.AI_ENABLED && APP_CONFIG.AI_API_KEY) {
     try {
-      return await callAIForAnalysis(logs);
+      return await callAIForAnalysis(logs, tasks);
     } catch (error) {
       console.warn('AI分析失败，使用本地分析:', error);
-      return generateLocalAnalysis(logs);
+      return generateLocalAnalysis(logs, tasks);
     }
   }
 
   // 否则使用本地分析
-  return generateLocalAnalysis(logs);
+  return generateLocalAnalysis(logs, tasks);
 }
 
 // ────────────────────────────────────────────
@@ -98,7 +110,7 @@ const SYSTEM_PROMPT_LOG_ANALYSIS = `你是时间管理和行为分析助手。�
 /**
  * 调用AI服务进行分析（使用统一 AI 客户端）
  */
-async function callAIForAnalysis(logs: LogEntry[]): Promise<AILogAnalysis> {
+async function callAIForAnalysis(logs: LogEntry[], tasks?: Task[]): Promise<AILogAnalysis> {
   const recentLogs = logs.slice(0, 30);
 
   const logData = recentLogs.map(log =>
@@ -146,7 +158,7 @@ ${logData}
   }
 
   aiLogger.error("日志分析解析失败");
-  return generateLocalAnalysis(logs);
+  return generateLocalAnalysis(logs, tasks);
 }
 
 // ────────────────────────────────────────────
@@ -158,10 +170,11 @@ ${logData}
  */
 export async function* analyzeLogsWithAIStream(
   logs: LogEntry[],
+  tasks?: Task[],
   signal?: AbortSignal,
 ): AsyncGenerator<string, void, unknown> {
   if (!isAIAvailable()) {
-    const localResult = generateLocalAnalysis(logs);
+    const localResult = generateLocalAnalysis(logs, tasks);
     const jsonStr = JSON.stringify(localResult);
     for (let i = 0; i < jsonStr.length; i += 20) {
       yield jsonStr.slice(i, i + 20);
@@ -200,31 +213,38 @@ ${logData}
 /**
  * 生成本地分析（不依赖AI）
  */
-function generateLocalAnalysis(logs: LogEntry[]): AILogAnalysis {
+function generateLocalAnalysis(logs: LogEntry[], tasks?: Task[]): AILogAnalysis {
   const recentLogs = logs.slice(0, 30);
-  
+
   // 计算趋势
   const trend = calculateTrend(recentLogs);
-  
+
   // 计算风险
   const risk = calculateRisk(recentLogs);
-  
+
   // 生成洞察
   const insights = generateInsights(recentLogs);
-  
+
   // 识别高效时段
   const efficiencyPeriods = identifyEfficiencyPeriods(recentLogs);
-  
+
   // 识别工作模式
   const workPattern = identifyWorkPattern(recentLogs);
-  
+
+  // 日程质量分析（新增）
+  let scheduleQuality: ScheduleQualityReport | undefined;
+  if (tasks && tasks.length > 0) {
+    scheduleQuality = analyzeScheduleQuality(tasks);
+  }
+
   // 生成个性化建议
   const personalizedSuggestions = generatePersonalizedSuggestions(
     trend,
     risk,
     insights,
     efficiencyPeriods,
-    workPattern
+    workPattern,
+    scheduleQuality
   );
 
   return {
@@ -233,6 +253,7 @@ function generateLocalAnalysis(logs: LogEntry[]): AILogAnalysis {
     insights,
     efficiencyPeriods,
     workPattern,
+    scheduleQuality,
     personalizedSuggestions
   };
 }
@@ -504,7 +525,8 @@ function generatePersonalizedSuggestions(
   risk: AILogAnalysis['risk'],
   insights: AILogAnalysis['insights'],
   efficiencyPeriods: string[],
-  workPattern: string
+  workPattern: string,
+  scheduleQuality?: ScheduleQualityReport
 ): AILogAnalysis['personalizedSuggestions'] {
   const suggestions: AILogAnalysis['personalizedSuggestions'] = [];
 
@@ -561,6 +583,28 @@ function generatePersonalizedSuggestions(
       actionLabel: '查看方法',
       action: 'improve_efficiency'
     });
+  }
+
+  // 基于日程质量分析生成具体可操作建议（新增）
+  if (scheduleQuality && scheduleQuality.problems.length > 0) {
+    let nextId = suggestions.length > 0 ? Math.max(...suggestions.map(s => s.id)) + 1 : 10;
+    for (const problem of scheduleQuality.problems) {
+      const changeDescriptions = problem.suggestedChanges
+        .slice(0, 3)
+        .map(c => `「${c.taskName}」${c.changeType === 'move' ? '移至' : c.changeType === 'postpone' ? '延后至' : '调整后'} ${c.to}`)
+        .join('；');
+
+      suggestions.push({
+        id: nextId++,
+        icon: problem.severity === 'high' ? '🔴' : problem.severity === 'medium' ? '🟡' : '🔵',
+        title: problem.title,
+        problem: problem.description,
+        advice: `${changeDescriptions}。${problem.suggestedChanges[0]?.reason || ''}`,
+        actionLabel: '查看调整',
+        action: 'schedule_optimize',
+        changes: problem.suggestedChanges,
+      });
+    }
   }
 
   // 如果没有特殊建议，不添加无意义的兜底建议

@@ -12,6 +12,7 @@ import {
   setSecureAuthJson,
   setSecureAuthValue,
 } from "@/services/secure-storage";
+import { markFirstLogin } from "@/composables/useOnboarding";
 
 /**
  * 用户 Store
@@ -170,6 +171,7 @@ export const useUserStore = defineStore("user", () => {
     }
     await persistAuth();
     syncLoginStateToMain();
+    markFirstLogin(); // 标记首次登录，触发新手引导
     return user.value;
   }
 

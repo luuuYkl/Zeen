@@ -162,7 +162,8 @@ describe("重复任务生成测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "每日锻炼",
-        task_date: "2024-01-01",
+        start_date: "2024-01-01",
+        end_date: "2024-01-01",
         repeat_type: "daily",
         repeat_end_date: "2024-01-03",
       };
@@ -172,15 +173,18 @@ describe("重复任务生成测试", () => {
       expect(payloads).toHaveLength(3);
       expect(payloads[0]).toEqual({
         ...basePayload,
-        task_date: "2024-01-01",
+        start_date: "2024-01-01",
+        end_date: "2024-01-01",
       });
       expect(payloads[1]).toEqual({
         ...basePayload,
-        task_date: "2024-01-02",
+        start_date: "2024-01-02",
+        end_date: "2024-01-02",
       });
       expect(payloads[2]).toEqual({
         ...basePayload,
-        task_date: "2024-01-03",
+        start_date: "2024-01-03",
+        end_date: "2024-01-03",
       });
     });
 
@@ -189,7 +193,8 @@ describe("重复任务生成测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "永久任务",
-        task_date: "2024-01-01",
+        start_date: "2024-01-01",
+        end_date: "2024-01-01",
         repeat_type: "daily",
         // 没有 repeat_end_date
       };
@@ -197,7 +202,7 @@ describe("重复任务生成测试", () => {
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(1);
-      expect(payloads[0].task_date).toBe("2024-01-01");
+      expect(payloads[0].start_date).toBe("2024-01-01");
     });
 
     it("应该处理无重复类型的任务", () => {
@@ -205,7 +210,8 @@ describe("重复任务生成测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "一次性任务",
-        task_date: "2024-01-15",
+        start_date: "2024-01-15",
+        end_date: "2024-01-15",
         repeat_type: "none",
         repeat_end_date: "2024-01-20",
       };
@@ -213,7 +219,7 @@ describe("重复任务生成测试", () => {
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(1);
-      expect(payloads[0].task_date).toBe("2024-01-15");
+      expect(payloads[0].start_date).toBe("2024-01-15");
       expect(payloads[0].repeat_type).toBe("none");
     });
   });

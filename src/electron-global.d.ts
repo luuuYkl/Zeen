@@ -24,6 +24,11 @@ export interface ElectronAPI {
     notify: (options: { title: string; body: string }) => Promise<boolean>;
     isVisible: () => Promise<boolean>;
   };
+  miniAssistant: {
+    dragStart: (startX: number, startY: number) => Promise<void>;
+    dragEnd: () => Promise<void>;
+    snap: () => Promise<void>;
+  };
   mainWindow: {
     isMinimized: () => Promise<boolean>;
   };

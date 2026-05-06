@@ -52,6 +52,19 @@ function getDbAPI() {
   return (window as any).electronAPI.db;
 }
 
+/**
+ * 清理 IPC 数据，移除 Vue Proxy 等不可克隆对象
+ * Electron 的 Structured Clone Algorithm 无法序列化 Proxy、函数等
+ */
+function sanitizeIPCData(data: any): any {
+  if (data === null || typeof data !== 'object') return data;
+  try {
+    return JSON.parse(JSON.stringify(data));
+  } catch {
+    return data;
+  }
+}
+
 // ========================================
 // 用户认证 API
 // ========================================
@@ -122,7 +135,7 @@ export const planAPI = {
         updated_at: new Date().toISOString(),
       } as unknown as Plan;
     }
-    return getDbAPI().plan.create(data);
+    return getDbAPI().plan.create(sanitizeIPCData(data));
   },
 
   async list(userId: number): Promise<Plan[]> {
@@ -137,7 +150,7 @@ export const planAPI = {
 
   async update(id: number, data: Partial<Plan>): Promise<Plan | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().plan.update(id, data);
+    return getDbAPI().plan.update(id, sanitizeIPCData(data));
   },
 
   async delete(id: number): Promise<boolean> {
@@ -164,6 +177,8 @@ export const taskAPI = {
     repeat_type?: string;
     repeat_end_date?: string | null;
     repeat_group_id?: number | null;
+    priority?: string | null;
+    tags?: string | null;
   }): Promise<Task> {
     if (USE_MOCK || !isElectron()) {
       return {
@@ -176,11 +191,13 @@ export const taskAPI = {
         repeat_type: data.repeat_type || 'none',
         repeat_end_date: data.repeat_end_date ?? null,
         repeat_group_id: data.repeat_group_id ?? null,
+        priority: data.priority ?? 'medium',
+        tags: data.tags ?? null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       } as unknown as Task;
     }
-    return getDbAPI().task.create(data);
+    return getDbAPI().task.create(sanitizeIPCData(data));
   },
 
   async list(userId: number): Promise<Task[]> {
@@ -195,7 +212,7 @@ export const taskAPI = {
 
   async update(id: number, data: Partial<Task>): Promise<Task | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().task.update(id, data);
+    return getDbAPI().task.update(id, sanitizeIPCData(data));
   },
 
   async delete(id: number): Promise<boolean> {
@@ -250,7 +267,7 @@ export const scheduleAPI = {
         updated_at: new Date().toISOString(),
       } as unknown as Schedule;
     }
-    return getDbAPI().schedule.create(data);
+    return getDbAPI().schedule.create(sanitizeIPCData(data));
   },
 
   async list(userId: number): Promise<Schedule[]> {
@@ -265,7 +282,7 @@ export const scheduleAPI = {
 
   async update(id: number, data: Partial<Schedule>): Promise<Schedule | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().schedule.update(id, data);
+    return getDbAPI().schedule.update(id, sanitizeIPCData(data));
   },
 
   async delete(id: number): Promise<boolean> {
@@ -334,7 +351,7 @@ export const logAPI = {
         updated_at: new Date().toISOString(),
       } as unknown as Log;
     }
-    return getDbAPI().log.upsert(data);
+    return getDbAPI().log.upsert(sanitizeIPCData(data));
   },
 
   async list(userId: number): Promise<Log[]> {

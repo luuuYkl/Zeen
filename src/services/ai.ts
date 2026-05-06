@@ -27,12 +27,12 @@ import {
 const SYSTEM_PROMPT_PLAN_OPTIMIZE = `你是日程规划助手。分析用户计划并优化。
 规则：直接输出纯JSON，禁止\`\`\`包裹，禁止额外文字。
 
-格式：{"suggestions":[{"type":"warning|suggestion|info","message":"建议"}],"optimized_plan":{"title":"标题","description":"描述","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD","recommended_tasks":[{"title":"任务","task_date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM","note":"描述","repeat_type":"none|daily|weekly|monthly","repeat_end_date":"YYYY-MM-DD"}]},"reasoning":"分析"}`;
+格式：{"suggestions":[{"type":"warning|suggestion|info","message":"建议"}],"optimized_plan":{"title":"标题","description":"描述","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD","recommended_tasks":[{"title":"任务","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM","note":"描述","repeat_type":"none|daily|weekly|monthly","repeat_end_date":"YYYY-MM-DD"}]},"reasoning":"分析"}`;
 
 const SYSTEM_PROMPT_PLAN_GENERATE = `你是日程规划助手。根据用户描述生成计划方案。
 规则：直接输出纯JSON，禁止\`\`\`包裹，禁止额外文字。
 
-格式：{"optimized_plan":{"title":"标题","description":"描述","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD","recommended_tasks":[{"title":"任务","task_date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM","note":"描述","repeat_type":"none|daily|weekly|monthly","repeat_end_date":"YYYY-MM-DD"}]},"suggestions":[{"type":"suggestion","message":"建议"}],"reasoning":"分析"}`;
+格式：{"optimized_plan":{"title":"标题","description":"描述","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD","recommended_tasks":[{"title":"任务","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM","note":"描述","repeat_type":"none|daily|weekly|monthly","repeat_end_date":"YYYY-MM-DD"}]},"suggestions":[{"type":"suggestion","message":"建议"}],"reasoning":"分析"}`;
 
 // ────────────────────────────────────────────
 // 计划优化（非流式）
@@ -339,7 +339,8 @@ function generateMockSuggestions(
   const addTask = (taskTitle: string, opts?: Partial<AIRecommendedTask>) => {
     recommendedTasks.push({
       title: taskTitle,
-      task_date: opts?.task_date ?? defaultDate,
+      start_date: opts?.start_date ?? defaultDate,
+      end_date: opts?.end_date ?? opts?.start_date ?? defaultDate,
       start_time: opts?.start_time,
       end_time: opts?.end_time,
       note: opts?.note,
@@ -363,7 +364,7 @@ function generateMockSuggestions(
       note: "巩固所学",
       repeat_type: "daily",
     });
-    addTask("整理学习笔记", { task_date: end_date, note: "复盘整合" });
+    addTask("整理学习笔记", { start_date: end_date, note: "复盘整合" });
   } else if (
     lowerTitle.includes("健身") ||
     lowerTitle.includes("运动") ||
@@ -371,20 +372,20 @@ function generateMockSuggestions(
   ) {
     addTask("力量训练 45 分钟", { start_time: "18:30", repeat_type: "daily" });
     addTask("有氧 30 分钟", { start_time: "07:00", repeat_type: "daily" });
-    addTask("周末拉伸放松", { task_date: end_date, note: "防止受伤" });
+    addTask("周末拉伸放松", { start_date: end_date, note: "防止受伤" });
   } else if (
     lowerTitle.includes("阅读") ||
     lowerTitle.includes("read") ||
     lowerTitle.includes("书")
   ) {
     addTask("每日阅读 30 页", { start_time: "21:00", repeat_type: "daily" });
-    addTask("撰写阅读笔记", { task_date: end_date, note: "输出关键观点" });
+    addTask("撰写阅读笔记", { start_date: end_date, note: "输出关键观点" });
   } else if (
     lowerTitle.includes("工作") ||
     lowerTitle.includes("项目") ||
     lowerTitle.includes("project")
   ) {
-    addTask("拆分任务与排期", { task_date: start_date, note: "明确优先级" });
+    addTask("拆分任务与排期", { start_date: start_date, note: "明确优先级" });
     addTask("每周里程碑检查", {
       start_time: "09:00",
       repeat_type: "weekly",
@@ -396,7 +397,7 @@ function generateMockSuggestions(
       repeat_end_date: end_date,
     });
   } else {
-    addTask("将目标拆解为可执行子项", { task_date: start_date });
+    addTask("将目标拆解为可执行子项", { start_date: start_date });
     addTask("设置阶段性检查点", { repeat_type: "monthly" });
     addTask("记录执行中的问题与改进", { repeat_type: "daily" });
     addTask("定期回顾并调整", {
@@ -430,14 +431,14 @@ function generateMockFromText(text: string): AIOptimizePlanResponse {
       recommended_tasks: [
         {
           title: "制定详细执行方案",
-          task_date: today,
+          start_date: today,
           start_time: "09:00",
           end_time: "10:00",
           note: "明确目标和步骤",
         },
         {
           title: "每日核心任务",
-          task_date: today,
+          start_date: today,
           start_time: "10:00",
           end_time: "12:00",
           note: "执行主要任务",
@@ -446,7 +447,7 @@ function generateMockFromText(text: string): AIOptimizePlanResponse {
         },
         {
           title: "阶段性回顾",
-          task_date: endDate,
+          start_date: endDate,
           start_time: "20:00",
           end_time: "21:00",
           note: "总结经验，调整方向",

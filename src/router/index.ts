@@ -15,12 +15,14 @@ import SchedulePage from "@/pages/Schedule/SchedulePage.vue";
 import ProfilePage from "@/pages/User/ProfilePage.vue";
 import NotificationSettings from "@/pages/User/NotificationSettings.vue";
 import FocusPage from "@/pages/Focus/FocusPage.vue";
+import FocusStatsPage from "@/pages/Focus/FocusStatsPage.vue";
 import { useUserStore } from "@/store/user";
 
 const routes = [
   { path: "/", redirect: "/home" },
   { path: "/home", component: HomePage, meta: { requiresAuth: true } },
   { path: "/focus", component: FocusPage, meta: { requiresAuth: true, hideNav: true } },
+  { path: "/focus/stats", component: FocusStatsPage, meta: { requiresAuth: true } },
   { path: "/plan", component: PlanOverviewPage, meta: { requiresAuth: true } },
   {
     path: "/plan/create",

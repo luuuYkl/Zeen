@@ -139,7 +139,7 @@ const daysInMonth = computed(() => {
   const arr: any[] = [];
   for (let d = 1; d <= lastDay; d++) {
     const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    const tasks = taskStore.tasks.filter((t) => t.task_date === dateStr);
+    const tasks = taskStore.tasks.filter((t) => t.start_date === dateStr);
     arr.push({ date: dateStr, tasks });
   }
   return arr;
@@ -161,7 +161,7 @@ const daysInWeek = computed(() => {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const tasks = taskStore.tasks.filter((t) => t.task_date === dateStr);
+    const tasks = taskStore.tasks.filter((t) => t.start_date === dateStr);
     arr.push({ date: dateStr, tasks });
   }
   return arr;
@@ -173,7 +173,7 @@ const monthsInYear = computed(() => {
   return monthNames.map((_, idx) => {
     const prefix = `${y}-${String(idx + 1).padStart(2, "0")}-`;
     const taskCount = taskStore.tasks.filter((t) =>
-      t.task_date.startsWith(prefix),
+      t.start_date.startsWith(prefix),
     ).length;
     return { month: idx, taskCount };
   });

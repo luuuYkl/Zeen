@@ -120,7 +120,7 @@
               <div class="task-content">
                 <h4 class="task-title">{{ task.title }}</h4>
                 <div class="task-meta">
-                  <span class="task-date">📅 {{ formatDate(task.task_date) }}</span>
+                  <span class="task-date">📅 {{ formatDate(task.start_date) }}</span>
                   <span class="task-priority" :class="'medium'">
                     {{ getPriorityLabel('medium') }}
                   </span>
@@ -270,7 +270,7 @@ const sortedTasks = computed(() => {
       });
     case 'date':
     default:
-      return tasks.sort((a, b) => a.task_date.localeCompare(b.task_date));
+      return tasks.sort((a, b) => a.start_date.localeCompare(b.start_date));
   }
 });
 
@@ -343,7 +343,7 @@ function getTaskVisualClass(task: any): string {
   // 状态类
   if (task.status === 'done') {
     classes.push('completed');
-  } else if (new Date(task.task_date) < new Date() && task.status !== 'done') {
+  } else if (new Date(task.start_date) < new Date() && task.status !== 'done') {
     classes.push('overdue');
   }
   

@@ -54,7 +54,7 @@
     <div class="page-wrapper">
       <div class="home-content">
       <!-- 今日仪表盘摘要卡片 -->
-      <div class="dashboard-summary">
+      <div class="dashboard-summary" data-onboarding="dashboard">
         <div class="summary-card summary-pending" @click="goToCreateTask">
           <div class="summary-icon"><IconList :size="20" /></div>
           <div class="summary-info">
@@ -91,16 +91,30 @@
       </div>
 
       <!-- 时间轴视图 - 展示今日任务的时间分布 -->
-      <div class="timeline-section">
+      <div class="timeline-section" data-onboarding="timeline">
         <TimelineView />
       </div>
     </div>
     </div>
     
     <!-- ========== 浮动操作区 ========== -->
-    <div class="desktop-fab priority-low">
+    <div class="desktop-fab priority-low" data-onboarding="fab">
       <FloatingActionButton />
     </div>
+
+    <!-- ========== 新手引导 ========== -->
+    <OnboardingTour
+      :active="onboarding.isActive.value"
+      :step="onboarding.step.value"
+      :current="onboarding.currentStep.value"
+      :total="onboarding.totalSteps.value"
+      :is-first="onboarding.isFirstStep.value"
+      :is-last="onboarding.isLastStep.value"
+      @next="onboarding.nextStep"
+      @prev="onboarding.prevStep"
+      @skip="onboarding.skipTour"
+      @complete="onboarding.completeTour"
+    />
   </PageScaffold>
 </template>
 
@@ -112,12 +126,15 @@ import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 
 // 状态管理
-import { useTaskStore } from "@/store/tasks";       // 任务数据仓库
+import { useTaskStore } from "@/store/tasks";
+import { useFocusStore } from "@/store/focus";
+import { useOnboarding, shouldShowOnboarding } from "@/composables/useOnboarding";       // 任务数据仓库
 import { useScheduleStore } from "@/store/schedules"; // 日程数据仓库
 
 // 子组件
 import TimelineView from "@/components/home/TimelineView.vue";         // 时间轴组件
-import PageScaffold from "@/components/common/PageScaffold.vue";       // 页面脚手架
+import PageScaffold from "@/components/common/PageScaffold.vue";
+import OnboardingTour from "@/components/common/OnboardingTour.vue";       // 页面脚手架
 import Button from "@/components/common/Button.vue";                   // 通用按钮
 import FloatingActionButton from "@/components/common/FloatingActionButton.vue"; // 浮动操作按钮
 
@@ -135,6 +152,8 @@ import {
 // ═══════════════════════════════════════════════════════════════
 const router = useRouter();
 const taskStore = useTaskStore();
+const focusStore = useFocusStore();
+const onboarding = useOnboarding();
 const scheduleStore = useScheduleStore();
 
 // 今日日期字符串 (YYYY-MM-DD格式)
@@ -162,10 +181,9 @@ const completedCount = computed(() => {
 });
 
 const focusTimeToday = computed(() => {
-  // 简化：返回任务总数作为估算
-  const total = pendingCount.value + completedCount.value;
-  if (total === 0) return '0h';
-  const hours = Math.round(total * 0.5 * 10) / 10;
+  const seconds = focusStore.todayFocusTime;
+  if (seconds === 0) return "0h";
+  const hours = Math.round((seconds / 3600) * 10) / 10;
   return `${hours}h`;
 });
 
@@ -208,6 +226,13 @@ onMounted(() => {
   // 页面加载时获取任务和日程数据
   taskStore.loadTasks();
   scheduleStore.load(todayStr);
+
+  // 首次登录用户延迟启动新手引导
+  if (shouldShowOnboarding()) {
+    setTimeout(() => {
+      onboarding.startTour();
+    }, 800);
+  }
 });
 </script>
 

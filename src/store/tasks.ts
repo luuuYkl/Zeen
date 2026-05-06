@@ -41,6 +41,13 @@ export const useTaskStore = defineStore("tasks", () => {
       const userId = await getUserId();
       if (userId) {
         let allTasks = await taskAPI.list(userId) as any;
+        // 防御性检查：确保返回的是数组
+        if (!Array.isArray(allTasks)) {
+          console.warn('[TaskStore] taskAPI.list 返回非数组:', allTasks);
+          allTasks = [];
+        }
+        // 过滤掉 null/undefined 元素
+        allTasks = allTasks.filter((t: any) => t != null && typeof t === 'object');
         // 如果指定了 planId，按计划过滤
         if (planId !== undefined) {
           allTasks = allTasks.filter((t: any) => t.plan_id === planId);
@@ -51,6 +58,7 @@ export const useTaskStore = defineStore("tasks", () => {
       }
     } catch (e: any) {
       error.value = e?.message ?? "加载任务失败";
+      tasks.value = [];
       throw e;
     } finally {
       loading.value = false;
@@ -101,6 +109,11 @@ export const useTaskStore = defineStore("tasks", () => {
     error.value = null;
     try {
       const created = await taskAPI.create(payload as any);
+      // 防御性检查：确保创建成功且返回有效对象
+      if (!created || typeof created !== 'object') {
+        console.error('[TaskStore] 创建任务返回无效数据:', created);
+        throw new Error('创建任务失败：返回数据无效');
+      }
       tasks.value.push(created as any);
       return created;
     } catch (e: any) {

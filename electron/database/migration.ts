@@ -148,7 +148,12 @@ export async function migrateFromLocalStorage(mainWindow: BrowserWindow): Promis
                   resolvedPlanId = planIdMap.get(oldPlanId)!;
                 } else if (planIdMap.size > 0) {
                   // 使用第一个可用的 plan_id
-                  resolvedPlanId = planIdMap.values().next().value;
+                  const firstPlanId = planIdMap.values().next().value;
+                  if (firstPlanId == null) {
+                    errors.push(`任务 "${task.title}" 无法迁移：没有可用的计划`);
+                    continue;
+                  }
+                  resolvedPlanId = firstPlanId;
                   errors.push(`任务 "${task.title}" 的 plan_id(${oldPlanId}) 未找到映射，使用默认 plan_id(${resolvedPlanId})`);
                 } else {
                   // 没有计划，跳过任务迁移

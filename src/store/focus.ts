@@ -1,82 +1,518 @@
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import type { Task } from "@/services/api.types";
+import { useTaskStore } from "./tasks";
+
+/**
+ * 专注阶段类型
+ */
+export type FocusPhase = "idle" | "work" | "shortBreak" | "longBreak";
+
+/**
+ * 专注 session 记录
+ */
+export interface FocusSession {
+  id: string;
+  taskId: number | null;
+  taskTitle: string;
+  startTime: number; // 时间戳
+  endTime: number; // 时间戳
+  duration: number; // 实际专注秒数
+  plannedDuration: number; // 计划时长秒数
+  phase: FocusPhase;
+  completed: boolean; // 是否完整完成
+  date: string; // YYYY-MM-DD
+}
+
+/**
+ * 番茄钟配置
+ */
+export interface PomodoroConfig {
+  workDuration: number; // 工作时长（秒），默认 25*60
+  shortBreakDuration: number; // 短休息（秒），默认 5*60
+  longBreakDuration: number; // 长休息（秒），默认 15*60
+  cyclesBeforeLongBreak: number; // 几个周期后长休息，默认 4
+}
+
+const SESSIONS_STORAGE_KEY = "scheduleapp_focus_sessions";
+const CONFIG_STORAGE_KEY = "scheduleapp_focus_config";
+const SYNC_STORAGE_KEY = "scheduleapp_focus_sync";
+
+/**
+ * 跨窗口同步的专注状态
+ */
+export interface FocusSyncState {
+  phase: FocusPhase;
+  timeRemaining: number;
+  isPaused: boolean;
+  taskTitle: string;
+  plannedDuration: number;
+  updatedAt: number;
+}
+
+const DEFAULT_CONFIG: PomodoroConfig = {
+  workDuration: 25 * 60,
+  shortBreakDuration: 5 * 60,
+  longBreakDuration: 15 * 60,
+  cyclesBeforeLongBreak: 4,
+};
+
+function loadConfig(): PomodoroConfig {
+  try {
+    const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+  } catch {
+    // ignore
+  }
+  return { ...DEFAULT_CONFIG };
+}
+
+function saveConfig(config: PomodoroConfig) {
+  localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
+}
+
+function loadSessions(): FocusSession[] {
+  try {
+    const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+function saveSessions(sessions: FocusSession[]) {
+  localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+}
 
 /**
  * 专注模式 Store
- * 管理专注模式的全局状态，包括弹窗显示、任务选择等
+ * 管理专注模式的全局状态，包括弹窗显示、任务选择、番茄钟状态、专注记录等
  */
 export const useFocusStore = defineStore("focus", () => {
-  // ========== 状态 ==========
-  
+  const taskStore = useTaskStore();
+
+  // ========== 基础状态 ==========
+
   /** 是否显示任务选择弹窗 */
   const showTaskSelector = ref(false);
-  
+
   /** 选中的任务ID */
   const selectedTaskId = ref<number | null>(null);
-  
-  /** 今日任务列表（用于弹窗显示）*/
+
+  /** 今日任务列表（用于弹窗显示） */
   const todayTasks = ref<Task[]>([]);
-  
+
+  // ========== 番茄钟状态 ==========
+
+  const config = ref<PomodoroConfig>(loadConfig());
+  const currentPhase = ref<FocusPhase>("idle");
+  const timeRemaining = ref(0); // 当前阶段剩余秒数
+  const isPaused = ref(false);
+  const currentCycle = ref(0); // 当前周期数（从0开始）
+  const sessionStartTime = ref<number>(0); // 当前session开始时间戳
+
+  // ========== 专注记录 ==========
+
+  const sessions = ref<FocusSession[]>(loadSessions());
+
   // ========== 操作方法 ==========
-  
-  /**
-   * 打开任务选择弹窗
-   */
+
   function openTaskSelector() {
     showTaskSelector.value = true;
   }
-  
-  /**
-   * 关闭任务选择弹窗
-   */
+
   function closeTaskSelector() {
     showTaskSelector.value = false;
   }
-  
-  /**
-   * 选择任务
-   * @param taskId 任务ID
-   */
+
   function selectTask(taskId: number) {
     selectedTaskId.value = taskId;
     closeTaskSelector();
   }
-  
-  /**
-   * 清除选中的任务
-   */
+
   function clearSelectedTask() {
     selectedTaskId.value = null;
   }
-  
-  /**
-   * 设置今日任务列表
-   * @param tasks 任务数组
-   */
+
   function setTodayTasks(tasks: Task[]) {
     todayTasks.value = tasks;
   }
-  
+
+  // ========== 番茄钟控制 ==========
+
+  function syncFocusState() {
+    const taskTitle = taskStore.tasks.find(
+      (t) => t.id === selectedTaskId.value
+    )?.title || "";
+
+    const syncState: FocusSyncState = {
+      phase: currentPhase.value,
+      timeRemaining: timeRemaining.value,
+      isPaused: isPaused.value,
+      taskTitle,
+      plannedDuration:
+        currentPhase.value === "work"
+          ? config.value.workDuration
+          : currentPhase.value === "shortBreak"
+            ? config.value.shortBreakDuration
+            : currentPhase.value === "longBreak"
+              ? config.value.longBreakDuration
+              : 0,
+      updatedAt: Date.now(),
+    };
+
+    try {
+      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(syncState));
+    } catch {
+      // ignore
+    }
+  }
+
+  function clearSyncState() {
+    try {
+      localStorage.removeItem(SYNC_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+
+  function startPomodoro() {
+    currentPhase.value = "work";
+    timeRemaining.value = config.value.workDuration;
+    isPaused.value = false;
+    sessionStartTime.value = Date.now();
+    syncFocusState();
+  }
+
+  function pauseTimer() {
+    isPaused.value = true;
+    syncFocusState();
+  }
+
+  function resumeTimer() {
+    isPaused.value = false;
+    syncFocusState();
+  }
+
+  function tickTimer() {
+    if (!isPaused.value && timeRemaining.value > 0) {
+      timeRemaining.value--;
+    }
+    syncFocusState();
+  }
+
+  function nextPhase(taskTitle: string = ""): FocusSession | null {
+    const now = Date.now();
+    const plannedDuration =
+      currentPhase.value === "work"
+        ? config.value.workDuration
+        : currentPhase.value === "shortBreak"
+          ? config.value.shortBreakDuration
+          : config.value.longBreakDuration;
+
+    const actualDuration = Math.floor(
+      (now - sessionStartTime.value) / 1000
+    );
+
+    // 保存刚结束的 session
+    const session: FocusSession = {
+      id: `fs_${now}_${Math.random().toString(36).slice(2, 7)}`,
+      taskId: selectedTaskId.value,
+      taskTitle,
+      startTime: sessionStartTime.value,
+      endTime: now,
+      duration: actualDuration,
+      plannedDuration,
+      phase: currentPhase.value,
+      completed: timeRemaining.value <= 0,
+      date: new Date().toISOString().slice(0, 10),
+    };
+
+    if (currentPhase.value === "work") {
+      currentCycle.value++;
+      const isLongBreak =
+        currentCycle.value % config.value.cyclesBeforeLongBreak === 0;
+      currentPhase.value = isLongBreak ? "longBreak" : "shortBreak";
+      timeRemaining.value = isLongBreak
+        ? config.value.longBreakDuration
+        : config.value.shortBreakDuration;
+    } else {
+      currentPhase.value = "work";
+      timeRemaining.value = config.value.workDuration;
+    }
+
+    sessionStartTime.value = now;
+    isPaused.value = false;
+
+    // 持久化
+    sessions.value.unshift(session);
+    saveSessions(sessions.value);
+
+    syncFocusState();
+    return session;
+  }
+
+  function endFocus() {
+    const now = Date.now();
+    const plannedDuration =
+      currentPhase.value === "work"
+        ? config.value.workDuration
+        : currentPhase.value === "shortBreak"
+          ? config.value.shortBreakDuration
+          : config.value.longBreakDuration;
+
+    const actualDuration = Math.floor(
+      (now - sessionStartTime.value) / 1000
+    );
+
+    if (currentPhase.value !== "idle" && actualDuration > 5) {
+      const session: FocusSession = {
+        id: `fs_${now}_${Math.random().toString(36).slice(2, 7)}`,
+        taskId: selectedTaskId.value,
+        taskTitle: "",
+        startTime: sessionStartTime.value,
+        endTime: now,
+        duration: actualDuration,
+        plannedDuration,
+        phase: currentPhase.value,
+        completed: false,
+        date: new Date().toISOString().slice(0, 10),
+      };
+      sessions.value.unshift(session);
+      saveSessions(sessions.value);
+    }
+
+    currentPhase.value = "idle";
+    timeRemaining.value = 0;
+    isPaused.value = false;
+    currentCycle.value = 0;
+    sessionStartTime.value = 0;
+    clearSyncState();
+  }
+
+  function updateConfig(newConfig: Partial<PomodoroConfig>) {
+    config.value = { ...config.value, ...newConfig };
+    saveConfig(config.value);
+  }
+
   // ========== 计算属性 ==========
-  
-  /** 是否有选中的任务 */
+
   const hasSelectedTask = computed(() => selectedTaskId.value !== null);
-  
+
+  const isInFocus = computed(() => currentPhase.value !== "idle");
+
+  const isWorkPhase = computed(() => currentPhase.value === "work");
+
+  const isBreakPhase = computed(
+    () => currentPhase.value === "shortBreak" || currentPhase.value === "longBreak"
+  );
+
+  const totalCycles = computed(() =>
+    sessions.value.filter(
+      (s) => s.date === new Date().toISOString().slice(0, 10) && s.phase === "work"
+    ).length
+  );
+
+  const todayFocusTime = computed(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return sessions.value
+      .filter((s) => s.date === today && s.phase === "work")
+      .reduce((sum, s) => sum + s.duration, 0);
+  });
+
+  // ========== 数据统计（带数据质量过滤）==========
+
+  /**
+   * 过滤后的有效 session
+   * 过滤规则：
+   * 1. 过短记录：duration < 60 秒不算
+   * 2. 异常中断：completed=false 且 duration < plannedDuration * 0.3
+   * 3. 重复提交：同一 taskId 在同一秒内开始的多条记录，只保留最长的一条
+   */
+  const filteredSessions = computed<FocusSession[]>(() => {
+    // 先按时间倒序
+    const sorted = [...sessions.value].sort((a, b) => b.startTime - a.startTime);
+    const seen = new Map<string, FocusSession>();
+
+    for (const s of sorted) {
+      // 规则1：过短记录过滤
+      if (s.duration < 60) continue;
+
+      // 规则2：异常中断过滤（只针对 work 阶段）
+      if (s.phase === "work" && !s.completed && s.duration < s.plannedDuration * 0.3) {
+        continue;
+      }
+
+      // 规则3：重复提交去重
+      const key = `${s.taskId}_${Math.floor(s.startTime / 1000)}`;
+      if (seen.has(key)) {
+        const existing = seen.get(key)!;
+        if (s.duration > existing.duration) {
+          seen.set(key, s);
+        }
+      } else {
+        seen.set(key, s);
+      }
+    }
+
+    return Array.from(seen.values()).sort((a, b) => b.startTime - a.startTime);
+  });
+
+  /** 按天归集的每日统计 */
+  const dailyStats = computed(() => {
+    const map = new Map<string, { totalSeconds: number; count: number; completedCount: number }>();
+    for (const s of filteredSessions.value) {
+      if (s.phase !== "work") continue;
+      const existing = map.get(s.date) || { totalSeconds: 0, count: 0, completedCount: 0 };
+      existing.totalSeconds += s.duration;
+      existing.count++;
+      if (s.completed) existing.completedCount++;
+      map.set(s.date, existing);
+    }
+    return map;
+  });
+
+  /** 最近7天专注时长趋势（每日总秒数） */
+  const weeklyTrend = computed<{ date: string; label: string; seconds: number }[]>(() => {
+    const result: { date: string; label: string; seconds: number }[] = [];
+    const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().slice(0, 10);
+      const stat = dailyStats.value.get(dateStr);
+      result.push({
+        date: dateStr,
+        label: weekDays[d.getDay()],
+        seconds: stat?.totalSeconds || 0,
+      });
+    }
+    return result;
+  });
+
+  /** 连续专注天数（从今天往前数，只要有 work 阶段记录就算） */
+  const consecutiveFocusDays = computed(() => {
+    const workDates = new Set(
+      filteredSessions.value.filter((s) => s.phase === "work").map((s) => s.date)
+    );
+    let streak = 0;
+    const today = new Date().toISOString().slice(0, 10);
+    // 今天有记录就算，没有就从昨天开始
+    const startOffset = workDates.has(today) ? 0 : 1;
+    for (let i = startOffset; ; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().slice(0, 10);
+      if (workDates.has(dateStr)) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+    return streak;
+  });
+
+  /** 完整完成的番茄钟数量 */
+  const completedPomodoroCount = computed(() => {
+    return filteredSessions.value.filter((s) => s.phase === "work" && s.completed).length;
+  });
+
+  /** 任务累计专注时长映射（taskId → 总秒数） */
+  const taskFocusTimeMap = computed(() => {
+    const map = new Map<number, number>();
+    for (const s of filteredSessions.value) {
+      if (s.phase !== "work" || s.taskId == null) continue;
+      map.set(s.taskId, (map.get(s.taskId) || 0) + s.duration);
+    }
+    return map;
+  });
+
+  /** 单次最长专注时长（秒） */
+  const maxSingleFocusDuration = computed(() => {
+    const workSessions = filteredSessions.value.filter((s) => s.phase === "work");
+    if (workSessions.length === 0) return 0;
+    return Math.max(...workSessions.map((s) => s.duration));
+  });
+
+  /** 本周总专注时长（秒） */
+  const totalFocusTimeThisWeek = computed(() => {
+    return weeklyTrend.value.reduce((sum, d) => sum + d.seconds, 0);
+  });
+
+  /** 平均单次专注时长（秒） */
+  const averageSingleFocusDuration = computed(() => {
+    const workSessions = filteredSessions.value.filter((s) => s.phase === "work");
+    if (workSessions.length === 0) return 0;
+    return Math.round(
+      workSessions.reduce((sum, s) => sum + s.duration, 0) / workSessions.length
+    );
+  });
+
+  /** 专注稳定性评分（0-100）：基于最近7天数据的变异系数反推 */
+  const focusStability = computed(() => {
+    const trend = weeklyTrend.value.map((d) => d.seconds / 60); // 转分钟
+    const valid = trend.filter((v) => v > 0);
+    if (valid.length < 3) return 0; // 数据不足
+    const mean = valid.reduce((a, b) => a + b, 0) / valid.length;
+    if (mean === 0) return 0;
+    const variance = valid.reduce((sum, v) => sum + (v - mean) ** 2, 0) / valid.length;
+    const stdDev = Math.sqrt(variance);
+    const cv = stdDev / mean; // 变异系数
+    // cv 越小越稳定，评分 = max(0, 100 - cv * 100)
+    return Math.max(0, Math.min(100, Math.round(100 - cv * 100)));
+  });
+
   // ========== 导出 ==========
-  
+
   return {
-    // 状态
+    // 基础状态
     showTaskSelector,
     selectedTaskId,
     todayTasks,
     hasSelectedTask,
-    
+
+    // 番茄钟状态
+    config,
+    currentPhase,
+    timeRemaining,
+    isPaused,
+    currentCycle,
+
+    // 专注记录
+    sessions,
+    totalCycles,
+    todayFocusTime,
+    isInFocus,
+    isWorkPhase,
+    isBreakPhase,
+
+    // 数据统计
+    filteredSessions,
+    dailyStats,
+    weeklyTrend,
+    consecutiveFocusDays,
+    completedPomodoroCount,
+    taskFocusTimeMap,
+    maxSingleFocusDuration,
+    totalFocusTimeThisWeek,
+    averageSingleFocusDuration,
+    focusStability,
+
     // 操作方法
     openTaskSelector,
     closeTaskSelector,
     selectTask,
     clearSelectedTask,
     setTodayTasks,
+    startPomodoro,
+    pauseTimer,
+    resumeTimer,
+    tickTimer,
+    nextPhase,
+    endFocus,
+    syncFocusState,
+    clearSyncState,
+    updateConfig,
   };
 });

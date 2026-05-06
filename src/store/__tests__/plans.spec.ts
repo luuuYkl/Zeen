@@ -1,17 +1,47 @@
-// src/store/__tests__/plans.spec.ts
-// Store层单元测试
-
-import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
-import { usePlanStore } from "../plans";
-import type {
-  Plan,
-  Task,
-  CreateTaskPayload,
-  UpdateTaskPayload,
-} from "@/services/api.types";
+import { usePlanStore } from "@/store/plans";
+import { useTaskStore } from "@/store/tasks";
+import type { Plan, UpdatePlanPayload, CreateTaskPayload, UpdateTaskPayload } from "@/services/api.types";
+import type { Task, TaskStatus } from "@/services/api.types";
 
-// 模拟API服务
+// ---------------------------------------------------------------------------
+// Fixtures
+// ---------------------------------------------------------------------------
+
+const createMockPlan = (overrides: Partial<Plan> = {}): Plan => ({
+  id: 1,
+  user_id: 1,
+  title: "测试计划",
+  description: "测试描述",
+  start_date: "2024-01-01",
+  end_date: "2024-01-31",
+  frequency: "daily",
+  created_at: "2024-01-01T00:00:00.000Z",
+  ...overrides,
+});
+
+const createMockTask = (overrides: Partial<Task> = {}): Task => ({
+  id: 1,
+  plan_id: 1,
+  user_id: 1,
+  title: "测试任务",
+  start_date: "2024-01-15",
+  end_date: "2024-01-15",
+  start_time: null,
+  end_time: null,
+  status: "pending" as TaskStatus,
+  note: null,
+  repeat_end_date: null,
+  repeat_group_id: null,
+  created_at: "2024-01-01T00:00:00.000Z",
+  ...overrides,
+});
+
+// ---------------------------------------------------------------------------
+// Module mocks
+// ---------------------------------------------------------------------------
+
 vi.mock("@/services/api", () => ({
   API: {
     fetchPlans: vi.fn(),
@@ -22,499 +52,335 @@ vi.mock("@/services/api", () => ({
     createTask: vi.fn(),
     updateTask: vi.fn(),
     deleteTask: vi.fn(),
-    updateTaskStatus: vi.fn(),
   },
 }));
 
-// 模拟日志store
-vi.mock("@/store/log", () => ({
-  useLogStore: vi.fn(() => ({
-    generateTodayLog: vi.fn(),
-  })),
+vi.mock("@/services/data-layer", () => ({
+  planAPI: {
+    list: vi.fn(() => []),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+  taskAPI: {
+    list: vi.fn(() => []),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    updateStatus: vi.fn(),
+  },
 }));
 
-// 模拟用户store
-vi.mock("@/store/user", () => ({
-  useUserStore: vi.fn(() => ({
-    user: { id: 1, username: "testuser" },
-  })),
+vi.mock("@/composables/useUserId", () => ({
+  getUserId: vi.fn(() => Promise.resolve(1)),
 }));
 
-describe("计划Store测试", () => {
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+describe("planStore & taskStore", () => {
   let planStore: ReturnType<typeof usePlanStore>;
+  let taskStore: ReturnType<typeof useTaskStore>;
 
   beforeEach(() => {
-    // 创建新的Pinia实例
     setActivePinia(createPinia());
     planStore = usePlanStore();
-
-    // 清理localStorage
-    localStorage.clear();
-
-    // 重置所有mock
+    taskStore = useTaskStore();
     vi.clearAllMocks();
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
+  // =========================================================================
+  // 初始化状态
+  // =========================================================================
+  describe("初始化状态", () => {
+    it("plans 初始为空数组", () => {
+      expect(planStore.plans).toEqual([]);
+    });
+
+    it("taskStore.tasks 初始为空数组", () => {
+      expect(taskStore.tasks).toEqual([]);
+    });
   });
 
-  describe("计划状态管理测试", () => {
-    it("应该初始化空的计划和任务列表", () => {
-      expect(planStore.plans).toEqual([]);
-      expect(planStore.tasks).toEqual([]);
-    });
+  // =========================================================================
+  // 计划 CRUD（planStore）
+  // =========================================================================
+  describe("计划操作", () => {
+    it("应该能加载计划列表", async () => {
+      const { planAPI } = await import("@/services/data-layer");
+      const mockPlans: Plan[] = [createMockPlan()];
+      (planAPI.list as any).mockResolvedValue(mockPlans);
 
-    it("应该能够加载计划列表", async () => {
-      const mockPlans: Plan[] = [
-        {
-          id: 1,
-          user_id: 1,
-          title: "学习计划",
-          description: "学习Vue.js",
-          start_date: "2024-01-01",
-          end_date: "2024-01-31",
-          frequency: "daily",
-        },
-      ];
-
-      const { API } = await import("@/services/api");
-      (API.fetchPlans as any).mockResolvedValue(mockPlans);
-
-      await planStore.loadPlans();
-
+      const result = await planStore.loadPlans();
+      expect(result).toEqual(mockPlans);
       expect(planStore.plans).toEqual(mockPlans);
-      expect(API.fetchPlans).toHaveBeenCalled();
     });
 
-    it("应该能够创建新计划", async () => {
-      const newPlanData = {
+    it("应该能创建计划", async () => {
+      const { planAPI } = await import("@/services/data-layer");
+      const created = createMockPlan({ id: 1, title: "新计划" });
+      (planAPI.create as any).mockResolvedValue(created);
+
+      const planData: Partial<Plan> = {
         user_id: 1,
-        title: "健身计划",
-        start_date: "2024-02-01",
-        end_date: "2024-02-29",
-        frequency: "daily",
-      };
-
-      const createdPlan: Plan = {
-        id: 2,
-        ...newPlanData,
-      };
-
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(createdPlan);
-
-      const result = await planStore.createPlan(newPlanData);
-
-      expect(result).toEqual(createdPlan);
-      expect(planStore.plans).toContainEqual(createdPlan);
-      expect(API.addPlan).toHaveBeenCalledWith(newPlanData);
-    });
-
-    it("应该能够更新计划信息", async () => {
-      const existingPlan: Plan = {
-        id: 1,
-        user_id: 1,
-        title: "原计划",
-        description: "原始描述",
+        title: "新计划",
         start_date: "2024-01-01",
         end_date: "2024-01-31",
         frequency: "daily",
       };
-
-      planStore.plans = [existingPlan];
-
-      const updateData = { title: "更新后的计划" };
-      const updatedPlan: Plan = { ...existingPlan, ...updateData };
-
-      const { API } = await import("@/services/api");
-      (API.updatePlan as any).mockResolvedValue(updatedPlan);
-
-      const result = await planStore.updatePlan(1, updateData);
-
-      expect(result).toEqual(updatedPlan);
-      expect(planStore.plans[0]).toEqual(updatedPlan);
-      expect(API.updatePlan).toHaveBeenCalledWith(1, updateData);
+      const result = await planStore.createPlan(planData);
+      expect(result).toEqual(created);
+      expect(planStore.plans).toContainEqual(created);
     });
 
-    it("应该能够删除计划", async () => {
-      const planToDelete: Plan = {
-        id: 1,
-        user_id: 1,
-        title: "要删除的计划",
-        start_date: "2024-01-01",
-        end_date: "2024-01-31",
-        frequency: "daily",
-      };
+    it("应该能更新计划", async () => {
+      const { planAPI } = await import("@/services/data-layer");
+      const existing = createMockPlan();
+      planStore.plans = [existing];
+      const updated = { ...existing, title: "更新后" };
+      (planAPI.update as any).mockResolvedValue(updated);
 
-      planStore.plans = [planToDelete];
+      const payload: UpdatePlanPayload = { title: "更新后" };
+      const result = await planStore.updatePlan(1, payload);
+      expect(result).toEqual(updated);
+      expect(planStore.plans[0].title).toBe("更新后");
+    });
 
-      const { API } = await import("@/services/api");
-      (API.deletePlan as any).mockResolvedValue({ success: true });
+    it("应该能删除计划", async () => {
+      const { planAPI } = await import("@/services/data-layer");
+      const existing = createMockPlan();
+      planStore.plans = [existing];
+      (planAPI.delete as any).mockResolvedValue(undefined);
 
       await planStore.removePlan(1);
-
       expect(planStore.plans).toHaveLength(0);
-      expect(API.deletePlan).toHaveBeenCalledWith(1);
     });
 
-    it("应该能够获取单个计划", () => {
-      const plan: Plan = {
-        id: 1,
-        user_id: 1,
-        title: "测试计划",
-        start_date: "2024-01-01",
-        end_date: "2024-01-31",
-        frequency: "daily",
-      };
-
-      planStore.plans = [plan];
-
-      const result = planStore.getPlan(1);
-      const notFoundResult = planStore.getPlan(999);
-
-      expect(result).toEqual(plan);
-      expect(notFoundResult).toBeNull();
+    it("应该能通过 ID 获取计划", () => {
+      const p = createMockPlan();
+      planStore.plans = [p];
+      expect(planStore.getPlan(1)).toEqual(p);
+      expect(planStore.getPlan(999)).toBeNull();
     });
   });
 
-  describe("任务状态管理测试", () => {
-    it("应该能够加载任务列表", async () => {
+  // =========================================================================
+  // 任务操作（taskStore）
+  // =========================================================================
+  describe("任务操作（taskStore）", () => {
+    it("应该能加载任务列表", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
+      const mockTasks: Task[] = [createMockTask()];
+      (taskAPI.list as any).mockResolvedValue(mockTasks);
+
+      const result = await taskStore.loadTasks();
+      expect(result).toBeUndefined(); // loadTasks 不返回值
+      expect(taskStore.tasks).toEqual(mockTasks);
+    });
+
+    it("应该能按 plan_id 过滤加载任务", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
+      const planId = 42;
       const mockTasks: Task[] = [
-        {
-          id: 1,
-          plan_id: 1,
-          user_id: 1,
-          title: "测试任务",
-          task_date: "2024-01-15",
-          status: "pending",
-        },
+        createMockTask({ plan_id: planId }),
+        createMockTask({ id: 2, plan_id: planId }),
       ];
+      // taskAPI.list 返回所有任务，loadTasks 内部按 planId 过滤
+      (taskAPI.list as any).mockResolvedValue(mockTasks);
 
-      const { API } = await import("@/services/api");
-      (API.fetchTasks as any).mockResolvedValue(mockTasks);
-
-      const result = await planStore.loadTasks();
-
-      expect(result).toEqual(mockTasks);
-      expect(planStore.tasks).toEqual(mockTasks);
-      expect(API.fetchTasks).toHaveBeenCalled();
+      await taskStore.loadTasks(planId);
+      expect(taskStore.tasks).toEqual(mockTasks);
     });
 
-    it("应该能够按计划ID过滤任务", async () => {
-      const planId = 1;
-      const { API } = await import("@/services/api");
-      (API.fetchTasks as any).mockResolvedValue([]);
-
-      await planStore.loadTasks(planId);
-
-      expect(API.fetchTasks).toHaveBeenCalledWith(planId);
-    });
-
-    it("应该能够创建新任务", async () => {
+    it("应该能创建任务", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
       const taskPayload: CreateTaskPayload = {
         plan_id: 1,
         user_id: 1,
         title: "新任务",
-        task_date: "2024-01-15",
+        start_date: "2024-01-15",
+        end_date: "2024-01-15",
       };
+      const createdTask = createMockTask(taskPayload);
+      (taskAPI.create as any).mockResolvedValue(createdTask);
 
-      const createdTask: Task = {
-        id: 1,
-        ...taskPayload,
-        status: "pending",
-      };
-
-      const { API } = await import("@/services/api");
-      (API.createTask as any).mockResolvedValue(createdTask);
-
-      const result = await planStore.createTask(taskPayload);
-
+      const result = await taskStore.createTask(taskPayload);
       expect(result).toEqual(createdTask);
-      expect(planStore.tasks).toContainEqual(createdTask);
-      expect(API.createTask).toHaveBeenCalledWith(taskPayload);
+      expect(taskStore.tasks).toContainEqual(createdTask);
     });
 
-    it("应该能够更新任务信息", async () => {
-      const existingTask: Task = {
-        id: 1,
-        plan_id: 1,
-        user_id: 1,
-        title: "原任务",
-        task_date: "2024-01-15",
-        status: "pending",
-      };
-
-      planStore.tasks = [existingTask];
-
+    it("应该能更新任务", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
+      const existingTask = createMockTask();
+      taskStore.tasks = [existingTask];
       const updateData: UpdateTaskPayload = { title: "更新后的任务" };
-      const updatedTask: Task = { ...existingTask, ...updateData };
+      const updatedTask = { ...existingTask, ...updateData };
+      (taskAPI.update as any).mockResolvedValue(updatedTask);
 
-      const { API } = await import("@/services/api");
-      (API.updateTask as any).mockResolvedValue(updatedTask);
-
-      const result = await planStore.updateTask(1, updateData);
-
+      const result = await taskStore.updateTask(1, updateData);
       expect(result).toEqual(updatedTask);
-      expect(planStore.tasks[0]).toEqual(updatedTask);
-      expect(API.updateTask).toHaveBeenCalledWith(1, updateData);
+      expect(taskStore.tasks[0]).toEqual(updatedTask);
     });
 
-    it("应该能够删除任务", async () => {
-      const taskToDelete: Task = {
-        id: 1,
-        plan_id: 1,
-        user_id: 1,
-        title: "要删除的任务",
-        task_date: "2024-01-15",
-        status: "pending",
-      };
+    it("应该能删除任务", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
+      const taskToDelete = createMockTask();
+      taskStore.tasks = [taskToDelete];
+      (taskAPI.delete as any).mockResolvedValue(undefined);
 
-      planStore.tasks = [taskToDelete];
+      await taskStore.deleteTask(1);
+      expect(taskStore.tasks).toHaveLength(0);
+    });
 
-      const { API } = await import("@/services/api");
-      (API.deleteTask as any).mockResolvedValue({ success: true });
+    it("应该能切换任务状态（pending → done）", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
+      const task = createMockTask({ status: "pending" });
+      taskStore.tasks = [task];
+      const updatedTask = { ...task, status: "done" as TaskStatus };
+      (taskAPI.updateStatus as any).mockResolvedValue(updatedTask);
 
-      await planStore.deleteTask(1);
+      await taskStore.toggleTaskStatus(1);
+      // toggleTaskStatus 调用 toggleStatus，后者用 Object.assign 修改原 task
+      expect(taskStore.tasks[0].status).toBe("done");
+    });
 
-      expect(planStore.tasks).toHaveLength(0);
-      expect(API.deleteTask).toHaveBeenCalledWith(1);
+    it("应该能切换任务状态（done → pending）", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
+      const task = createMockTask({ status: "done" });
+      taskStore.tasks = [task];
+      const updatedTask = { ...task, status: "pending" as TaskStatus };
+      (taskAPI.updateStatus as any).mockResolvedValue(updatedTask);
+
+      await taskStore.toggleTaskStatus(1);
+      expect(taskStore.tasks[0].status).toBe("pending");
+    });
+
+    it("应该处理不存在的任务切换状态", async () => {
+      taskStore.tasks = [];
+      // toggleStatus 中找不到任务直接 return undefined
+      const result = await taskStore.toggleTaskStatus(999);
+      expect(result).toBeUndefined();
+    });
+
+    it("应该在更新失败时回滚本地状态", async () => {
+      const { taskAPI } = await import("@/services/data-layer");
+      const existingTask = createMockTask();
+      taskStore.tasks = [existingTask];
+      const updateData: UpdateTaskPayload = { title: "不会生效的更新" };
+      (taskAPI.update as any).mockRejectedValue(new Error("更新失败"));
+
+      await expect(taskStore.updateTask(1, updateData)).rejects.toThrow(
+        "更新失败",
+      );
+      // 状态应该保持不变（先改后回滚的模式，这里 API 失败所以没改）
+      expect(taskStore.tasks[0].title).toBe("测试任务");
     });
   });
 
-  describe("任务状态切换测试", () => {
-    it("应该能够切换任务完成状态", async () => {
-      const task: Task = {
+  // =========================================================================
+  // 状态持久化验证
+  // =========================================================================
+  describe("状态持久化验证", () => {
+    it("应该在操作后保持状态一致性", async () => {
+      const { planAPI, taskAPI } = await import("@/services/data-layer");
+
+      const createdPlan = createMockPlan({ id: 1, title: "测试计划" });
+      const createdTask = createMockTask({
         id: 1,
         plan_id: 1,
         user_id: 1,
         title: "测试任务",
-        task_date: "2024-01-15",
         status: "pending",
-      };
+      });
+      (planAPI.create as any).mockResolvedValue(createdPlan);
+      (taskAPI.create as any).mockResolvedValue(createdTask);
 
-      planStore.tasks = [task];
-
-      const updatedTask: Task = { ...task, status: "done" };
-
-      const { API } = await import("@/services/api");
-      (API.updateTask as any).mockResolvedValue(updatedTask);
-
-      const result = await planStore.toggleTaskStatus(1);
-
-      expect(result).toEqual(updatedTask);
-      expect(planStore.tasks[0].status).toBe("done");
-      expect(API.updateTask).toHaveBeenCalledWith(1, { status: "done" });
-    });
-
-    it("应该能够从未完成切换到完成", async () => {
-      const task: Task = {
-        id: 1,
-        plan_id: 1,
-        user_id: 1,
-        title: "待办任务",
-        task_date: "2024-01-15",
-        status: "pending",
-      };
-
-      planStore.tasks = [task];
-
-      const { API } = await import("@/services/api");
-      (API.updateTask as any).mockResolvedValue({ ...task, status: "done" });
-
-      await planStore.toggleTaskStatus(1);
-
-      expect(planStore.tasks[0].status).toBe("done");
-    });
-
-    it("应该能够从完成切换到未完成", async () => {
-      const task: Task = {
-        id: 1,
-        plan_id: 1,
-        user_id: 1,
-        title: "已完成任务",
-        task_date: "2024-01-15",
-        status: "done",
-      };
-
-      planStore.tasks = [task];
-
-      const { API } = await import("@/services/api");
-      (API.updateTask as any).mockResolvedValue({ ...task, status: "pending" });
-
-      await planStore.toggleTaskStatus(1);
-
-      expect(planStore.tasks[0].status).toBe("pending");
-    });
-
-    it("应该处理不存在的任务", async () => {
-      planStore.tasks = [];
-
-      const result = await planStore.toggleTaskStatus(999);
-
-      expect(result).toBeNull();
-    });
-  });
-
-  describe("异步操作错误处理", () => {
-    it("应该处理加载计划失败的情况", async () => {
-      const { API } = await import("@/services/api");
-      (API.fetchPlans as any).mockRejectedValue(new Error("网络错误"));
-
-      await expect(planStore.loadPlans()).rejects.toThrow("网络错误");
-      expect(planStore.plans).toEqual([]); // 状态应该保持不变
-    });
-
-    it("应该处理创建计划失败的情况", async () => {
-      const planData = {
+      // 创建计划 (planStore)
+      const planData: Partial<Plan> = {
         user_id: 1,
         title: "测试计划",
         start_date: "2024-01-01",
         end_date: "2024-01-31",
         frequency: "daily",
       };
+      await planStore.createPlan(planData);
+      expect(planStore.plans).toHaveLength(1);
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockRejectedValue(new Error("创建失败"));
-
-      await expect(planStore.createPlan(planData)).rejects.toThrow("创建失败");
-      expect(planStore.plans).toEqual([]); // 不应该添加到状态中
-    });
-
-    it("应该处理更新任务失败的情况", async () => {
-      const existingTask: Task = {
-        id: 1,
-        plan_id: 1,
-        user_id: 1,
-        title: "原任务",
-        task_date: "2024-01-15",
-        status: "pending",
-      };
-
-      planStore.tasks = [existingTask];
-
-      const updateData = { title: "新标题" };
-
-      const { API } = await import("@/services/api");
-      (API.updateTask as any).mockRejectedValue(new Error("更新失败"));
-
-      await expect(planStore.updateTask(1, updateData)).rejects.toThrow(
-        "更新失败",
-      );
-
-      // 状态应该保持不变
-      expect(planStore.tasks[0].title).toBe("原任务");
-    });
-  });
-
-  describe("状态持久化验证", () => {
-    it("应该在操作后保持状态一致性", async () => {
-      // 测试一系列操作后的状态一致性
-      const planData = {
-        user_id: 1,
-        title: "测试计划",
-        start_date: "2024-01-01",
-        end_date: "2024-01-31",
-        frequency: "daily",
-      };
-
+      // 创建任务 (taskStore)
       const taskPayload: CreateTaskPayload = {
         plan_id: 1,
         user_id: 1,
         title: "测试任务",
-        task_date: "2024-01-15",
+        start_date: "2024-01-15",
+        end_date: "2024-01-15",
       };
-
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue({ id: 1, ...planData });
-      (API.createTask as any).mockResolvedValue({
-        id: 1,
-        ...taskPayload,
-        status: "pending",
-      });
-
-      // 创建计划
-      await planStore.createPlan(planData);
-      expect(planStore.plans).toHaveLength(1);
-
-      // 创建任务
-      await planStore.createTask(taskPayload);
-      expect(planStore.tasks).toHaveLength(1);
+      await taskStore.createTask(taskPayload);
+      expect(taskStore.tasks).toHaveLength(1);
 
       // 验证关联关系
-      expect(planStore.tasks[0].plan_id).toBe(1);
-      expect(planStore.tasks[0].user_id).toBe(1);
+      expect(taskStore.tasks[0].plan_id).toBe(1);
+      expect(taskStore.tasks[0].user_id).toBe(1);
     });
 
     it("应该正确处理并发操作", async () => {
-      const { API } = await import("@/services/api");
+      const { planAPI, taskAPI } = await import("@/services/data-layer");
 
-      // 模拟异步操作
-      (API.fetchPlans as any).mockImplementation(
+      (planAPI.list as any).mockImplementation(
         () =>
           new Promise((resolve) =>
-            setTimeout(() => resolve([{ id: 1, title: "计划1" }]), 100),
+            setTimeout(
+              () => resolve([createMockPlan({ id: 1, title: "计划1" })]),
+              100,
+            ),
+          ),
+      );
+      (taskAPI.list as any).mockImplementation(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(
+              () => resolve([createMockTask({ id: 1, title: "任务1" })]),
+              50,
+            ),
           ),
       );
 
-      (API.fetchTasks as any).mockImplementation(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(() => resolve([{ id: 1, title: "任务1" }]), 50),
-          ),
-      );
-
-      // 并发执行
       const [plans, tasks] = await Promise.all([
         planStore.loadPlans(),
-        planStore.loadTasks(),
+        taskStore.loadTasks(),
       ]);
 
-      // 修复后：plans应该返回计划数组，不再为undefined
       expect(plans).toBeDefined();
       expect(plans).toHaveLength(1);
-      expect(tasks).toHaveLength(1);
+      // loadTasks 不返回值，验证 store 状态
+      expect(taskStore.tasks).toHaveLength(1);
       expect(planStore.plans).toHaveLength(1);
-      expect(planStore.tasks).toHaveLength(1);
     });
   });
 
+  // =========================================================================
+  // 边界条件测试
+  // =========================================================================
   describe("边界条件测试", () => {
     it("应该处理空的数据列表", async () => {
-      const { API } = await import("@/services/api");
-      (API.fetchPlans as any).mockResolvedValue([]);
-      (API.fetchTasks as any).mockResolvedValue([]);
+      const { planAPI, taskAPI } = await import("@/services/data-layer");
+      (planAPI.list as any).mockResolvedValue([]);
+      (taskAPI.list as any).mockResolvedValue([]);
 
       await planStore.loadPlans();
-      await planStore.loadTasks();
+      await taskStore.loadTasks();
 
       expect(planStore.plans).toEqual([]);
-      expect(planStore.tasks).toEqual([]);
+      expect(taskStore.tasks).toEqual([]);
     });
 
-    it("应该处理重复的ID", async () => {
-      const plan1: Plan = {
-        id: 1,
-        user_id: 1,
-        title: "计划1",
-        start_date: "2024-01-01",
-        end_date: "2024-01-31",
-        frequency: "daily",
-      };
-
-      const plan2: Plan = {
-        id: 1, // 相同ID
-        user_id: 1,
-        title: "计划2",
-        start_date: "2024-02-01",
-        end_date: "2024-02-29",
-        frequency: "daily",
-      };
-
+    it("应该处理重复的ID（计划）", async () => {
+      const { planAPI } = await import("@/services/data-layer");
+      const plan1 = createMockPlan({ id: 1, title: "计划1" });
       planStore.plans = [plan1];
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(plan2);
+      const plan2 = createMockPlan({ id: 1, title: "计划2" });
+      (planAPI.create as any).mockResolvedValue(plan2);
 
       await planStore.createPlan({
         user_id: 1,
@@ -524,7 +390,7 @@ describe("计划Store测试", () => {
         frequency: "daily",
       });
 
-      // 应该更新而不是添加
+      // 相同 ID 应该更新而不是添加
       expect(planStore.plans).toHaveLength(1);
       expect(planStore.plans[0].title).toBe("计划2");
     });

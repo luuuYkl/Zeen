@@ -228,10 +228,10 @@ const overallCompletion = computed(() => {
   return Math.round((planStats.value.completed / planStats.value.total) * 100);
 });
 
-// 今日任务
+// 今日任务（使用 start_date/end_date 范围判断）
 const todayTasks = computed(() => {
   return taskStore.tasks
-    .filter((t: any) => t.task_date === todayStr)
+    .filter((t: any) => t != null && t.start_date <= todayStr && t.end_date >= todayStr)
     .map((t: any) => ({
       ...t,
       planTitle: getPlanTitle(t.plan_id)
@@ -243,7 +243,7 @@ const todayTasks = computed(() => {
         'in_progress': 1,
         'done': 2
       };
-      return statusOrder[a.status] - statusOrder[b.status];
+      return (statusOrder[a.status] ?? 0) - (statusOrder[b.status] ?? 0);
     });
 });
 

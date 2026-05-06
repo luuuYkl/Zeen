@@ -56,6 +56,19 @@ const electronAPI = {
       ipcRenderer.invoke('assistant:isVisible'),
   },
 
+  // ===== 桌面迷你悬浮球 API =====
+  miniAssistant: {
+    /** 开始拖拽悬浮球 */
+    dragStart: (startX: number, startY: number): Promise<void> =>
+      ipcRenderer.invoke('miniAssistant:dragStart', startX, startY),
+    /** 结束拖拽悬浮球 */
+    dragEnd: (): Promise<void> =>
+      ipcRenderer.invoke('miniAssistant:dragEnd'),
+    /** 吸附到边缘 */
+    snap: (): Promise<void> =>
+      ipcRenderer.invoke('miniAssistant:snap'),
+  },
+
   // ===== 应用事件监听 =====
   onRequireLogin: (callback: (event: any, data: any) => void) =>
     ipcRenderer.on('app:require-login', callback),

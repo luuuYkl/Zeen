@@ -84,7 +84,7 @@
             />
             <div class="task-main">
               <div class="title">{{ t.title }}</div>
-              <div class="meta">{{ t.task_date }}</div>
+              <div class="meta">{{ t.start_date }}</div>
             </div>
             <div class="task-actions">
               <button @click="startEdit(t)">编辑</button>
@@ -111,11 +111,13 @@
 import { reactive, ref, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { usePlanStore } from "@/store/plans";
+import { useTaskStore } from "@/store/tasks";
 import { useUserStore } from "@/store/user";
 
 const route = useRoute();
 const router = useRouter();
 const planStore = usePlanStore();
+const taskStore = useTaskStore();
 const userStore = useUserStore();
 
 // 解析 planId（确保为数字）
@@ -142,15 +144,15 @@ const editingId = ref<number | null>(null);
 const editTitle = ref("");
 const editDate = ref("");
 
-// 任务列表（来自 store）
+// 任务列表（来自 taskStore）
 const tasks = computed(() =>
-  planStore.tasks.filter((t: any) => t.plan_id === planId),
+  taskStore.tasks.filter((t: any) => t.plan_id === planId),
 );
 
 // 加载计划与任务
 async function loadData() {
   // 确保本地缓存有计划与任务
-  await Promise.all([planStore.loadPlans(), planStore.loadTasks(planId)]);
+  await Promise.all([planStore.loadPlans(), taskStore.loadTasks(planId)]);
   const plan = planStore.getPlan(planId);
   if (!plan) {
     alert("未找到该计划");
@@ -204,15 +206,16 @@ async function addTask() {
     userStore.user?.id ?? Number(localStorage.getItem("user_id") || 0);
   if (!userId) return alert("请先登录");
   try {
-    await planStore.createTask({
+    await taskStore.createTask({
       plan_id: planId,
       user_id: userId,
       title: newTaskTitle.value,
-      task_date: newTaskDate.value,
+      start_date: newTaskDate.value,
+      end_date: newTaskDate.value,
     });
     newTaskTitle.value = "";
     newTaskDate.value = new Date().toISOString().slice(0, 10);
-    await planStore.loadTasks(planId);
+    await taskStore.loadTasks(planId);
   } catch (e: any) {
     alert(e?.message || "添加任务失败");
   }
@@ -221,7 +224,7 @@ async function addTask() {
 function startEdit(t: any) {
   editingId.value = t.id;
   editTitle.value = t.title;
-  editDate.value = t.task_date;
+  editDate.value = t.start_date;
 }
 
 function cancelEdit() {
@@ -234,12 +237,13 @@ async function saveTaskEdit() {
   if (!editingId.value) return;
   if (!editTitle.value) return alert("请输入任务标题");
   try {
-    await planStore.updateTask(editingId.value, {
+    await taskStore.updateTask(editingId.value, {
       title: editTitle.value,
-      task_date: editDate.value,
+      start_date: editDate.value,
+      end_date: editDate.value,
     });
     editingId.value = null;
-    await planStore.loadTasks(planId);
+    await taskStore.loadTasks(planId);
   } catch (e: any) {
     alert(e?.message || "更新任务失败");
   }
@@ -248,8 +252,8 @@ async function saveTaskEdit() {
 async function deleteTask(id: number) {
   if (!confirm("确认删除该任务？")) return;
   try {
-    await planStore.deleteTask(id);
-    await planStore.loadTasks(planId);
+    await taskStore.deleteTask(id);
+    await taskStore.loadTasks(planId);
   } catch (e: any) {
     alert(e?.message || "删除任务失败");
   }
@@ -257,7 +261,7 @@ async function deleteTask(id: number) {
 
 async function toggleTask(id: number) {
   try {
-    await planStore.toggleTaskStatus(id);
+    await taskStore.toggleTaskStatus(id);
     // store 已更新，本地列表会响应；如需强制刷新可调用 loadTasks
   } catch (e: any) {
     alert(e?.message || "切换状态失败");

@@ -18,6 +18,8 @@ export interface TaskRow {
   repeat_type: string;
   repeat_end_date: string | null;
   repeat_group_id: number | null;
+  priority: string | null;
+  tags: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -35,6 +37,8 @@ export interface CreateTaskInput {
   repeat_type?: string;
   repeat_end_date?: string | null;
   repeat_group_id?: number | null;
+  priority?: string | null;
+  tags?: string | null;
 }
 
 export interface UpdateTaskInput {
@@ -48,6 +52,8 @@ export interface UpdateTaskInput {
   repeat_type?: string;
   repeat_end_date?: string | null;
   repeat_group_id?: number | null;
+  priority?: string | null;
+  tags?: string | null;
 }
 
 /**
@@ -55,8 +61,8 @@ export interface UpdateTaskInput {
  */
 export function createTask(input: CreateTaskInput): TaskRow {
   const id = insert(
-    `INSERT INTO tasks (plan_id, user_id, title, start_date, end_date, start_time, end_time, status, note, repeat_type, repeat_end_date, repeat_group_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO tasks (plan_id, user_id, title, start_date, end_date, start_time, end_time, status, note, repeat_type, repeat_end_date, repeat_group_id, priority, tags)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       input.plan_id,
       input.user_id,
@@ -70,6 +76,8 @@ export function createTask(input: CreateTaskInput): TaskRow {
       input.repeat_type || 'none',
       input.repeat_end_date ?? null,
       input.repeat_group_id ?? null,
+      input.priority ?? 'medium',
+      input.tags ?? null,
     ]
   );
   return findById(id)!;
@@ -143,6 +151,8 @@ export function updateTask(id: number, data: UpdateTaskInput): TaskRow | null {
   if (data.repeat_type !== undefined) { sets.push('repeat_type = ?'); params.push(data.repeat_type); }
   if (data.repeat_end_date !== undefined) { sets.push('repeat_end_date = ?'); params.push(data.repeat_end_date); }
   if (data.repeat_group_id !== undefined) { sets.push('repeat_group_id = ?'); params.push(data.repeat_group_id); }
+  if (data.priority !== undefined) { sets.push('priority = ?'); params.push(data.priority); }
+  if (data.tags !== undefined) { sets.push('tags = ?'); params.push(data.tags); }
 
   if (sets.length === 0) return findById(id);
 

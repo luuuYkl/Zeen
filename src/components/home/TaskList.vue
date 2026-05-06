@@ -55,7 +55,7 @@
     <section v-if="tasks.length > 0" class="section">
       <h3 class="section-title">
         任务
-        <small v-if="tasks[0].task_date !== todayStr" class="hint"
+        <small v-if="tasks[0].start_date !== todayStr" class="hint"
           >(即将开始)</small
         >
       </h3>
@@ -63,7 +63,7 @@
         <li v-for="t in tasks" :key="'t' + t.id" class="item">
           <!-- 左列：日期 -->
           <div class="time-col">
-            <span>{{ formatDate(t.task_date) }}</span>
+            <span>{{ formatDate(t.start_date) }}</span>
           </div>
 
           <!-- 右列：内容 -->
@@ -90,7 +90,7 @@
 
             <!-- 第三行：标签与详情按钮 -->
             <div class="row tags">
-              <span class="tag" v-if="t.task_date === todayStr">今日任务</span>
+              <span class="tag" v-if="t.start_date === todayStr">今日任务</span>
               <span class="tag" :class="t.status">{{
                 statusLabel(t.status)
               }}</span>
@@ -112,6 +112,7 @@ import { computed, onMounted } from "vue";
 import { useTaskStore } from "@/store/tasks";
 import { useScheduleStore } from "@/store/schedules";
 import { useLogStore } from "@/store/log";
+import { isTodayManuallySummarized } from "@/utils/manual-summary";
 import { useUserStore } from "@/store/user";
 import { useRouter } from "vue-router";
 
@@ -138,7 +139,7 @@ function formatDate(dateStr: string): string {
   return dateStr.slice(5); // MM-DD
 }
 
-function calcDuration(t: { start_time?: string; end_time?: string }): number {
+function calcDuration(t: { start_time?: string | null; end_time?: string | null }): number {
   if (!t.start_time || !t.end_time) return 0;
   const [sh, sm] = t.start_time.split(":").map(Number);
   const [eh, em] = t.end_time.split(":").map(Number);
@@ -154,7 +155,7 @@ function statusLabel(status: string): string {
 const tasks = computed(() => {
   // 今日任务列表
   const todayList = taskStore.tasks.filter(
-    (t: any) => t.task_date === todayStr,
+    (t) => t.start_date === todayStr,
   );
   const filteredToday = props.planId
     ? todayList.filter((t: any) => t.plan_id === props.planId)
@@ -164,10 +165,10 @@ const tasks = computed(() => {
   const future = taskStore.tasks
     .filter(
       (t: any) =>
-        t.task_date >= todayStr &&
+        t.start_date >= todayStr &&
         (!props.planId || t.plan_id === props.planId),
     )
-    .sort((a: any, b: any) => a.task_date.localeCompare(b.task_date))
+    .sort((a, b) => a.start_date.localeCompare(b.start_date))
     .slice(0, 5);
   return future;
 });
@@ -183,6 +184,7 @@ onMounted(async () => {
 async function toggle(taskId: number) {
   await taskStore.toggleTaskStatus(taskId);
   // 勾选后生成日志（包含任务和日程）
+  if (isTodayManuallySummarized()) return;
   const userId = userStore.user?.id;
   if (userId) {
     await logStore.generateTodayLog(userId, taskStore.tasks, schedules.value);
@@ -192,6 +194,7 @@ async function toggle(taskId: number) {
 async function toggleSchedule(scheduleId: number) {
   await scheduleStore.toggleComplete(scheduleId);
   // 勾选日程后也更新日志（包含任务和日程）
+  if (isTodayManuallySummarized()) return;
   const userId = userStore.user?.id;
   if (userId) {
     await logStore.generateTodayLog(userId, taskStore.tasks, schedules.value);

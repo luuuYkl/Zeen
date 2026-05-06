@@ -1,133 +1,143 @@
 <template>
-  <a-layout
-    class="app-shell"
-    :class="{ 'app-shell--no-nav': !showNavigation }"
-    role="application"
-    aria-label="日程管理应用"
-  >
-    <!-- 主体布局 -->
-    <div class="app-body" :class="{ 'app-body--full': !showNavigation }">
-      <!-- 左侧导航（桌面端：图标侧边栏） -->
-      <aside
-        class="app-sidebar"
-        v-if="showNavigation"
-        role="navigation"
-        aria-label="主导航菜单"
-      >
-        <div class="sidebar-header">
-          <span class="sidebar-logo" aria-hidden="true">
-            <IconApps :size="22" />
-          </span>
-        </div>
+  <!-- 迷你悬浮球模式：仅渲染 64×64 桌面悬浮球 -->
+  <MiniAssistant v-if="isMiniAssistantMode" />
 
-        <nav class="sidebar-nav" aria-label="主导航">
-          <router-link
-            to="/home"
-            class="nav-item"
-            :aria-current="route.path === '/home' ? 'page' : undefined"
-            title="今日"
-          >
-            <IconCalendar :size="20" />
-          </router-link>
-          <router-link
-            to="/plan"
-            class="nav-item"
-            :aria-current="route.path === '/plan' ? 'page' : undefined"
-            title="计划"
-          >
-            <IconBook :size="20" />
-          </router-link>
-          <router-link
-            to="/log"
-            class="nav-item"
-            :aria-current="route.path === '/log' ? 'page' : undefined"
-            title="复盘"
-          >
-            <IconBarChart :size="20" />
-          </router-link>
-          <router-link
-            to="/user/profile"
-            class="nav-item"
-            :aria-current="route.path === '/user/profile' ? 'page' : undefined"
-            title="个人"
-          >
-            <IconUser :size="20" />
-          </router-link>
-        </nav>
+  <!-- 助手面板模式：仅渲染操作面板 -->
+  <DesktopAssistant v-else-if="isAssistantMode" />
 
-        <!-- 用户信息 -->
-        <div class="sidebar-user" v-if="user">
-          <a-avatar :size="32" class="avatar-sidebar" @click="goProfile">
-            <img :src="avatarUrl" alt="用户头像" />
-          </a-avatar>
-        </div>
-      </aside>
-
-      <!-- 主内容区域 -->
-      <main class="app-main" role="main" tabindex="-1" ref="mainContent" :class="{ 'app-main--full': !showNavigation }">
-        <router-view v-slot="{ Component, route }">
-          <Transition name="page-fade" mode="out-in">
-            <component :is="Component" :key="route.path" />
-          </Transition>
-        </router-view>
-      </main>
-    </div>
-
-    <!-- 底部导航（移动端） -->
-    <nav
-      class="app-bottom-nav"
-      v-if="showNavigation && isMobile"
-      role="navigation"
-      aria-label="底部导航"
+  <!-- 正常应用模式：完整布局 + 页面内悬浮球（Web 端） -->
+  <template v-else>
+    <a-layout
+      class="app-shell"
+      :class="{ 'app-shell--no-nav': !showNavigation }"
+      role="application"
+      aria-label="日程管理应用"
     >
-      <router-link
-        to="/home"
-        class="bottom-nav-item"
-        :class="{ active: route.path === '/home' }"
-        :aria-current="route.path === '/home' ? 'page' : undefined"
-      >
-        <IconCalendar :size="20" />
-        <span class="bottom-nav-label">今日</span>
-      </router-link>
-      <router-link
-        to="/plan"
-        class="bottom-nav-item"
-        :class="{ active: route.path === '/plan' }"
-        :aria-current="route.path === '/plan' ? 'page' : undefined"
-      >
-        <IconBook :size="20" />
-        <span class="bottom-nav-label">计划</span>
-      </router-link>
-      <router-link
-        to="/log"
-        class="bottom-nav-item"
-        :class="{ active: route.path === '/log' }"
-        :aria-current="route.path === '/log' ? 'page' : undefined"
-      >
-        <IconBarChart :size="20" />
-        <span class="bottom-nav-label">复盘</span>
-      </router-link>
-      <router-link
-        to="/user/profile"
-        class="bottom-nav-item"
-        :class="{ active: route.path === '/user/profile' }"
-        :aria-current="route.path === '/user/profile' ? 'page' : undefined"
-      >
-        <IconUser :size="20" />
-        <span class="bottom-nav-label">个人</span>
-      </router-link>
-    </nav>
-  </a-layout>
+      <!-- 主体布局 -->
+      <div class="app-body" :class="{ 'app-body--full': !showNavigation }">
+        <!-- 左侧导航（桌面端：图标侧边栏） -->
+        <aside
+          class="app-sidebar"
+          v-if="showNavigation"
+          role="navigation"
+          aria-label="主导航菜单"
+          data-onboarding="sidebar"
+        >
+          <div class="sidebar-header">
+            <span class="sidebar-logo" aria-hidden="true">
+              <IconApps :size="22" />
+            </span>
+          </div>
 
-  <!-- 桌面快捷助手 -->
-  <DesktopAssistant />
+          <nav class="sidebar-nav" aria-label="主导航">
+            <router-link
+              to="/home"
+              class="nav-item"
+              :aria-current="route.path === '/home' ? 'page' : undefined"
+              title="今日"
+            >
+              <IconCalendar :size="20" />
+            </router-link>
+            <router-link
+              to="/plan"
+              class="nav-item"
+              :aria-current="route.path === '/plan' ? 'page' : undefined"
+              title="计划"
+            >
+              <IconBook :size="20" />
+            </router-link>
+            <router-link
+              to="/log"
+              class="nav-item"
+              :aria-current="route.path === '/log' ? 'page' : undefined"
+              title="复盘"
+            >
+              <IconBarChart :size="20" />
+            </router-link>
+            <router-link
+              to="/user/profile"
+              class="nav-item"
+              :aria-current="route.path === '/user/profile' ? 'page' : undefined"
+              title="个人"
+            >
+              <IconUser :size="20" />
+            </router-link>
+          </nav>
 
-  <!-- 全局专注模式任务选择弹窗 -->
-  <FocusTaskSelector
-    v-model:visible="focusStore.showTaskSelector"
-    :tasks="focusStore.todayTasks"
-    @select="focusStore.selectTask"
-  />
+          <!-- 用户信息 -->
+          <div class="sidebar-user" v-if="user">
+            <a-avatar :size="32" class="avatar-sidebar" @click="goProfile">
+              <img :src="avatarUrl" alt="用户头像" />
+            </a-avatar>
+          </div>
+        </aside>
+
+        <!-- 主内容区域 -->
+        <main class="app-main" role="main" tabindex="-1" ref="mainContent" :class="{ 'app-main--full': !showNavigation }">
+          <router-view v-slot="{ Component, route }">
+            <Transition name="page-fade" mode="out-in">
+              <component :is="Component" :key="route.path" />
+            </Transition>
+          </router-view>
+        </main>
+      </div>
+
+      <!-- 底部导航（移动端） -->
+      <nav
+        class="app-bottom-nav"
+        v-if="showNavigation && isMobile"
+        role="navigation"
+        aria-label="底部导航"
+      >
+        <router-link
+          to="/home"
+          class="bottom-nav-item"
+          :class="{ active: route.path === '/home' }"
+          :aria-current="route.path === '/home' ? 'page' : undefined"
+        >
+          <IconCalendar :size="20" />
+          <span class="bottom-nav-label">今日</span>
+        </router-link>
+        <router-link
+          to="/plan"
+          class="bottom-nav-item"
+          :class="{ active: route.path === '/plan' }"
+          :aria-current="route.path === '/plan' ? 'page' : undefined"
+        >
+          <IconBook :size="20" />
+          <span class="bottom-nav-label">计划</span>
+        </router-link>
+        <router-link
+          to="/log"
+          class="bottom-nav-item"
+          :class="{ active: route.path === '/log' }"
+          :aria-current="route.path === '/log' ? 'page' : undefined"
+        >
+          <IconBarChart :size="20" />
+          <span class="bottom-nav-label">复盘</span>
+        </router-link>
+        <router-link
+          to="/user/profile"
+          class="bottom-nav-item"
+          :class="{ active: route.path === '/user/profile' }"
+          :aria-current="route.path === '/user/profile' ? 'page' : undefined"
+        >
+          <IconUser :size="20" />
+          <span class="bottom-nav-label">个人</span>
+        </router-link>
+      </nav>
+    </a-layout>
+
+    <!-- 桌面快捷助手（仅在非 Electron 环境显示页面内悬浮球） -->
+    <DesktopAssistant v-if="!isElectronEnv" />
+
+    <!-- 全局专注模式任务选择弹窗 -->
+    <FocusTaskSelector
+      v-model:visible="focusStore.showTaskSelector"
+      :tasks="focusStore.todayTasks"
+      @select="focusStore.selectTask"
+    />
+  </template>
 </template>
 
 <script setup lang="ts">
@@ -151,6 +161,7 @@ import FocusTaskSelector from "@/components/focus/FocusTaskSelector.vue";
 
 // 桌面快捷助手
 import DesktopAssistant from "@/components/common/DesktopAssistant/DesktopAssistant.vue";
+import MiniAssistant from "@/components/common/DesktopAssistant/MiniAssistant.vue";
 
 // 移动端断点
 const MOBILE_BREAKPOINT = 768;
@@ -161,6 +172,19 @@ const router = useRouter();
 
 // 计算属性：判断是否显示导航栏（登录/注册页隐藏）
 const showNavigation = computed(() => !route.meta.hideNav);
+
+// 窗口模式检测
+const isElectronEnv = computed(() => {
+  return typeof window !== "undefined" && !!window.electronAPI?.system?.isElectron;
+});
+
+const isMiniAssistantMode = computed(() => {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("miniAssistant");
+});
+
+const isAssistantMode = computed(() => {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("assistant");
+});
 
 // 主内容区域引用
 const mainContent = ref<HTMLElement | null>(null);

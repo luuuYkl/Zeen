@@ -2111,7 +2111,7 @@ onMounted(async () => {
 .nav-arrow-btn {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-main);
   background: var(--bg-main);
   color: var(--text-main);
   border-radius: var(--radius-sm);
@@ -2120,12 +2120,21 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
+  forced-color-adjust: none;
+}
+
+.nav-arrow-btn svg path {
+  stroke: var(--text-main) !important;
 }
 
 .nav-arrow-btn:hover {
   background: var(--bg-card-hover);
   border-color: var(--ai-main);
   color: var(--ai-main);
+}
+
+.nav-arrow-btn:hover svg path {
+  stroke: var(--ai-main) !important;
 }
 
 .month-label-compact {

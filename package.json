@@ -13,7 +13,7 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "coverage": "vitest run --coverage",
-    "electron:dev": "concurrently -k \"cross-env BROWSER=none vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
+    "electron:dev": "node scripts/start-dev.mjs",
     "electron:build": "npm run build && npm run compile:electron && electron-builder",
     "electron:build:win": "npm run build && npm run compile:electron && electron-builder --win --x64",
     "compile:electron": "tsc -p tsconfig.electron.json",

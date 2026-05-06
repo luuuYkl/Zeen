@@ -84,6 +84,25 @@
                   +{{ logGroups.length - 3 }}
                 </span>
               </div>
+              <a-button
+                v-if="!isTodayManuallySummarized()"
+                type="outline"
+                size="small"
+                :loading="summarizing"
+                @click="handleManualSummary"
+              >
+                <template #icon>📝</template>
+                主动总结今日
+              </a-button>
+              <a-button
+                v-else
+                type="text"
+                size="small"
+                disabled
+              >
+                <template #icon>✅</template>
+                今日已总结
+              </a-button>
               <span class="record-count">{{ filteredLogs.length }} 条记录</span>
               <a-button 
                 v-if="filteredLogs.length > 0"
@@ -204,6 +223,29 @@
                   </li>
                 </ul>
               </div>
+
+              <!-- 日程质量评估（新增） -->
+              <div class="analysis-item" v-if="aiAnalysis?.scheduleQuality">
+                <div class="item-header">
+                  <span class="item-icon">📅</span>
+                  <span class="item-title">日程质量评估</span>
+                  <span class="quality-score" :class="{
+                    'score-good': aiAnalysis.scheduleQuality.score >= 80,
+                    'score-medium': aiAnalysis.scheduleQuality.score >= 60 && aiAnalysis.scheduleQuality.score < 80,
+                    'score-bad': aiAnalysis.scheduleQuality.score < 60
+                  }">
+                    {{ aiAnalysis.scheduleQuality.score }}分
+                  </span>
+                </div>
+                <p class="quality-summary">{{ aiAnalysis.scheduleQuality.summary }}</p>
+                <ul class="problem-list" v-if="aiAnalysis.scheduleQuality.problems.length > 0">
+                  <li v-for="(problem, idx) in aiAnalysis.scheduleQuality.problems" :key="idx">
+                    <span class="problem-severity" :class="`severity-${problem.severity}`">{{ problem.severity === 'high' ? '高' : problem.severity === 'medium' ? '中' : '低' }}</span>
+                    <span class="problem-title">{{ problem.title }}</span>
+                    <span class="problem-desc">{{ problem.description }}</span>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </section>
@@ -279,13 +321,24 @@
         <p class="confirm-summary">{{ confirmSummary }}</p>
         
         <div class="confirm-changes" v-if="confirmChanges.length > 0">
-          <div class="changes-header">变更明细：</div>
+          <div class="changes-header">
+            变更明细：
+            <span v-if="scheduleChanges.length > 0" class="changes-hint">（可勾选部分应用）</span>
+          </div>
           <div class="changes-list">
             <div 
               v-for="(change, idx) in confirmChanges" 
               :key="idx"
               class="change-item"
+              :class="{ 'change-selectable': scheduleChanges.length > 0 }"
+              @click="scheduleChanges.length > 0 ? toggleChangeSelection(idx) : null"
             >
+              <a-checkbox
+                v-if="scheduleChanges.length > 0"
+                :model-value="selectedChangeIds.has(idx)"
+                @click.stop
+                @change="toggleChangeSelection(idx)"
+              />
               <span class="change-name">{{ change.taskName }}</span>
               <span class="change-type" :class="change.changeType === '推迟' ? 'postpone' : change.changeType === '移除' ? 'remove' : 'reschedule'">{{ change.changeType }}</span>
               <span class="change-detail">{{ change.detail }}</span>
@@ -314,9 +367,18 @@ import { useRouter } from "vue-router";
 import { useLogStore } from "@/store/log";
 import { useUserStore } from "@/store/user";
 import { useTaskStore } from "@/store/tasks";
+import { useScheduleStore } from "@/store/schedules";
+import {
+  isTodayManuallySummarized,
+  markTodayAsManuallySummarized,
+} from "@/utils/manual-summary";
 import type { LogEntry } from "@/services/generate-log";
 import type { AILogAnalysis } from "@/services/ai-log-analysis";
 import { analyzeLogsWithAI } from "@/services/ai-log-analysis";
+import {
+  applyScheduleChanges,
+  type ScheduleChange,
+} from "@/services/schedule-analyzer";
 import { aiLogger } from "@/services/ai-utils";
 import { 
   optimizeTaskQuantity as optimizeTaskQuantityFn, 
@@ -339,9 +401,11 @@ const router = useRouter();
 const logStore = useLogStore();
 const userStore = useUserStore();
 const taskStore = useTaskStore();
+const scheduleStore = useScheduleStore();
 
 const logs = computed(() => logStore.logs);
 const loading = ref(false);
+const summarizing = ref(false);
 const showAllLogs = ref(false);
 const analysisExpanded = ref(false);
 const aiAnalysis = ref<AILogAnalysis | null>(null);
@@ -363,12 +427,28 @@ const confirmSummary = ref('');
 const confirmChanges = ref<Array<{ taskName: string; changeType: string; detail: string }>>([]);
 const pendingActionFn = ref<(() => Promise<void>) | null>(null);
 
+// 日程优化：用户可选中的具体调整项
+const scheduleChanges = ref<ScheduleChange[]>([]);
+const selectedChangeIds = ref<Set<number>>(new Set());
+
 function cancelConfirm() {
   showConfirmModal.value = false;
   confirmTitle.value = '';
   confirmSummary.value = '';
   confirmChanges.value = [];
+  scheduleChanges.value = [];
+  selectedChangeIds.value = new Set();
   pendingActionFn.value = null;
+}
+
+function toggleChangeSelection(idx: number) {
+  const next = new Set(selectedChangeIds.value);
+  if (next.has(idx)) {
+    next.delete(idx);
+  } else {
+    next.add(idx);
+  }
+  selectedChangeIds.value = next;
 }
 
 async function confirmExecute() {
@@ -666,7 +746,8 @@ const aiSuggestions = computed(() => {
         problem: s.problem,
         advice: s.advice,
         actionLabel: s.actionLabel,
-        action: s.action
+        action: s.action,
+        changes: s.changes
       }));
     if (filtered.length > 0) return filtered;
   }
@@ -806,6 +887,9 @@ async function executeAction(suggestion: any) {
       suggestionExpandedStates.value[suggestion.id] = true;
       Message.success('已展开AI行为分析，请查看详细效率提升建议');
       break;
+    case 'schedule_optimize':
+      await previewScheduleOptimize(userId, suggestion);
+      break;
     default:
       Message.warning('功能开发中...');
   }
@@ -929,6 +1013,65 @@ async function addRestRemindersForTasks(userId: number) {
   }
 }
 
+// 预览日程优化（支持部分勾选应用）
+async function previewScheduleOptimize(userId: number, suggestion: any) {
+  const changes: ScheduleChange[] = suggestion.changes || [];
+  if (changes.length === 0) {
+    Message.info("暂无具体调整建议");
+    return;
+  }
+
+  scheduleChanges.value = changes;
+  selectedChangeIds.value = new Set(changes.map((_: ScheduleChange, i: number) => i));
+
+  confirmTitle.value = `${suggestion.icon} ${suggestion.title}`;
+  confirmSummary.value = suggestion.problem;
+  confirmChanges.value = changes.map((c: ScheduleChange) => ({
+    taskName: c.taskName,
+    changeType: c.changeType === "move" ? "移动" : c.changeType === "postpone" ? "延后" : c.changeType === "add_buffer" ? "插入缓冲" : "调整",
+    detail: `${c.from} → ${c.to}`,
+  }));
+  optimizingSuggestionId.value = suggestion.id;
+  pendingActionFn.value = async () => {
+    const selected = changes.filter((_: ScheduleChange, i: number) =>
+      selectedChangeIds.value.has(i)
+    );
+    if (selected.length === 0) {
+      Message.warning("请至少选择一项调整");
+      return;
+    }
+    const result = await applyScheduleChanges(selected, async (id, data) => {
+      await taskStore.updateTask(id, data);
+    });
+    Message.success(`已应用 ${result.applied} 项调整${result.failed > 0 ? `，${result.failed} 项失败` : ""}`);
+    await refreshData(userId);
+  };
+  showConfirmModal.value = true;
+}
+
+// 主动总结今日日志
+async function handleManualSummary() {
+  const userId = userStore.user?.id ?? Number(localStorage.getItem("user_id")) ?? 1;
+  if (!userId) {
+    Message.warning("请先登录");
+    return;
+  }
+
+  summarizing.value = true;
+  try {
+    await scheduleStore.load(new Date().toISOString().slice(0, 10));
+    await logStore.generateTodayLog(userId, taskStore.tasks, scheduleStore.schedules);
+    markTodayAsManuallySummarized();
+    Message.success("今日日志已生成，当日将不再自动更新");
+    await logStore.loadLogs(userId);
+  } catch (error) {
+    console.error("主动总结失败:", error);
+    Message.error("总结失败，请稍后重试");
+  } finally {
+    summarizing.value = false;
+  }
+}
+
 // 刷新数据
 async function refreshData(userId: number) {
   await logStore.loadLogs(userId);
@@ -958,7 +1101,7 @@ async function performAIAnalysis() {
   
   loadingAnalysis.value = true;
   try {
-    const analysis = await analyzeLogsWithAI(filteredLogs.value);
+    const analysis = await analyzeLogsWithAI(filteredLogs.value, taskStore.tasks);
     aiAnalysis.value = analysis;
     // 记录今天已执行过分析
     const today = new Date().toISOString().slice(0, 10);
@@ -1560,6 +1703,90 @@ onMounted(async () => {
   margin-bottom: var(--space-1);
 }
 
+/* 日程质量评估 */
+.quality-score {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.score-good {
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
+}
+
+.score-medium {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+}
+
+.score-bad {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+}
+
+.quality-summary {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-2) 0;
+  line-height: 1.5;
+}
+
+.problem-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.problem-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.problem-severity {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.severity-high {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+}
+
+.severity-medium {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+}
+
+.severity-low {
+  background: rgba(96, 165, 250, 0.15);
+  color: #60a5fa;
+}
+
+.problem-title {
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.problem-desc {
+  color: var(--text-secondary);
+  flex: 1;
+}
+
 /* ============ 第四部分：AI 行动建议 ============ */
 .ai-suggestions-section {
   background: var(--bg-card);
@@ -1718,6 +1945,21 @@ onMounted(async () => {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   font-size: 13px;
+}
+
+.change-item.change-selectable {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.change-item.change-selectable:hover {
+  background: var(--bg-elevated);
+}
+
+.changes-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: normal;
 }
 
 .change-name {

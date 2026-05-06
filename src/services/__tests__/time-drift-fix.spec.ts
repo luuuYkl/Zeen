@@ -68,7 +68,8 @@ describe("时间漂移问题修复测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "每日学习",
-        task_date: getRelativeDate(0),
+        start_date: getRelativeDate(0),
+        end_date: getRelativeDate(0),
         repeat_type: "daily",
         repeat_end_date: getRelativeDate(2),
       };
@@ -76,9 +77,9 @@ describe("时间漂移问题修复测试", () => {
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(3); // 包含起始日
-      expect(payloads[0].task_date).toBe(getRelativeDate(0));
-      expect(payloads[1].task_date).toBe(getRelativeDate(1));
-      expect(payloads[2].task_date).toBe(getRelativeDate(2));
+      expect(payloads[0].start_date).toBe(getRelativeDate(0));
+      expect(payloads[1].start_date).toBe(getRelativeDate(1));
+      expect(payloads[2].start_date).toBe(getRelativeDate(2));
     });
 
     it("应该为月度重复生成正确的任务", () => {
@@ -86,7 +87,8 @@ describe("时间漂移问题修复测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "月度总结",
-        task_date: getRelativeDate(0),
+        start_date: getRelativeDate(0),
+        end_date: getRelativeDate(0),
         repeat_type: "monthly",
         repeat_end_date: getRelativeDate(60), // 约2个月
       };
@@ -94,7 +96,7 @@ describe("时间漂移问题修复测试", () => {
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(3); // 起始月 + 2个月
-      expect(payloads[0].task_date).toBe(getRelativeDate(0));
+      expect(payloads[0].start_date).toBe(getRelativeDate(0));
       // 月度重复的具体日期取决于当月天数
     });
 
@@ -103,14 +105,15 @@ describe("时间漂移问题修复测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "单次活动",
-        task_date: getRelativeDate(5),
+        start_date: getRelativeDate(5),
+        end_date: getRelativeDate(5),
         repeat_type: "none",
       };
 
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(1);
-      expect(payloads[0].task_date).toBe(getRelativeDate(5));
+      expect(payloads[0].start_date).toBe(getRelativeDate(5));
     });
   });
 

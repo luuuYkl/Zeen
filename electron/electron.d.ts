@@ -13,6 +13,7 @@ declare module 'electron' {
       setWindowOpenHandler(handler: (details: { url: string }) => { action: string }): void;
       on(event: string, listener: (...args: any[]) => void): void;
       send(channel: string, ...args: any[]): void;
+      executeJavaScript(code: string, userGesture?: boolean): Promise<any>;
     };
     once(event: string, listener: () => void): void;
     show(): void;
@@ -81,6 +82,10 @@ declare module 'electron' {
     static createEmpty(): NativeImage;
   }
 
+  interface Screen {
+    getPrimaryDisplay(): { workAreaSize: { width: number; height: number } };
+  }
+
   export const app: App;
   export const ipcMain: IpcMain;
   export const ipcRenderer: IpcRenderer;
@@ -91,6 +96,7 @@ declare module 'electron' {
   export const globalShortcut: GlobalShortcut;
   export const Notification: typeof Notification;
   export const nativeImage: typeof NativeImage;
+  export const screen: Screen;
 
   export function BrowserWindow(options: {
     width: number;
@@ -106,7 +112,12 @@ declare module 'electron' {
       webSecurity?: boolean;
       devTools?: boolean;
     };
+    x?: number;
+    y?: number;
     frame?: boolean;
+    transparent?: boolean;
+    hasShadow?: boolean;
+    resizable?: boolean;
     backgroundColor?: string;
     show?: boolean;
     alwaysOnTop?: boolean;
@@ -140,6 +151,11 @@ declare global {
         hide: () => Promise<boolean>;
         notify: (options: { title: string; body: string }) => Promise<boolean>;
         isVisible: () => Promise<boolean>;
+      };
+      miniAssistant: {
+        dragStart: (startX: number, startY: number) => Promise<void>;
+        dragEnd: () => Promise<void>;
+        snap: () => Promise<void>;
       };
       mainWindow: {
         isMinimized: () => Promise<boolean>;

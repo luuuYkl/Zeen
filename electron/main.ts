@@ -12,9 +12,23 @@ import {
   globalShortcut,
   Notification,
   nativeImage,
+  screen,
 } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
+
+// ── 运行环境检测 ──────────────────────────────
+// ELECTRON_RUN_AS_NODE=1 会导致 app 等 API 不可用，必须提前拦截
+if (process.env.ELECTRON_RUN_AS_NODE === '1') {
+  console.error('[Electron] 错误：ELECTRON_RUN_AS_NODE=1 导致 Electron 以 Node 模式运行，主进程 API 不可用。');
+  console.error('[Electron] 请确保启动脚本已设置 ELECTRON_RUN_AS_NODE=0。');
+  process.exit(1);
+}
+
+if (!app) {
+  console.error('[Electron] 错误：electron.app 未定义，Electron 可能未正确启动。');
+  process.exit(1);
+}
 
 // 本地数据库
 import { initDatabase, closeDatabase, getDbPath } from './database/index';
@@ -38,6 +52,7 @@ const useBytecode = app.isPackaged;
 // 全局窗口引用（防止被垃圾回收）
 let mainWindow: BrowserWindow | null = null;
 let assistantWindow: BrowserWindow | null = null;
+let miniAssistantWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 let isUserLoggedIn = false;
@@ -144,7 +159,210 @@ function createWindow(): BrowserWindow {
 }
 
 // ────────────────────────────────────────────
-// AI助手独立窗口
+// 桌面迷你悬浮球窗口
+// ────────────────────────────────────────────
+
+function createMiniAssistantWindow() {
+  if (miniAssistantWindow) {
+    miniAssistantWindow.show();
+    return miniAssistantWindow;
+  }
+
+  const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
+
+  miniAssistantWindow = new BrowserWindow({
+    width: 64,
+    height: 64,
+    x: sw - 84,
+    y: sh - 84,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    transparent: true,
+    hasShadow: false,
+    thickFrame: false, // 禁用 Windows 默认厚边框拖拽行为
+    focusable: false,  // 避免抢占焦点
+    backgroundColor: '#00000000', // 强制默认背景完全透明，帮助 DWM 正确初始化 hit-test
+    useContentSize: true,         // 让窗口大小严格跟随内容，避免边框引入额外 hit-test 区域
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js'),
+      webSecurity: true,
+      devTools: isDev,
+    },
+  });
+
+  // 加载带 miniAssistant 参数的页面
+  if (isDev) {
+    miniAssistantWindow.loadURL('http://localhost:5173?miniAssistant=1');
+  } else {
+    const filePath = path.join(__dirname, '../dist/index.html');
+    miniAssistantWindow.loadURL(`file://${filePath}?miniAssistant=1`);
+  }
+
+  miniAssistantWindow.once('ready-to-show', () => {
+    miniAssistantWindow?.show();
+  });
+
+  miniAssistantWindow.on('closed', () => {
+    miniAssistantWindow = null;
+  });
+
+  return miniAssistantWindow;
+}
+
+// 迷你悬浮球吸附阈值（像素）
+const SNAP_THRESHOLD = 24;
+
+let dragTimer: NodeJS.Timeout | null = null;
+let dragTimeout: NodeJS.Timeout | null = null;
+const DRAG_MAX_DURATION = 10000; // 最大拖拽时间 10 秒，兜底防止 dragEnd 丢失导致无限跟随
+
+/**
+ * 开始拖拽悬浮球
+ * 主进程轮询全局鼠标位置来移动窗口，解决鼠标移出小窗口后事件丢失的问题
+ * @param startX 鼠标按下时的屏幕 X 坐标
+ * @param startY 鼠标按下时的屏幕 Y 坐标
+ */
+function handleMiniAssistantDragStart(startX: number, startY: number) {
+  if (!miniAssistantWindow || miniAssistantWindow.isDestroyed()) return;
+
+  // 防御性校验：IPC 传入的参数必须是有效数字
+  if (typeof startX !== 'number' || !Number.isFinite(startX) ||
+      typeof startY !== 'number' || !Number.isFinite(startY)) {
+    console.error('[MiniAssistant] dragStart 收到非法参数:', { startX, startY });
+    return;
+  }
+
+  const [winX, winY] = miniAssistantWindow.getPosition();
+  const offsetX = winX - startX;
+  const offsetY = winY - startY;
+
+  // 防御性校验：窗口位置必须是有效数字
+  if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+    console.error('[MiniAssistant] 窗口位置计算异常:', { winX, winY, startX, startY });
+    return;
+  }
+
+  if (dragTimer) clearInterval(dragTimer);
+  if (dragTimeout) clearTimeout(dragTimeout);
+
+  dragTimer = setInterval(() => {
+    if (!miniAssistantWindow || miniAssistantWindow.isDestroyed()) {
+      if (dragTimer) { clearInterval(dragTimer); dragTimer = null; }
+      if (dragTimeout) { clearTimeout(dragTimeout); dragTimeout = null; }
+      return;
+    }
+
+    const point = screen.getCursorScreenPoint();
+    const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
+    const [ww, wh] = miniAssistantWindow.getSize();
+
+    let newX = point.x + offsetX;
+    let newY = point.y + offsetY;
+
+    // 限制在屏幕工作区内
+    newX = Math.max(0, Math.min(newX, sw - ww));
+    newY = Math.max(0, Math.min(newY, sh - wh));
+
+    // 防御性校验：setBounds 只接受整数，NaN/Infinity 会触发 conversion failure
+    if (!Number.isFinite(newX) || !Number.isFinite(newY)) {
+      console.error('[MiniAssistant] 坐标计算异常，停止拖拽:', { newX, newY, point, offsetX, offsetY });
+      handleMiniAssistantDragEnd();
+      return;
+    }
+
+    // 使用 setBounds 替代 setPosition，在 Windows 透明窗口上合成器行为更稳定
+    // 同时降低刷新率到 ~30fps，给 DWM 足够时间清除旧帧，减少拖影/延伸
+    miniAssistantWindow.setBounds({
+      x: Math.round(newX),
+      y: Math.round(newY),
+      width: ww,
+      height: wh,
+    });
+
+    // 强制刷新窗口层级，触发 Windows DWM 重新计算 hit-test region
+    // 解决透明窗口高频位移后 hit-test 区域异常扩张的问题
+    miniAssistantWindow.moveTop();
+  }, 33); // ~30fps，降低合成器压力，减少透明窗口拖影
+
+  // 兜底：如果 dragEnd IPC 丢失（如渲染进程崩溃、事件未送达），
+  // 超过最大拖拽时间后自动停止，避免窗口无限跟随鼠标
+  dragTimeout = setTimeout(() => {
+    console.warn('[MiniAssistant] 拖拽超时兜底：未收到 dragEnd，自动停止拖拽');
+    handleMiniAssistantDragEnd();
+  }, DRAG_MAX_DURATION);
+}
+
+/**
+ * 结束拖拽悬浮球
+ * 停止轮询并触发边缘吸附
+ */
+function handleMiniAssistantDragEnd() {
+  if (dragTimer) {
+    clearInterval(dragTimer);
+    dragTimer = null;
+  }
+  if (dragTimeout) {
+    clearTimeout(dragTimeout);
+    dragTimeout = null;
+  }
+  snapMiniAssistantToEdge();
+}
+
+/**
+ * 迷你悬浮球边缘吸附
+ * 当靠近左右/上下边缘时自动贴边
+ */
+function snapMiniAssistantToEdge() {
+  if (!miniAssistantWindow || miniAssistantWindow.isDestroyed()) return;
+
+  const [x, y] = miniAssistantWindow.getPosition();
+  const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
+  const [ww, wh] = miniAssistantWindow.getSize();
+
+  let newX = x;
+  let newY = y;
+
+  // 左侧吸附
+  if (x < SNAP_THRESHOLD) {
+    newX = 0;
+  }
+  // 右侧吸附
+  else if (x + ww > sw - SNAP_THRESHOLD) {
+    newX = sw - ww;
+  }
+
+  // 顶部吸附
+  if (y < SNAP_THRESHOLD) {
+    newY = 0;
+  }
+  // 底部吸附
+  else if (y + wh > sh - SNAP_THRESHOLD) {
+    newY = sh - wh;
+  }
+
+  if (newX !== x || newY !== y) {
+    // 防御性校验
+    if (Number.isFinite(newX) && Number.isFinite(newY)) {
+      miniAssistantWindow.setBounds({
+        x: Math.round(newX),
+        y: Math.round(newY),
+        width: ww,
+        height: wh,
+      });
+      // 吸附后同样强制刷新 hit-test region
+      miniAssistantWindow.moveTop();
+    } else {
+      console.error('[MiniAssistant] 吸附坐标异常:', { newX, newY, x, y });
+    }
+  }
+}
+
+// ────────────────────────────────────────────
+// AI助手独立窗口（面板）
 // ────────────────────────────────────────────
 
 function showMainWindowAndRequireLogin() {
@@ -172,11 +390,15 @@ function createAssistantWindow() {
     return assistantWindow;
   }
 
+  const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
+
   assistantWindow = new BrowserWindow({
-    width: 400,
-    height: 600,
+    width: 380,
+    height: 520,
     minWidth: 320,
     minHeight: 480,
+    x: sw - 400,
+    y: sh - 560,
     title: '快捷助手',
     icon: path.join(__dirname, '../public/vite.svg'),
     webPreferences: {
@@ -430,6 +652,23 @@ function setupIPC() {
     return mainWindow?.isMinimized() ?? false;
   });
 
+  // ===== 桌面迷你悬浮球 IPC =====
+
+  // 开始拖拽悬浮球
+  ipcMain.handle('miniAssistant:dragStart', async (_event, startX: number, startY: number) => {
+    handleMiniAssistantDragStart(startX, startY);
+  });
+
+  // 结束拖拽悬浮球
+  ipcMain.handle('miniAssistant:dragEnd', async () => {
+    handleMiniAssistantDragEnd();
+  });
+
+  // 吸附到边缘（外部调用）
+  ipcMain.handle('miniAssistant:snap', async () => {
+    snapMiniAssistantToEdge();
+  });
+
   // ========================================
   // 本地数据库 IPC Handlers
   // ========================================
@@ -623,6 +862,7 @@ app.whenReady().then(async () => {
   }
 
   createWindow();
+  createMiniAssistantWindow();
   setupTray();
   setupGlobalShortcuts();
   setupIPC();
@@ -656,6 +896,11 @@ app.on('will-quit', () => {
   if (tray) {
     tray.destroy();
     tray = null;
+  }
+  // 确保迷你窗口正常关闭
+  if (miniAssistantWindow && !miniAssistantWindow.isDestroyed()) {
+    miniAssistantWindow.destroy();
+    miniAssistantWindow = null;
   }
 });
 

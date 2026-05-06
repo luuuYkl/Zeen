@@ -134,11 +134,11 @@ export class ReminderService {
       vibrationEnabled: true,
     },
   ): void {
-    if (!task.task_date || !config.enabled) {
+    if (!task.start_date || !config.enabled) {
       return;
     }
 
-    const dueDate = new Date(task.task_date);
+    const dueDate = new Date(task.start_date);
     const taskId = `task_${task.id}`;
 
     // 为每个预设时间点创建提醒
@@ -179,7 +179,7 @@ export class ReminderService {
     }
 
     const today = new Date();
-    const taskDate = new Date(task.task_date);
+    const taskDate = new Date(task.start_date || '');
 
     // 如果是今天的任务，设置提醒
     if (taskDate.toDateString() === today.toDateString()) {

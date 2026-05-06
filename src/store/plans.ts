@@ -1,31 +1,23 @@
 // src/store/plans.ts
-// 计划和任务联合状态管理 - 同时处理计划和任务的 CRUD 操作
+// 计划状态管理 - 负责计划(Plan)的 CRUD 操作
+// 任务(Task)相关操作已统一迁移到 useTaskStore
 
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { planAPI, taskAPI } from "@/services/data-layer";
+import { planAPI } from "@/services/data-layer";
 import { getUserId } from "@/composables/useUserId";
 import type { Plan, UpdatePlanPayload } from "@/services/api.types";
-import type {
-  Task,
-  CreateTaskPayload,
-  UpdateTaskPayload,
-} from "@/services/api.types";
 
 /**
  * 计划 Store
- * 合并管理计划(Plan)和任务(Task)两个实体
- * - 计划：用户创建的习惯养成计划
- * - 任务：计划下的具体待办事项
+ * 管理用户创建的习惯养成计划
+ * - 任务相关操作请使用 useTaskStore
  */
 export const usePlanStore = defineStore("plans", () => {
   // ========== 状态 ==========
 
   /** 计划列表 */
   const plans = ref<Plan[]>([]);
-
-  /** 任务列表（可按计划ID过滤） */
-  const tasks = ref<Task[]>([]);
 
   // ========== 计划管理 ==========
 
@@ -99,78 +91,6 @@ export const usePlanStore = defineStore("plans", () => {
     return plans.value.find((p) => p.id === id) ?? null;
   }
 
-  // ========== 任务管理 ==========
-
-  /**
-   * 加载任务列表
-   * @param planId 可选：按计划ID过滤任务
-   * @returns 任务列表
-   */
-  async function loadTasks(planId?: number) {
-    const userId = await getUserId();
-    if (userId) {
-      const allTasks = await taskAPI.list(userId) as any;
-      tasks.value = planId ? allTasks.filter((t: any) => t.plan_id === planId) : allTasks;
-    } else {
-      tasks.value = [];
-    }
-    return tasks.value;
-  }
-
-  /**
-   * 创建新任务
-   * @param payload 任务创建参数（必须包含 user_id）
-   * @returns 创建的任务对象
-   */
-  async function createTask(payload: CreateTaskPayload) {
-    const newTask = await taskAPI.create(payload as any) as any;
-    tasks.value.push(newTask);
-    return newTask;
-  }
-
-  /**
-   * 更新任务信息
-   * @param id 任务ID
-   * @param data 更新内容
-   * @returns 更新后的任务对象
-   */
-  async function updateTask(id: number, data: UpdateTaskPayload) {
-    const updated = await taskAPI.update(id, data as any) as any;
-    const i = tasks.value.findIndex((t) => t.id === id);
-    if (i !== -1) tasks.value[i] = updated;
-    return updated;
-  }
-
-  /**
-   * 删除任务
-   * @param id 任务ID
-   */
-  async function deleteTask(id: number) {
-    await taskAPI.delete(id);
-    const i = tasks.value.findIndex((t) => t.id === id);
-    if (i !== -1) tasks.value.splice(i, 1);
-  }
-
-  /**
-   * 切换任务完成状态
-   * done <-> pending
-   * 注意：日志生成已移至凌晨4点定时复盘时统一处理，不再在任务完成时触发
-   * @param id 任务ID
-   * @returns 更新后的任务对象或 null
-   */
-  async function toggleTaskStatus(id: number) {
-    const t = tasks.value.find((x) => x.id === id);
-    if (!t) return null;
-
-    // 只切换状态，不触发日志生成
-    const newStatus = t.status === "done" ? "pending" : "done";
-    const updated = await taskAPI.updateStatus(id, newStatus) as any;
-    const i = tasks.value.findIndex((x) => x.id === id);
-    if (i !== -1) tasks.value[i] = updated;
-
-    return updated;
-  }
-
   // ========== 导出 ==========
 
   return {
@@ -181,13 +101,5 @@ export const usePlanStore = defineStore("plans", () => {
     updatePlan,
     removePlan,
     getPlan,
-
-    // 任务相关
-    tasks,
-    loadTasks,
-    createTask,
-    updateTask,
-    deleteTask,
-    toggleTaskStatus,
   };
 });

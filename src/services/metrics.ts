@@ -387,9 +387,13 @@ export class MetricsService {
     const today = new Date().toISOString().split("T")[0];
 
     this.userDataMap.forEach((userData) => {
-      const todayTasks = userData.completedTasks.filter(
-        (task) => task.task_date === today,
-      );
+      const todayTasks = userData.completedTasks.filter((task) => {
+        const taskStart = task.start_date;
+        const taskEnd = task.end_date ?? taskStart;
+        if (!taskStart) return false;
+        // 检查 today 是否在任务日期范围内
+        return taskStart <= today && taskEnd >= today;
+      });
       totalCompleted += todayTasks.length;
     });
 

@@ -5,12 +5,16 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
 import { usePlanStore } from "../plans";
 
-// 模拟API服务
-vi.mock("@/services/api", () => ({
-  API: {
-    addPlan: vi.fn(),
-    fetchPlans: vi.fn(),
+// 模拟数据层
+vi.mock("@/services/data-layer", () => ({
+  planAPI: {
+    create: vi.fn(),
+    list: vi.fn(() => []),
   },
+}));
+
+vi.mock("@/composables/useUserId", () => ({
+  getUserId: vi.fn(() => Promise.resolve(1)),
 }));
 
 describe("ID冲突处理策略测试", () => {
@@ -46,8 +50,8 @@ describe("ID冲突处理策略测试", () => {
         frequency: "weekly",
       };
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(updatedPlan);
+      const { planAPI } = await import("@/services/data-layer");
+      (planAPI.create as any).mockResolvedValue(updatedPlan);
 
       // 执行创建操作
       const result = await planStore.createPlan({
@@ -88,8 +92,8 @@ describe("ID冲突处理策略测试", () => {
         frequency: "weekly",
       };
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(newPlan);
+      const { planAPI } = await import("@/services/data-layer");
+      (planAPI.create as any).mockResolvedValue(newPlan);
 
       // 执行创建操作
       const result = await planStore.createPlan({
@@ -148,8 +152,8 @@ describe("ID冲突处理策略测试", () => {
         frequency: "daily",
       };
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(updatedPlan);
+      const { planAPI } = await import("@/services/data-layer");
+      (planAPI.create as any).mockResolvedValue(updatedPlan);
 
       // 执行创建操作
       await planStore.createPlan({
@@ -184,8 +188,8 @@ describe("ID冲突处理策略测试", () => {
         frequency: "daily",
       };
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(newPlan);
+      const { planAPI } = await import("@/services/data-layer");
+      (planAPI.create as any).mockResolvedValue(newPlan);
 
       const result = await planStore.createPlan({
         user_id: 1,
@@ -221,8 +225,8 @@ describe("ID冲突处理策略测试", () => {
         frequency: "weekly",
       };
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(updatedPlan);
+      const { planAPI } = await import("@/services/data-layer");
+      (planAPI.create as any).mockResolvedValue(updatedPlan);
 
       await planStore.createPlan({
         user_id: 1,
@@ -262,8 +266,8 @@ describe("ID冲突处理策略测试", () => {
         frequency: "weekly",
       };
 
-      const { API } = await import("@/services/api");
-      (API.addPlan as any).mockResolvedValue(updatedPlan);
+      const { planAPI } = await import("@/services/data-layer");
+      (planAPI.create as any).mockResolvedValue(updatedPlan);
 
       const startTime = Date.now();
       await planStore.createPlan({

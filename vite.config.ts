@@ -81,7 +81,7 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
-    strictPort: true,
+    // strictPort: false (默认) —— 端口冲突时自动回退，避免启动失败
   },
 
   // CSS 配置

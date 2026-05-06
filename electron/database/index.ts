@@ -165,11 +165,16 @@ async function runMigrations(): Promise<void> {
       // 在一个事务中执行迁移
       db.run('BEGIN TRANSACTION');
 
-      // 分割 SQL 语句并逐条执行
-      const statements = migration.sql
+      // 先移除注释行，再分割 SQL 语句
+      const sqlWithoutComments = migration.sql
+        .split('\n')
+        .filter(line => !line.trim().startsWith('--'))
+        .join('\n');
+
+      const statements = sqlWithoutComments
         .split(';')
         .map(s => s.trim())
-        .filter(s => s.length > 0 && !s.startsWith('--'));
+        .filter(s => s.length > 0);
 
       for (const stmt of statements) {
         db.run(stmt);

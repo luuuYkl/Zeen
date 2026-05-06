@@ -40,6 +40,28 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 const path = __importStar(require("path"));
 const fs = __importStar(require("fs"));
+// ── 运行环境检测 ──────────────────────────────
+// ELECTRON_RUN_AS_NODE=1 会导致 app 等 API 不可用，必须提前拦截
+if (process.env.ELECTRON_RUN_AS_NODE === '1') {
+    console.error('[Electron] 错误：ELECTRON_RUN_AS_NODE=1 导致 Electron 以 Node 模式运行，主进程 API 不可用。');
+    console.error('[Electron] 请确保启动脚本已设置 ELECTRON_RUN_AS_NODE=0。');
+    process.exit(1);
+}
+if (!electron_1.app) {
+    console.error('[Electron] 错误：electron.app 未定义，Electron 可能未正确启动。');
+    process.exit(1);
+}
+// 本地数据库
+const index_1 = require("./database/index");
+const migration_1 = require("./database/migration");
+const backup_1 = require("./database/backup");
+// Repositories
+const userRepo = __importStar(require("./database/repositories/user-repo"));
+const planRepo = __importStar(require("./database/repositories/plan-repo"));
+const taskRepo = __importStar(require("./database/repositories/task-repo"));
+const scheduleRepo = __importStar(require("./database/repositories/schedule-repo"));
+const streakRepo = __importStar(require("./database/repositories/streak-repo"));
+const logRepo = __importStar(require("./database/repositories/log-repo"));
 // 判断是否为开发模式
 const isDev = process.env.NODE_ENV === 'development' || !electron_1.app.isPackaged;
 // 判断是否使用字节码
@@ -47,6 +69,7 @@ const useBytecode = electron_1.app.isPackaged;
 // 全局窗口引用（防止被垃圾回收）
 let mainWindow = null;
 let assistantWindow = null;
+let miniAssistantWindow = null;
 let tray = null;
 let isQuitting = false;
 let isUserLoggedIn = false;
@@ -140,7 +163,192 @@ function createWindow() {
     return mainWindow;
 }
 // ────────────────────────────────────────────
-// AI助手独立窗口
+// 桌面迷你悬浮球窗口
+// ────────────────────────────────────────────
+function createMiniAssistantWindow() {
+    if (miniAssistantWindow) {
+        miniAssistantWindow.show();
+        return miniAssistantWindow;
+    }
+    const { width: sw, height: sh } = electron_1.screen.getPrimaryDisplay().workAreaSize;
+    miniAssistantWindow = new electron_1.BrowserWindow({
+        width: 64,
+        height: 64,
+        x: sw - 84,
+        y: sh - 84,
+        frame: false,
+        alwaysOnTop: true,
+        skipTaskbar: true,
+        resizable: false,
+        transparent: true,
+        hasShadow: false,
+        thickFrame: false, // 禁用 Windows 默认厚边框拖拽行为
+        focusable: false, // 避免抢占焦点
+        backgroundColor: '#00000000', // 强制默认背景完全透明，帮助 DWM 正确初始化 hit-test
+        useContentSize: true, // 让窗口大小严格跟随内容，避免边框引入额外 hit-test 区域
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, 'preload.js'),
+            webSecurity: true,
+            devTools: isDev,
+        },
+    });
+    // 加载带 miniAssistant 参数的页面
+    if (isDev) {
+        miniAssistantWindow.loadURL('http://localhost:5173?miniAssistant=1');
+    }
+    else {
+        const filePath = path.join(__dirname, '../dist/index.html');
+        miniAssistantWindow.loadURL(`file://${filePath}?miniAssistant=1`);
+    }
+    miniAssistantWindow.once('ready-to-show', () => {
+        miniAssistantWindow?.show();
+    });
+    miniAssistantWindow.on('closed', () => {
+        miniAssistantWindow = null;
+    });
+    return miniAssistantWindow;
+}
+// 迷你悬浮球吸附阈值（像素）
+const SNAP_THRESHOLD = 24;
+let dragTimer = null;
+let dragTimeout = null;
+const DRAG_MAX_DURATION = 10000; // 最大拖拽时间 10 秒，兜底防止 dragEnd 丢失导致无限跟随
+/**
+ * 开始拖拽悬浮球
+ * 主进程轮询全局鼠标位置来移动窗口，解决鼠标移出小窗口后事件丢失的问题
+ * @param startX 鼠标按下时的屏幕 X 坐标
+ * @param startY 鼠标按下时的屏幕 Y 坐标
+ */
+function handleMiniAssistantDragStart(startX, startY) {
+    if (!miniAssistantWindow || miniAssistantWindow.isDestroyed())
+        return;
+    // 防御性校验：IPC 传入的参数必须是有效数字
+    if (typeof startX !== 'number' || !Number.isFinite(startX) ||
+        typeof startY !== 'number' || !Number.isFinite(startY)) {
+        console.error('[MiniAssistant] dragStart 收到非法参数:', { startX, startY });
+        return;
+    }
+    const [winX, winY] = miniAssistantWindow.getPosition();
+    const offsetX = winX - startX;
+    const offsetY = winY - startY;
+    // 防御性校验：窗口位置必须是有效数字
+    if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+        console.error('[MiniAssistant] 窗口位置计算异常:', { winX, winY, startX, startY });
+        return;
+    }
+    if (dragTimer)
+        clearInterval(dragTimer);
+    if (dragTimeout)
+        clearTimeout(dragTimeout);
+    dragTimer = setInterval(() => {
+        if (!miniAssistantWindow || miniAssistantWindow.isDestroyed()) {
+            if (dragTimer) {
+                clearInterval(dragTimer);
+                dragTimer = null;
+            }
+            if (dragTimeout) {
+                clearTimeout(dragTimeout);
+                dragTimeout = null;
+            }
+            return;
+        }
+        const point = electron_1.screen.getCursorScreenPoint();
+        const { width: sw, height: sh } = electron_1.screen.getPrimaryDisplay().workAreaSize;
+        const [ww, wh] = miniAssistantWindow.getSize();
+        let newX = point.x + offsetX;
+        let newY = point.y + offsetY;
+        // 限制在屏幕工作区内
+        newX = Math.max(0, Math.min(newX, sw - ww));
+        newY = Math.max(0, Math.min(newY, sh - wh));
+        // 防御性校验：setBounds 只接受整数，NaN/Infinity 会触发 conversion failure
+        if (!Number.isFinite(newX) || !Number.isFinite(newY)) {
+            console.error('[MiniAssistant] 坐标计算异常，停止拖拽:', { newX, newY, point, offsetX, offsetY });
+            handleMiniAssistantDragEnd();
+            return;
+        }
+        // 使用 setBounds 替代 setPosition，在 Windows 透明窗口上合成器行为更稳定
+        // 同时降低刷新率到 ~30fps，给 DWM 足够时间清除旧帧，减少拖影/延伸
+        miniAssistantWindow.setBounds({
+            x: Math.round(newX),
+            y: Math.round(newY),
+            width: ww,
+            height: wh,
+        });
+        // 强制刷新窗口层级，触发 Windows DWM 重新计算 hit-test region
+        // 解决透明窗口高频位移后 hit-test 区域异常扩张的问题
+        miniAssistantWindow.moveTop();
+    }, 33); // ~30fps，降低合成器压力，减少透明窗口拖影
+    // 兜底：如果 dragEnd IPC 丢失（如渲染进程崩溃、事件未送达），
+    // 超过最大拖拽时间后自动停止，避免窗口无限跟随鼠标
+    dragTimeout = setTimeout(() => {
+        console.warn('[MiniAssistant] 拖拽超时兜底：未收到 dragEnd，自动停止拖拽');
+        handleMiniAssistantDragEnd();
+    }, DRAG_MAX_DURATION);
+}
+/**
+ * 结束拖拽悬浮球
+ * 停止轮询并触发边缘吸附
+ */
+function handleMiniAssistantDragEnd() {
+    if (dragTimer) {
+        clearInterval(dragTimer);
+        dragTimer = null;
+    }
+    if (dragTimeout) {
+        clearTimeout(dragTimeout);
+        dragTimeout = null;
+    }
+    snapMiniAssistantToEdge();
+}
+/**
+ * 迷你悬浮球边缘吸附
+ * 当靠近左右/上下边缘时自动贴边
+ */
+function snapMiniAssistantToEdge() {
+    if (!miniAssistantWindow || miniAssistantWindow.isDestroyed())
+        return;
+    const [x, y] = miniAssistantWindow.getPosition();
+    const { width: sw, height: sh } = electron_1.screen.getPrimaryDisplay().workAreaSize;
+    const [ww, wh] = miniAssistantWindow.getSize();
+    let newX = x;
+    let newY = y;
+    // 左侧吸附
+    if (x < SNAP_THRESHOLD) {
+        newX = 0;
+    }
+    // 右侧吸附
+    else if (x + ww > sw - SNAP_THRESHOLD) {
+        newX = sw - ww;
+    }
+    // 顶部吸附
+    if (y < SNAP_THRESHOLD) {
+        newY = 0;
+    }
+    // 底部吸附
+    else if (y + wh > sh - SNAP_THRESHOLD) {
+        newY = sh - wh;
+    }
+    if (newX !== x || newY !== y) {
+        // 防御性校验
+        if (Number.isFinite(newX) && Number.isFinite(newY)) {
+            miniAssistantWindow.setBounds({
+                x: Math.round(newX),
+                y: Math.round(newY),
+                width: ww,
+                height: wh,
+            });
+            // 吸附后同样强制刷新 hit-test region
+            miniAssistantWindow.moveTop();
+        }
+        else {
+            console.error('[MiniAssistant] 吸附坐标异常:', { newX, newY, x, y });
+        }
+    }
+}
+// ────────────────────────────────────────────
+// AI助手独立窗口（面板）
 // ────────────────────────────────────────────
 function showMainWindowAndRequireLogin() {
     if (mainWindow) {
@@ -165,11 +373,14 @@ function createAssistantWindow() {
         assistantWindow.focus();
         return assistantWindow;
     }
+    const { width: sw, height: sh } = electron_1.screen.getPrimaryDisplay().workAreaSize;
     assistantWindow = new electron_1.BrowserWindow({
-        width: 400,
-        height: 600,
+        width: 380,
+        height: 520,
         minWidth: 320,
         minHeight: 480,
+        x: sw - 400,
+        y: sh - 560,
         title: '快捷助手',
         icon: path.join(__dirname, '../public/vite.svg'),
         webPreferences: {
@@ -395,12 +606,177 @@ function setupIPC() {
     electron_1.ipcMain.handle('mainWindow:isMinimized', async () => {
         return mainWindow?.isMinimized() ?? false;
     });
+    // ===== 桌面迷你悬浮球 IPC =====
+    // 开始拖拽悬浮球
+    electron_1.ipcMain.handle('miniAssistant:dragStart', async (_event, startX, startY) => {
+        handleMiniAssistantDragStart(startX, startY);
+    });
+    // 结束拖拽悬浮球
+    electron_1.ipcMain.handle('miniAssistant:dragEnd', async () => {
+        handleMiniAssistantDragEnd();
+    });
+    // 吸附到边缘（外部调用）
+    electron_1.ipcMain.handle('miniAssistant:snap', async () => {
+        snapMiniAssistantToEdge();
+    });
+    // ========================================
+    // 本地数据库 IPC Handlers
+    // ========================================
+    // ---- 数据库信息 ----
+    electron_1.ipcMain.handle('db:getPath', async () => {
+        return (0, index_1.getDbPath)();
+    });
+    // ---- 用户认证 ----
+    electron_1.ipcMain.handle('auth:register', async (_event, username, password, email) => {
+        try {
+            if (userRepo.isUsernameTaken(username)) {
+                return { success: false, error: '用户名已存在' };
+            }
+            const user = userRepo.createUser(username, password, email);
+            return { success: true, user };
+        }
+        catch (error) {
+            return { success: false, error: String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('auth:login', async (_event, username, password) => {
+        try {
+            const user = userRepo.verifyPassword(username, password);
+            if (!user) {
+                return { success: false, error: '用户名或密码错误' };
+            }
+            return { success: true, user };
+        }
+        catch (error) {
+            return { success: false, error: String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('auth:getUser', async (_event, userId) => {
+        return userRepo.findById(userId);
+    });
+    electron_1.ipcMain.handle('auth:listUsers', async () => {
+        return userRepo.listUsers();
+    });
+    electron_1.ipcMain.handle('auth:changePassword', async (_event, userId, newPassword) => {
+        return userRepo.updatePassword(userId, newPassword);
+    });
+    // ---- 计划 CRUD ----
+    electron_1.ipcMain.handle('plan:create', async (_event, data) => {
+        return planRepo.createPlan(data);
+    });
+    electron_1.ipcMain.handle('plan:list', async (_event, userId) => {
+        return planRepo.findAllByUserId(userId);
+    });
+    electron_1.ipcMain.handle('plan:get', async (_event, id) => {
+        return planRepo.findById(id);
+    });
+    electron_1.ipcMain.handle('plan:update', async (_event, id, data) => {
+        return planRepo.updatePlan(id, data);
+    });
+    electron_1.ipcMain.handle('plan:delete', async (_event, id) => {
+        return planRepo.deletePlan(id);
+    });
+    // ---- 任务 CRUD ----
+    electron_1.ipcMain.handle('task:create', async (_event, data) => {
+        return taskRepo.createTask(data);
+    });
+    electron_1.ipcMain.handle('task:list', async (_event, userId) => {
+        return taskRepo.findAllByUserId(userId);
+    });
+    electron_1.ipcMain.handle('task:get', async (_event, id) => {
+        return taskRepo.findById(id);
+    });
+    electron_1.ipcMain.handle('task:update', async (_event, id, data) => {
+        return taskRepo.updateTask(id, data);
+    });
+    electron_1.ipcMain.handle('task:delete', async (_event, id) => {
+        return taskRepo.deleteTask(id);
+    });
+    electron_1.ipcMain.handle('task:updateStatus', async (_event, id, status) => {
+        return taskRepo.updateTaskStatus(id, status);
+    });
+    electron_1.ipcMain.handle('task:getByDate', async (_event, userId, date) => {
+        return taskRepo.findByDate(userId, date);
+    });
+    electron_1.ipcMain.handle('task:getByDateRange', async (_event, userId, startDate, endDate) => {
+        return taskRepo.findByDateRange(userId, startDate, endDate);
+    });
+    electron_1.ipcMain.handle('task:getStats', async (_event, userId) => {
+        return taskRepo.getTaskStats(userId);
+    });
+    // ---- 日程 CRUD ----
+    electron_1.ipcMain.handle('schedule:create', async (_event, data) => {
+        return scheduleRepo.createSchedule(data);
+    });
+    electron_1.ipcMain.handle('schedule:list', async (_event, userId) => {
+        return scheduleRepo.findAllByUserId(userId);
+    });
+    electron_1.ipcMain.handle('schedule:get', async (_event, id) => {
+        return scheduleRepo.findById(id);
+    });
+    electron_1.ipcMain.handle('schedule:update', async (_event, id, data) => {
+        return scheduleRepo.updateSchedule(id, data);
+    });
+    electron_1.ipcMain.handle('schedule:delete', async (_event, id) => {
+        return scheduleRepo.deleteSchedule(id);
+    });
+    electron_1.ipcMain.handle('schedule:getByDate', async (_event, userId, date) => {
+        return scheduleRepo.findByDate(userId, date);
+    });
+    electron_1.ipcMain.handle('schedule:getByDateRange', async (_event, userId, startDate, endDate) => {
+        return scheduleRepo.findByDateRange(userId, startDate, endDate);
+    });
+    // ---- 签到 ----
+    electron_1.ipcMain.handle('streak:get', async (_event, userId) => {
+        return streakRepo.findByUserId(userId);
+    });
+    electron_1.ipcMain.handle('streak:checkIn', async (_event, userId) => {
+        return streakRepo.checkIn(userId);
+    });
+    // ---- 日志 ----
+    electron_1.ipcMain.handle('log:upsert', async (_event, data) => {
+        return logRepo.upsertLog(data);
+    });
+    electron_1.ipcMain.handle('log:list', async (_event, userId) => {
+        return logRepo.findByUserId(userId);
+    });
+    electron_1.ipcMain.handle('log:getByDate', async (_event, userId, date) => {
+        return logRepo.findByUserAndDate(userId, date);
+    });
+    electron_1.ipcMain.handle('log:getByDateRange', async (_event, userId, startDate, endDate) => {
+        return logRepo.findByDateRange(userId, startDate, endDate);
+    });
+    electron_1.ipcMain.handle('log:delete', async (_event, id) => {
+        return logRepo.deleteLog(id);
+    });
+    // ---- 备份/导入导出 ----
+    electron_1.ipcMain.handle('backup:export', async () => {
+        return (0, backup_1.exportBackup)();
+    });
+    electron_1.ipcMain.handle('backup:import', async () => {
+        return (0, backup_1.importBackup)();
+    });
+    // ---- 数据迁移 ----
+    electron_1.ipcMain.handle('migration:fromLocalStorage', async () => {
+        if (!mainWindow)
+            return { success: false, error: '主窗口未创建' };
+        return (0, migration_1.migrateFromLocalStorage)(mainWindow);
+    });
 }
 // ────────────────────────────────────────────
 // 应用生命周期
 // ────────────────────────────────────────────
-electron_1.app.whenReady().then(() => {
+electron_1.app.whenReady().then(async () => {
+    // 初始化本地数据库
+    try {
+        await (0, index_1.initDatabase)();
+        console.log('[App] 本地数据库初始化成功');
+    }
+    catch (error) {
+        console.error('[App] 本地数据库初始化失败:', error);
+    }
     createWindow();
+    createMiniAssistantWindow();
     setupTray();
     setupGlobalShortcuts();
     setupIPC();
@@ -430,6 +806,11 @@ electron_1.app.on('will-quit', () => {
     if (tray) {
         tray.destroy();
         tray = null;
+    }
+    // 确保迷你窗口正常关闭
+    if (miniAssistantWindow && !miniAssistantWindow.isDestroyed()) {
+        miniAssistantWindow.destroy();
+        miniAssistantWindow = null;
     }
 });
 // 安全：禁止新窗口创建

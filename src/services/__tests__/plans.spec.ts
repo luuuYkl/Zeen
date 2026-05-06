@@ -184,7 +184,8 @@ describe("计划创建校验测试", () => {
         plan_id: planId,
         user_id: 1,
         title: "测试任务",
-        task_date: "2024-01-15",
+        start_date: "2024-01-15",
+        end_date: "2024-01-15",
       };
 
       expect(taskPayload.plan_id).toBe(planId);
@@ -269,7 +270,8 @@ describe("计划创建校验测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "每日锻炼",
-        task_date: "2024-01-01",
+        start_date: "2024-01-01",
+        end_date: "2024-01-01",
         repeat_type: "daily",
         repeat_end_date: "2024-01-05",
       };
@@ -277,8 +279,8 @@ describe("计划创建校验测试", () => {
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(5); // 1月1日到1月5日共5天
-      expect(payloads[0].task_date).toBe("2024-01-01");
-      expect(payloads[4].task_date).toBe("2024-01-05");
+      expect(payloads[0].start_date).toBe("2024-01-01");
+      expect(payloads[4].start_date).toBe("2024-01-05");
     });
 
     it("应该正确生成每月重复任务", () => {
@@ -286,7 +288,8 @@ describe("计划创建校验测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "月度总结",
-        task_date: "2024-01-31",
+        start_date: "2024-01-31",
+        end_date: "2024-01-31",
         repeat_type: "monthly",
         repeat_end_date: "2024-03-31",
       };
@@ -294,9 +297,9 @@ describe("计划创建校验测试", () => {
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(3); // 1月、2月、3月各一次
-      expect(payloads[0].task_date).toBe("2024-01-31");
-      expect(payloads[1].task_date).toBe("2024-02-29"); // 2024年2月有29天（闰年）
-      expect(payloads[2].task_date).toBe("2024-03-31"); // 修复后：31日是3月的有效日期
+      expect(payloads[0].start_date).toBe("2024-01-31");
+      expect(payloads[1].start_date).toBe("2024-02-29"); // 2024年2月有29天（闰年）
+      expect(payloads[2].start_date).toBe("2024-03-31"); // 修复后：31日是3月的有效日期
     });
 
     it("应该处理没有重复的情况", () => {
@@ -304,14 +307,15 @@ describe("计划创建校验测试", () => {
         plan_id: 1,
         user_id: 1,
         title: "一次性任务",
-        task_date: "2024-01-15",
+        start_date: "2024-01-15",
+        end_date: "2024-01-15",
         repeat_type: "none",
       };
 
       const payloads = generateRepeatTaskPayloads(basePayload);
 
       expect(payloads).toHaveLength(1);
-      expect(payloads[0].task_date).toBe("2024-01-15");
+      expect(payloads[0].start_date).toBe("2024-01-15");
       expect(payloads[0].repeat_type).toBe("none");
     });
   });
