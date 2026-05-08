@@ -218,7 +218,7 @@ defineExpose({
   top: 100%;
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: var(--z-scaffold);
   margin-top: var(--space-2);
   padding: var(--space-4);
   background: var(--bg-card);

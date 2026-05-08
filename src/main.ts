@@ -43,11 +43,9 @@ window.addEventListener('unhandledrejection', (event) => {
   console.error('[Unhandled Rejection]', event.reason);
 });
 
-// 初始化AI复盘定时任务（每日凌晨4点自动执行，复盘前一天数据）
-initAIReviewScheduler();
-
-// 调试：打印注册路由（此处应该能看到 /plan/:id/tasks）
-console.log(
-  "Registered routes:",
-  router.getRoutes().map((r) => ({ name: r.name, path: r.path })),
-);
+// 延迟初始化非关键任务，避免阻塞首屏渲染
+if ('requestIdleCallback' in window) {
+  requestIdleCallback(() => initAIReviewScheduler(), { timeout: 5000 });
+} else {
+  setTimeout(initAIReviewScheduler, 2000);
+}

@@ -34,7 +34,7 @@ export default defineConfig({
     // 代码分割策略
     rollupOptions: {
       output: {
-        // 手动分割代码块
+        // 手动分割代码块 — 将大型依赖隔离到独立 chunk，提升缓存命中率
         manualChunks: {
           'vue-vendor': ['vue', 'vue-router', 'pinia'],
           'arco-design': ['@arco-design/web-vue'],
@@ -72,7 +72,12 @@ export default defineConfig({
     
     // 启用 CSS 代码分割
     cssCodeSplit: true,
-    
+
+    // 模块预加载 polyfill（兼容旧浏览器）
+    modulePreload: {
+      polyfill: true,
+    },
+
     // 块大小警告限制
     chunkSizeWarningLimit: 1000,
   },

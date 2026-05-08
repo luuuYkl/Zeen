@@ -109,7 +109,6 @@ class LocalStorageService {
   private migrateData<T>(oldData: StorageData<T>): StorageData<T> | null {
     // 目前版本为 1，无需迁移
     // 未来版本升级时可在此添加迁移逻辑
-    console.log("[LocalStorage] 数据版本迁移:", oldData.version, "->", this.config.version);
     return {
       ...oldData,
       version: this.config.version,
@@ -230,7 +229,7 @@ class LocalStorageService {
     }
 
     keysToRemove.forEach((key) => localStorage.removeItem(key));
-    console.log("[LocalStorage] 已清空所有数据");
+    // 数据已清空
   }
 
   /**
@@ -260,7 +259,7 @@ class LocalStorageService {
     for (const [key, value] of Object.entries(data)) {
       await this.set(key, value);
     }
-    console.log("[LocalStorage] 数据导入完成");
+    // 数据导入完成
   }
 
   /**

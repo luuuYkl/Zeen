@@ -175,7 +175,7 @@ function goBack() {
 
 function clearForm() {
   // 清空表单逻辑 - 通过 ref 调用子组件方法或重置状态
-  console.log('清空表单');
+  // 清空表单
 }
 
 function dismissContext() {

@@ -9,7 +9,7 @@
     <section v-if="schedules.length > 0" class="section">
       <h3 class="section-title">日程</h3>
       <ul class="list">
-        <li v-for="s in schedules" :key="'s' + s.id" class="item">
+        <li v-for="s in schedules" :key="'s' + s.id" class="item item-schedule">
           <!-- 左列：时间 -->
           <div class="time-col">
             <span v-if="s.start_time">{{ s.start_time }}</span>
@@ -60,7 +60,7 @@
         >
       </h3>
       <ul class="list">
-        <li v-for="t in tasks" :key="'t' + t.id" class="item">
+        <li v-for="t in tasks" :key="'t' + t.id" class="item" :class="'status-' + t.status">
           <!-- 左列：日期 -->
           <div class="time-col">
             <span>{{ formatDate(t.start_date) }}</span>
@@ -245,11 +245,45 @@ function open(id: number) {
   display: grid;
   grid-template-columns: 56px 1fr;
   column-gap: 12px;
-  padding: 12px 0;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
-.item + .item {
-  border-top: 1px solid var(--border-soft, var(--border-subtle));
+.item:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* 日程项：琥珀色毛玻璃 */
+.item-schedule {
+  background: rgba(250, 204, 21, 0.08);
+}
+.item-schedule:hover {
+  background: rgba(250, 204, 21, 0.12);
+}
+
+/* 任务状态色 */
+.status-done {
+  background: rgba(16, 185, 129, 0.08);
+}
+.status-done:hover {
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.status-pending {
+  background: rgba(99, 102, 241, 0.08);
+}
+.status-pending:hover {
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.status-missed {
+  background: rgba(239, 68, 68, 0.08);
+}
+.status-missed:hover {
+  background: rgba(239, 68, 68, 0.12);
 }
 
 /* 时间/日期列：左对齐，等宽数字，弱颜色 */
@@ -339,27 +373,28 @@ function open(id: number) {
 }
 
 .tag {
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--ai-main);
   font-size: 11px;
   border-radius: 6px;
   padding: 2px 6px;
+  backdrop-filter: blur(4px);
 }
 .tag.done {
-  background: rgba(16, 185, 129, 0.1);
+  background: rgba(16, 185, 129, 0.15);
   color: var(--color-success);
 }
 .tag.pending {
-  background: rgba(234, 179, 8, 0.12);
+  background: rgba(234, 179, 8, 0.15);
   color: var(--color-warning);
 }
 .tag.missed {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(239, 68, 68, 0.15);
   color: var(--color-danger);
 }
 .tag.schedule-tag {
-  background: rgba(250, 204, 21, 0.15);
-  color: #d97706;
+  background: rgba(250, 204, 21, 0.2);
+  color: #fbbf24;
 }
 
 /* 详情按钮 */

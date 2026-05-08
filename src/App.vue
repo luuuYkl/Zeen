@@ -141,7 +141,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch, ref, nextTick } from "vue";
+import { computed, onMounted, watch, ref, nextTick, defineAsyncComponent } from "vue";
 import { useUserStore } from "@/store/user";
 import { useFocusStore } from "@/store/focus";
 import { useRoute, useRouter } from "vue-router";
@@ -156,12 +156,18 @@ import {
   IconUser,
 } from "@arco-design/web-vue/es/icon";
 
-// 专注模式组件
-import FocusTaskSelector from "@/components/focus/FocusTaskSelector.vue";
+// 专注模式组件 — 异步加载，减少首屏负担
+const FocusTaskSelector = defineAsyncComponent(
+  () => import("@/components/focus/FocusTaskSelector.vue")
+);
 
-// 桌面快捷助手
-import DesktopAssistant from "@/components/common/DesktopAssistant/DesktopAssistant.vue";
-import MiniAssistant from "@/components/common/DesktopAssistant/MiniAssistant.vue";
+// 桌面快捷助手 — 异步加载，仅在特定模式渲染
+const DesktopAssistant = defineAsyncComponent(
+  () => import("@/components/common/DesktopAssistant/DesktopAssistant.vue")
+);
+const MiniAssistant = defineAsyncComponent(
+  () => import("@/components/common/DesktopAssistant/MiniAssistant.vue")
+);
 
 // 移动端断点
 const MOBILE_BREAKPOINT = 768;
@@ -213,17 +219,24 @@ function goProfile() {
   router.push("/user/profile");
 }
 
+// 路由变化时聚焦到主内容区域（在 setup 顶层注册，避免重复）
+router.afterEach(() => {
+  nextTick(() => {
+    if (mainContent.value) {
+      mainContent.value.focus();
+    }
+  });
+});
+
 // 应用启动时初始化主题和恢复用户状态
 onMounted(async () => {
   userStore.initTheme();
 
   // 尝试恢复用户登录状态
   try {
-    console.log("[App] 尝试恢复用户登录状态...");
-    const user = await userStore.restore();
-    console.log("[App] 用户状态恢复结果:", user);
+    await userStore.restore();
   } catch (e) {
-    console.warn("[App] 用户状态恢复失败:", e);
+    // 静默处理恢复失败
   }
 
   // 监听 Electron 主进程的登录要求事件
@@ -234,15 +247,6 @@ onMounted(async () => {
     };
     (window as any).electronAPI.onRequireLogin(handler);
   }
-
-  // 路由变化时聚焦到主内容区域
-  router.afterEach(() => {
-    nextTick(() => {
-      if (mainContent.value) {
-        mainContent.value.focus();
-      }
-    });
-  });
 });
 
 // 监视主题变化并应用到DOM

@@ -139,7 +139,7 @@ const timeText = computed(() => {
 /* Tooltip 样式 */
 .event-tooltip-global {
   position: fixed;
-  z-index: 10000;
+  z-index: var(--z-tooltip);
   pointer-events: none;
   max-width: 320px;
   min-width: 200px;

@@ -89,9 +89,7 @@ export const useAIReviewStore = defineStore("ai-review", () => {
       // 保存到本地存储，便于刷新后恢复
       saveReviewToStorage(review);
 
-      console.log(
-        `[AI Review] ${request.period} review generated successfully`,
-      );
+      // 复盘生成成功
       return review;
     } catch (err) {
       const message = err instanceof Error ? err.message : "生成复盘失败";
@@ -128,7 +126,7 @@ export const useAIReviewStore = defineStore("ai-review", () => {
         todayReview.value = data.today || null;
         weekReview.value = data.week || null;
         monthReview.value = data.month || null;
-        console.log("[AI Review] Reviews loaded from storage");
+        // 复盘已从存储加载
       }
     } catch (err) {
       console.warn("[AI Review] Failed to load reviews from storage:", err);

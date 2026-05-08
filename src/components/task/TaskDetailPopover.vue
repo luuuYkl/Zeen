@@ -327,7 +327,7 @@ function getProgressClass(progress: number): string {
   flex-direction: column;
   gap: 12px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  z-index: 1000;
+  z-index: var(--z-dropdown);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }

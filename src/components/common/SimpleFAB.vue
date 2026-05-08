@@ -16,17 +16,14 @@ const router = useRouter()
 const showMenu = ref(false)
 
 function testClick() {
-  console.log('测试按钮被点击')
   showMenu.value = !showMenu.value
 }
 
 function goToPlan() {
-  console.log('导航到创建计划页面')
   router.push('/plan/create')
 }
 
 function goToSchedule() {
-  console.log('导航到日程页面')
   router.push('/schedule')
 }
 </script>
@@ -36,7 +33,7 @@ function goToSchedule() {
   position: absolute;
   bottom: 100px;
   right: 20px;
-  z-index: 1000;
+  z-index: var(--z-dropdown);
 }
 
 .menu {

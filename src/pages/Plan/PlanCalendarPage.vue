@@ -373,7 +373,7 @@ function toggleViewMode() {
 
 function jumpToPhase(phase: any) {
   // 跳转到指定阶段的日期
-  console.log('跳转到阶段:', phase.title);
+  // 跳转到阶段
 }
 
 async function toggleTaskStatus(taskId: number) {

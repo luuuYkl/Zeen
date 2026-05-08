@@ -362,7 +362,7 @@ async function toggleTaskStatus(taskId: number) {
 
 function applyAiSuggestions() {
   // 应用AI建议的逻辑
-  console.log('应用AI建议');
+  // 应用AI建议
 }
 
 async function refreshAiInsight() {

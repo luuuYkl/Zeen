@@ -173,7 +173,6 @@ export class NotificationService {
     }, delay);
 
     this.reminders.set(id, timerId);
-    console.log(`提醒已调度: ${id} (${delay}ms后)`);
   }
 
   /**
@@ -184,7 +183,6 @@ export class NotificationService {
     if (timerId) {
       clearTimeout(timerId);
       this.reminders.delete(id);
-      console.log(`提醒已清除: ${id}`);
     }
   }
 
@@ -196,7 +194,6 @@ export class NotificationService {
       clearTimeout(timerId);
     });
     this.reminders.clear();
-    console.log("所有提醒已清除");
   }
 
   /**
@@ -218,7 +215,6 @@ export class NotificationService {
    */
   private triggerReminderCallback(id: string): void {
     // 可以在这里添加自定义回调逻辑
-    console.log(`提醒触发: ${id}`);
   }
 }
 

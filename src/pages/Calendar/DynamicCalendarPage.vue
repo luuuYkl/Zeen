@@ -913,4 +913,142 @@ watch(selectedPlanId, (newPlanId) => {
 .desktop-plan-selector {
   display: block;
 }
+
+/* 移动端响应式适配 */
+@media (max-width: 768px) {
+  .calendar-container {
+    padding: 0 var(--space-3);
+    height: auto;
+  }
+
+  .sticky-toolbar {
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    top: var(--header-height, 64px);
+  }
+
+  .nav-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .view-controls {
+    width: 100%;
+  }
+
+  .view-toggle {
+    width: 100%;
+  }
+
+  .calendar-view {
+    padding: var(--space-3);
+    min-height: auto;
+  }
+
+  /* 月视图移动端 */
+  .month-view {
+    padding: var(--space-2);
+  }
+
+  .calendar-day {
+    min-height: auto;
+    aspect-ratio: auto;
+    padding: var(--space-1);
+  }
+
+  .day-number {
+    font-size: 12px;
+  }
+
+  .event-indicator {
+    width: 4px;
+    height: 4px;
+  }
+
+  .more-events {
+    font-size: 9px;
+  }
+
+  /* 周视图移动端 */
+  .week-view {
+    padding: var(--space-2);
+  }
+
+  .week-header {
+    gap: var(--space-1);
+  }
+
+  .week-day-header {
+    padding: var(--space-1);
+  }
+
+  .day-name {
+    font-size: 10px;
+  }
+
+  .day-date {
+    font-size: 12px;
+  }
+
+  .week-content {
+    min-height: auto;
+    gap: var(--space-1);
+  }
+
+  .week-event {
+    font-size: 10px;
+    padding: var(--space-1);
+  }
+
+  .event-time {
+    font-size: 9px;
+  }
+
+  .event-title {
+    font-size: 10px;
+  }
+
+  /* 日视图移动端 */
+  .day-view {
+    padding: var(--space-3);
+  }
+
+  .day-content {
+    grid-template-columns: 60px 1fr;
+    gap: var(--space-2);
+  }
+
+  .time-slot {
+    height: 60px;
+    font-size: 11px;
+    padding: var(--space-1);
+  }
+
+  .events-column {
+    min-height: auto;
+  }
+
+  .day-header h3 {
+    font-size: 16px;
+  }
+
+  /* 抽屉移动端 */
+  .day-drawer {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: 60vh;
+    transform: translateY(100%);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    z-index: var(--z-modal);
+  }
+
+  .day-drawer.drawer-open {
+    transform: translateY(0);
+  }
+}
 </style>

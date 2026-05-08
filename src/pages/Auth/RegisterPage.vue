@@ -394,5 +394,34 @@ function goLogin() {
   text-decoration: underline;
 }
 
-/* 桌面端固定布局 - 无响应式适配 */
+/* 移动端响应式适配 */
+@media (max-width: 768px) {
+  .auth-page {
+    padding: 0;
+    background: var(--bg-page);
+  }
+
+  .auth-container {
+    max-width: 100%;
+    border-radius: 0;
+    min-height: 100vh;
+    box-shadow: none;
+  }
+
+  .auth-form {
+    padding: 1.5rem;
+  }
+
+  .form-wrapper {
+    max-width: 100%;
+  }
+
+  .form-title {
+    font-size: 1.5rem;
+  }
+
+  .checkbox-label {
+    font-size: 0.85rem;
+  }
+}
 </style>

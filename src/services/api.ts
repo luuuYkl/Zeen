@@ -65,10 +65,14 @@ const DEFAULT_STREAKS: Streak[] = [
 function loadFromStorage<T>(key: string, defaultValue: T): T {
   const stored = getStorageSync<T>(key);
   if (stored) {
-    console.log(`[Mock API] 从本地存储加载 ${key}:`, stored);
+    if (APP_CONFIG.DEBUG_MODE) {
+      console.log(`[Mock API] 从本地存储加载 ${key}:`, stored);
+    }
     return stored;
   }
-  console.log(`[Mock API] 使用默认数据 ${key}:`, defaultValue);
+  if (APP_CONFIG.DEBUG_MODE) {
+    console.log(`[Mock API] 使用默认数据 ${key}:`, defaultValue);
+  }
   return defaultValue;
 }
 
@@ -79,7 +83,9 @@ function loadFromStorage<T>(key: string, defaultValue: T): T {
  */
 function saveToStorage<T>(key: string, data: T): void {
   setStorageSync(key, data);
-  console.log(`[Mock API] 已保存到本地存储 ${key}`);
+  if (APP_CONFIG.DEBUG_MODE) {
+    console.log(`[Mock API] 已保存到本地存储 ${key}`);
+  }
 }
 
 // 初始化 Mock 数据（从本地存储加载或使用默认值）
@@ -126,14 +132,16 @@ const mockAPI: APIInterface = {
 
   /** 登录验证 */
   async login(username: string, _password: string): Promise<User> {
-    console.log("[Mock API] Login attempt for username:", username);
-    console.log("[Mock API] Current mockUsers:", mockUsers.value);
+    if (APP_CONFIG.DEBUG_MODE) {
+      console.log("[Mock API] Login attempt for username:", username);
+    }
     const user = mockUsers.value.find((u) => u.username === username);
     if (!user) {
-      console.error("[Mock API] User not found:", username);
       throw new Error("用户名不存在");
     }
-    console.log("[Mock API] Login successful:", user);
+    if (APP_CONFIG.DEBUG_MODE) {
+      console.log("[Mock API] Login successful:", user);
+    }
     return { ...user };
   },
 
@@ -182,8 +190,9 @@ const mockAPI: APIInterface = {
       created_at: new Date().toISOString(),
     };
     mockPlans.value.push(newPlan);
-    console.log("[Mock API] 计划已创建:", newPlan);
-    console.log("[Mock API] 当前所有计划:", mockPlans.value);
+    if (APP_CONFIG.DEBUG_MODE) {
+      console.log("[Mock API] 计划已创建:", newPlan);
+    }
     return newPlan;
   },
 

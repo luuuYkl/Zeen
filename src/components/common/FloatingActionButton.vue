@@ -69,11 +69,8 @@ const planButton = ref<HTMLButtonElement | null>(null)
 const scheduleButton = ref<HTMLButtonElement | null>(null)
 
 function toggleMenu(event: Event) {
-  console.log('[FAB] toggleMenu called, isOpen:', isOpen.value)
-  console.log('[FAB] Event:', event)
   event.stopPropagation()
   isOpen.value = !isOpen.value
-  console.log('[FAB] isOpen now:', isOpen.value)
 }
 
 function closeMenu() {
@@ -84,38 +81,18 @@ function closeMenu() {
 }
 
 function handleAction(action: 'plan' | 'schedule', event?: Event) {
-  console.log('[FAB] handleAction called with:', action)
-  console.log('[FAB] Event object:', event)
-  
   if (event) {
     event.stopPropagation()
-    console.log('[FAB] Event stopped propagation')
   }
   
   isOpen.value = false
-  console.log('[FAB] Menu closed')
   
   // 使用setTimeout确保状态更新完成后再导航
   setTimeout(() => {
-    // 先尝试简单的导航测试
     if (action === 'plan') {
-      console.log('[FAB] Navigating to /plan/create')
-      try {
-        const result = router.push('/plan/create')
-        console.log('[FAB] Navigation result:', result)
-        console.log('[FAB] Current route:', router.currentRoute.value.fullPath)
-      } catch (error) {
-        console.error('[FAB] Navigation failed:', error)
-      }
+      router.push('/plan/create')
     } else {
-      console.log('[FAB] Navigating to /schedule')
-      try {
-        const result = router.push('/schedule')
-        console.log('[FAB] Navigation result:', result)
-        console.log('[FAB] Current route:', router.currentRoute.value.fullPath)
-      } catch (error) {
-        console.error('[FAB] Navigation failed:', error)
-      }
+      router.push('/schedule')
     }
   }, 100)
 }
@@ -172,7 +149,7 @@ onUnmounted(() => {
   position: absolute;
   bottom: calc(var(--bottom-nav-height, 64px) + 16px);
   right: 16px;
-  z-index: var(--z-fixed);
+  z-index: var(--z-elevated);
 }
 
 /* 主按钮 */
@@ -193,7 +170,7 @@ onUnmounted(() => {
   font-weight: 500;
   font-size: 16px;
   position: relative;
-  z-index: 2;
+  z-index: var(--z-elevated);
 }
 
 .fab-main:hover {
@@ -243,12 +220,12 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--bg-glass, rgba(255, 255, 255, 0.12));
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--border-glass, rgba(255, 255, 255, 0.15));
   min-width: 120px;
-  z-index: 1;
+  z-index: var(--z-base);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }

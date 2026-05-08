@@ -842,7 +842,7 @@ onMounted(async () => {
   gap: var(--space-3);
   background: rgba(var(--bg-page-rgb, 255, 255, 255), 0.7);
   backdrop-filter: blur(2px);
-  z-index: 10;
+  z-index: var(--z-header);
   border-radius: var(--radius-lg);
 }
 

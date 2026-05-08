@@ -2783,7 +2783,7 @@ onMounted(async () => {
     border-top: 1px solid var(--border-main);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     box-shadow: var(--shadow-lg);
-    z-index: 100;
+    z-index: var(--z-scaffold);
     animation: detail-slide-up 0.3s var(--ease-out);
   }
 

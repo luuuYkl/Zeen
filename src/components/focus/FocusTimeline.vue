@@ -276,7 +276,7 @@ onMounted(() => {
   right: var(--space-2);
   display: flex;
   align-items: center;
-  z-index: 10;
+  z-index: var(--z-header);
   transform: translateY(-50%);
   pointer-events: none;
 }

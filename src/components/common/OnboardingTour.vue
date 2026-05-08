@@ -292,14 +292,14 @@ onUnmounted(() => {
 .onboarding-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-onboarding);
   pointer-events: auto;
 }
 
 /* 高亮遮罩 */
 .highlight-mask {
   position: fixed;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--overlay-bg, rgba(0, 0, 0, 0.65));
   pointer-events: auto;
   transition: all 0.3s ease;
 }
@@ -327,11 +327,11 @@ onUnmounted(() => {
 /* 高亮边框 */
 .highlight-box {
   position: fixed;
-  border: 2px solid var(--primary, #2563eb);
+  border: 2px solid var(--primary);
   border-radius: 8px;
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15), 0 0 20px rgba(37, 99, 235, 0.3);
   pointer-events: none;
-  z-index: 1;
+  z-index: var(--z-base);
   animation: highlight-pulse 2s ease-in-out infinite;
 }
 
@@ -347,9 +347,9 @@ onUnmounted(() => {
 /* 浮动提示卡片 */
 .onboarding-tooltip {
   position: fixed;
-  z-index: 2;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-subtle, #e5e7eb);
+  z-index: var(--z-elevated);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 16px 20px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
@@ -361,8 +361,8 @@ onUnmounted(() => {
   position: absolute;
   width: 12px;
   height: 12px;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-subtle, #e5e7eb);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   transform: rotate(45deg);
 }
 
@@ -408,8 +408,8 @@ onUnmounted(() => {
 .step-number {
   font-size: 12px;
   font-weight: 600;
-  color: var(--primary, #2563eb);
-  background: var(--primary-subtle, rgba(37, 99, 235, 0.1));
+  color: var(--primary);
+  background: var(--primary-subtle);
   padding: 2px 10px;
   border-radius: 20px;
 }
@@ -418,26 +418,26 @@ onUnmounted(() => {
   background: none;
   border: none;
   font-size: 16px;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted);
   cursor: pointer;
   padding: 4px;
   line-height: 1;
 }
 
 .tooltip-close:hover {
-  color: var(--text-main, #1f2937);
+  color: var(--text-main);
 }
 
 .tooltip-title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-main, #1f2937);
+  color: var(--text-main);
   margin: 0 0 8px 0;
 }
 
 .tooltip-content {
   font-size: 14px;
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
   line-height: 1.6;
   margin: 0 0 16px 0;
 }
@@ -462,8 +462,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.65);
-  z-index: 2;
+  background: var(--overlay-bg, rgba(0, 0, 0, 0.65));
+  z-index: var(--z-elevated);
 }
 
 .onboarding-card {
@@ -485,13 +485,13 @@ onUnmounted(() => {
 .step-title {
   font-size: 22px;
   font-weight: 700;
-  color: var(--text-main, #1f2937);
+  color: var(--text-main);
   margin: 0 0 12px 0;
 }
 
 .step-content {
   font-size: 15px;
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
   line-height: 1.6;
   margin: 0 0 24px 0;
 }
@@ -507,20 +507,20 @@ onUnmounted(() => {
   background: none;
   border: none;
   font-size: 13px;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted);
   cursor: pointer;
   margin-top: 16px;
   text-decoration: underline;
 }
 
 .skip-link:hover {
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
 }
 
 /* 按钮 */
 .btn-primary {
-  background: var(--primary, #2563eb);
-  color: #fff;
+  background: var(--primary);
+  color: var(--text-inverse, #fff);
   border: none;
   border-radius: 8px;
   padding: 8px 20px;
@@ -531,13 +531,13 @@ onUnmounted(() => {
 }
 
 .btn-primary:hover {
-  background: var(--primary-hover, #1d4ed8);
+  background: var(--primary-hover);
   transform: translateY(-1px);
 }
 
 .btn-secondary {
-  background: var(--bg-elevated, #f3f4f6);
-  color: var(--text-main, #1f2937);
+  background: var(--bg-elevated);
+  color: var(--text-main);
   border: 1px solid var(--border-subtle, #e5e7eb);
   border-radius: 8px;
   padding: 8px 20px;
@@ -548,7 +548,7 @@ onUnmounted(() => {
 }
 
 .btn-secondary:hover {
-  background: var(--bg-main, #e5e7eb);
+  background: var(--bg-main);
 }
 
 .btn-text {

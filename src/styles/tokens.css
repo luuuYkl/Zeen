@@ -118,6 +118,11 @@
   --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.04);
   
   /* 🎯 Z轴层级 */
+  --z-base: 1;
+  --z-elevated: 2;
+  --z-content: 5;
+  --z-header: 10;
+  --z-scaffold: 100;
   --z-dropdown: 1000;
   --z-sticky: 1020;
   --z-fixed: 1030;
@@ -125,6 +130,8 @@
   --z-modal: 1050;
   --z-popover: 1060;
   --z-tooltip: 1070;
+  --z-onboarding: 9999;
+  --z-exit-button: 10000;
   
   /* 🎨 六层颜色架构 - Brand 层（纯蓝色系 - 力量感更强）*/
   /* 状态矩阵：常规 -> 悬浮 -> 点击 */
@@ -289,6 +296,11 @@ html:not([data-theme]) {
   --focus-scrollbar-hover: rgba(255, 255, 255, 0.25);
   --focus-current-time: #ef4444;
   --focus-current-time-glow: rgba(239, 68, 68, 0.4);
+  --focus-pause-accent: #fbbf24;
+  --focus-pause-accent-hover: #f59e0b;
+  --focus-pause-text: #1f2937;
+  --focus-break-accent: #34d399;
+  --focus-break-accent-hover: #10b981;
 }
 
 /* ========================================
@@ -412,4 +424,9 @@ html[data-theme='light'] {
   --focus-scrollbar-hover: rgba(255, 255, 255, 0.30);
   --focus-current-time: #ef4444;
   --focus-current-time-glow: rgba(239, 68, 68, 0.4);
+  --focus-pause-accent: #f59e0b;
+  --focus-pause-accent-hover: #d97706;
+  --focus-pause-text: #1f2937;
+  --focus-break-accent: #10b981;
+  --focus-break-accent-hover: #059669;
 }

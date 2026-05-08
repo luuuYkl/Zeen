@@ -343,7 +343,7 @@ onUnmounted(() => {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1000;
+  z-index: var(--z-dropdown);
 }
 
 .focus-content {

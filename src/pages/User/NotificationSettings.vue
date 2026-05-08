@@ -832,7 +832,7 @@ setInterval(updatePendingRemindersCount, 5000);
   position: sticky;
   bottom: 0;
   background: var(--bg-card);
-  z-index: 10;
+  z-index: var(--z-header);
   padding: var(--space-4) var(--space-5);
   margin: 0 calc(-1 * var(--space-5));
   border-top: 1px solid var(--border-subtle);

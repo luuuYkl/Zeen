@@ -176,7 +176,7 @@ function goRegister() {
   grid-template-columns: 400px 1fr;
   max-width: 1000px;
   width: 100%;
-  background: white;
+  background: var(--bg-card);
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
@@ -189,7 +189,7 @@ function goRegister() {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgb(2, 2, 3);
+  color: var(--text-main);
 }
 
 .visual-content {
@@ -424,7 +424,7 @@ function goRegister() {
 }
 
 .divider-text {
-  background: white;
+  background: var(--bg-card);
   padding: 0 1rem;
   color: var(--text-secondary);
   font-size: 0.9rem;
@@ -468,5 +468,50 @@ function goRegister() {
   font-size: 1.25rem;
 }
 
-/* 桌面端固定布局 - 无响应式适配 */
+/* 移动端响应式适配 */
+@media (max-width: 768px) {
+  .auth-page {
+    padding: 0;
+    background: var(--bg-page);
+  }
+
+  .auth-container {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    border-radius: 0;
+    min-height: 100vh;
+    box-shadow: none;
+  }
+
+  .auth-visual {
+    display: none;
+  }
+
+  .auth-form {
+    padding: 1.5rem;
+  }
+
+  .form-wrapper {
+    max-width: 100%;
+  }
+
+  .form-title {
+    font-size: 1.5rem;
+  }
+
+  .social-login {
+    margin-top: 1.5rem;
+  }
+}
+
+/* 暗色主题下的登录页适配 */
+html[data-theme='dark'] .auth-container,
+html:not([data-theme]) .auth-container {
+  background: var(--bg-card);
+}
+
+html[data-theme='dark'] .divider-text,
+html:not([data-theme]) .divider-text {
+  background: var(--bg-card);
+}
 </style>

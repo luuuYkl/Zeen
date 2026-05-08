@@ -574,7 +574,7 @@ function getStatusClass(plan: any): string {
 .empty-icon-animated {
   font-size: 3rem;
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   animation: icon-float 3s ease-in-out infinite;
 }
 

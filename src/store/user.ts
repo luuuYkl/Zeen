@@ -13,6 +13,7 @@ import {
   setSecureAuthValue,
 } from "@/services/secure-storage";
 import { markFirstLogin } from "@/composables/useOnboarding";
+import { APP_CONFIG } from "@/config";
 
 /**
  * 用户 Store
@@ -198,8 +199,10 @@ export const useUserStore = defineStore("user", () => {
     }
     // 持久化到 localStorage
     localStorage.setItem("theme", theme.value);
-    // eslint-disable-next-line no-console
-    console.log("[Theme] 切换到:", theme.value);
+    if (APP_CONFIG.DEBUG_MODE) {
+      // eslint-disable-next-line no-console
+      console.log("[Theme] 切换到:", theme.value);
+    }
   }
 
   /**
@@ -210,8 +213,10 @@ export const useUserStore = defineStore("user", () => {
     const savedTheme =
       (localStorage.getItem("theme") as "dark" | "light") || "light";
     theme.value = savedTheme;
-    // eslint-disable-next-line no-console
-    console.log("[Theme] 初始化主题:", savedTheme);
+    if (APP_CONFIG.DEBUG_MODE) {
+      // eslint-disable-next-line no-console
+      console.log("[Theme] 初始化主题:", savedTheme);
+    }
   }
 
   // ========== 导出 ==========

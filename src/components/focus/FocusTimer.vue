@@ -192,11 +192,11 @@ function togglePause() {
 }
 
 .ring-bg {
-  stroke: var(--focus-ring-bg, rgba(255, 255, 255, 0.08));
+  stroke: var(--focus-ring-bg);
 }
 
 .ring-progress {
-  stroke: var(--focus-accent, #60a5fa);
+  stroke: var(--focus-accent);
   transition: stroke-dashoffset 1s linear;
 }
 
@@ -206,7 +206,7 @@ function togglePause() {
 
 /* 暂停时进度环变灰 */
 .focus-timer.paused .ring-progress.ring-frozen {
-  stroke: var(--focus-text-muted, rgba(229, 231, 235, 0.3));
+  stroke: var(--focus-text-muted);
   transition: stroke-dashoffset 0.3s ease, stroke 0.4s ease;
 }
 
@@ -224,36 +224,36 @@ function togglePause() {
 .timer-phase {
   font-size: 13px;
   font-weight: 500;
-  color: var(--focus-text-secondary, rgba(229, 231, 235, 0.6));
+  color: var(--focus-text-secondary);
   letter-spacing: 2px;
   text-transform: uppercase;
   transition: color 0.3s ease;
 }
 
 .focus-timer.paused .timer-phase {
-  color: var(--focus-text-muted, rgba(229, 231, 235, 0.4));
+  color: var(--focus-text-muted);
 }
 
 .timer-value {
   font-size: 64px;
   font-weight: 700;
-  color: var(--focus-timer, #f3f4f6);
+  color: var(--focus-timer);
   font-family: "SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: 2px;
   line-height: 1;
-  text-shadow: 0 0 30px var(--focus-timer-glow, rgba(96, 165, 250, 0.3));
+  text-shadow: 0 0 30px var(--focus-timer-glow);
   transition: color 0.4s ease, text-shadow 0.4s ease;
 }
 
 .timer-value.timer-frozen {
-  color: var(--focus-text-muted, rgba(229, 231, 235, 0.5));
+  color: var(--focus-text-muted);
   text-shadow: none;
 }
 
 .timer-cycle {
   font-size: 12px;
-  color: var(--focus-text-muted, rgba(229, 231, 235, 0.4));
+  color: var(--focus-text-muted);
 }
 
 /* 暂停提示 */
@@ -272,7 +272,7 @@ function togglePause() {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #fbbf24;
+  background: var(--focus-pause-accent);
 }
 
 @keyframes pause-blink {
@@ -292,22 +292,22 @@ function togglePause() {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border: 1px solid var(--focus-button-border, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--focus-button-border);
   border-radius: 50px;
-  color: var(--focus-text, #e5e7eb);
+  color: var(--focus-text);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   backdrop-filter: blur(10px);
-  background: var(--focus-button-bg, rgba(255, 255, 255, 0.06));
+  background: var(--focus-button-bg);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 .control-btn:hover {
-  background: var(--focus-button-hover-bg, rgba(255, 255, 255, 0.12));
-  border-color: var(--focus-button-hover-border, rgba(255, 255, 255, 0.2));
+  background: var(--focus-button-hover-bg);
+  border-color: var(--focus-button-hover-border);
   transform: translateY(-2px);
 }
 
@@ -327,7 +327,7 @@ function togglePause() {
 .text-btn {
   height: 40px;
   padding: 0 14px;
-  color: var(--focus-text-secondary, rgba(229, 231, 235, 0.7));
+  color: var(--focus-text-secondary);
   font-size: 13px;
 }
 
@@ -342,9 +342,9 @@ function togglePause() {
   height: 64px;
   padding: 0;
   border-radius: 50%;
-  background: var(--focus-accent, #60a5fa);
+  background: var(--focus-accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--focus-timer);
   box-shadow: 0 4px 16px rgba(96, 165, 250, 0.35);
 }
 
@@ -360,26 +360,26 @@ function togglePause() {
 
 /* 暂停状态的主按钮 */
 .main-btn.is-paused {
-  background: #fbbf24;
+  background: var(--focus-pause-accent);
   box-shadow: 0 4px 16px rgba(251, 191, 36, 0.35);
-  color: #1f2937;
+  color: var(--focus-pause-text);
 }
 
 .main-btn.is-paused:hover {
-  background: #f59e0b;
+  background: var(--focus-pause-accent-hover);
   box-shadow: 0 6px 24px rgba(251, 191, 36, 0.5);
 }
 
 /* 休息阶段主按钮颜色 */
 .phase-shortBreak .main-btn,
 .phase-longBreak .main-btn {
-  background: var(--focus-break-accent, #34d399);
+  background: var(--focus-break-accent);
   box-shadow: 0 4px 16px rgba(52, 211, 153, 0.35);
 }
 
 .phase-shortBreak .main-btn:hover,
 .phase-longBreak .main-btn:hover {
-  background: #10b981;
+  background: var(--focus-break-accent-hover);
   box-shadow: 0 6px 24px rgba(52, 211, 153, 0.5);
 }
 

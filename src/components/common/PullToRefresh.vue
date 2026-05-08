@@ -210,7 +210,7 @@ defineExpose({
   justify-content: center;
   overflow: hidden;
   transition: height 0.2s ease-out;
-  z-index: 10;
+  z-index: var(--z-header);
   pointer-events: none;
 }
 

@@ -1,22 +1,24 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import HomePage from "@/pages/Home/HomePage.vue";
-import PlanCreatePage from "@/pages/Plan/PlanCreatePage.vue";
-import PlanOverviewPage from "@/pages/Plan/PlanOverviewPage.vue";
-import DynamicCalendarPage from "@/pages/Calendar/DynamicCalendarPage.vue";
-import PlanTasksPage from "@/pages/Plan/PlanTasksPage.vue";
-import PlanCalendarPage from "@/pages/Plan/PlanCalendarPage.vue";
-import LogPage from "@/pages/Log/LogPage.vue";
-import TaskDetailPage from "@/pages/Task/TaskDetailPage.vue";
-import TaskEditPage from "@/pages/Task/TaskEditPage.vue";
-import TaskCreatePage from "@/pages/Task/TaskCreatePage.vue";
 import LoginPage from "@/pages/Auth/LoginPage.vue";
 import RegisterPage from "@/pages/Auth/RegisterPage.vue";
-import SchedulePage from "@/pages/Schedule/SchedulePage.vue";
-import ProfilePage from "@/pages/User/ProfilePage.vue";
-import NotificationSettings from "@/pages/User/NotificationSettings.vue";
-import FocusPage from "@/pages/Focus/FocusPage.vue";
-import FocusStatsPage from "@/pages/Focus/FocusStatsPage.vue";
 import { useUserStore } from "@/store/user";
+
+// 懒加载非首屏页面，减少初始 bundle 体积
+const PlanCreatePage = () => import("@/pages/Plan/PlanCreatePage.vue");
+const PlanOverviewPage = () => import("@/pages/Plan/PlanOverviewPage.vue");
+const DynamicCalendarPage = () => import("@/pages/Calendar/DynamicCalendarPage.vue");
+const PlanTasksPage = () => import("@/pages/Plan/PlanTasksPage.vue");
+const PlanCalendarPage = () => import("@/pages/Plan/PlanCalendarPage.vue");
+const LogPage = () => import("@/pages/Log/LogPage.vue");
+const TaskDetailPage = () => import("@/pages/Task/TaskDetailPage.vue");
+const TaskEditPage = () => import("@/pages/Task/TaskEditPage.vue");
+const TaskCreatePage = () => import("@/pages/Task/TaskCreatePage.vue");
+const SchedulePage = () => import("@/pages/Schedule/SchedulePage.vue");
+const ProfilePage = () => import("@/pages/User/ProfilePage.vue");
+const NotificationSettings = () => import("@/pages/User/NotificationSettings.vue");
+const FocusPage = () => import("@/pages/Focus/FocusPage.vue");
+const FocusStatsPage = () => import("@/pages/Focus/FocusStatsPage.vue");
 
 const routes = [
   { path: "/", redirect: "/home" },

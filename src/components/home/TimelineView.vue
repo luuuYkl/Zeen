@@ -127,7 +127,7 @@
           class="event-block"
           :class="[
             event.type, 
-            { completed: event.completed, dragging: draggedEvent?.id === event.id }
+            { completed: event.completed, dragging: draggedEvent?.id === event.id, 'is-now': isEventNow(event) }
           ]"
           :style="getEventStyle(event)"
           draggable="true"
@@ -618,7 +618,8 @@ function handlePopoverLeave() {
     } catch (err) {
       console.error('拆解任务失败:', err);
     }
-    closePopover();
+    // 延迟关闭 popover，让 Vue 先完成 DOM 更新，避免过渡动画占用渲染批次
+    nextTick(() => closePopover());
   }
 
 function closePopover() {
@@ -893,7 +894,7 @@ async function fetchWeather() {
       location = ipData.city || '';
     }
   } catch (e) {
-    console.log('IP定位失败，使用默认位置');
+    // IP定位失败，使用默认位置
   }
   
   // 主要数据源: wttr.in
@@ -957,7 +958,7 @@ async function fetchWeather() {
       }
     }
   } catch (error) {
-    console.log('wttr.in 获取失败，尝试备用源');
+    // wttr.in 获取失败，尝试备用源
   }
   
   // 备用数据源: Open-Meteo (完全免费，无需API Key)
@@ -1005,7 +1006,7 @@ async function fetchWeather() {
       }
     }
   } catch (error) {
-    console.log('Open-Meteo 获取失败');
+    // Open-Meteo 获取失败
   }
   
   // 所有数据源都失败，使用默认值
@@ -1208,6 +1209,12 @@ function getEventIcon(event: TimelineEvent): string {
     case 'task':
     default: return '📋';
   }
+}
+
+/** 判断事件块是否在当前时间指针上 */
+function isEventNow(event: TimelineEvent): boolean {
+  const currentHour = currentMinute.value / 60;
+  return currentHour >= event.startHour && currentHour <= event.endHour;
 }
 
 function getEventStyle(event: TimelineEvent): Record<string, string> {
@@ -1877,7 +1884,7 @@ onUnmounted(() => {
   right: var(--space-3);
   display: flex;
   align-items: center;
-  z-index: 10;
+  z-index: var(--z-header);
   transform: translateY(-50%);
 }
 
@@ -1905,102 +1912,109 @@ onUnmounted(() => {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-standard),
-              box-shadow var(--dur-fast) var(--ease-standard),
-              opacity var(--dur-fast) var(--ease-standard),
-              filter var(--dur-fast) var(--ease-standard);
+  transition: box-shadow var(--dur-fast) var(--ease-standard),
+              opacity var(--dur-fast) var(--ease-standard);
   min-height: 32px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  -webkit-font-smoothing: antialiased;
+  contain: paint;
+  z-index: 1;
 }
 
 .event-block:hover {
-  transform: translateX(2px) scale(1.005);
-  z-index: 5;
+  /* z-index: var(--z-content); */
 }
 
-.event-block.task:hover {
-  box-shadow: 0 0 20px rgba(37, 99, 235, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.work:hover {
-  box-shadow: 0 0 20px rgba(79, 70, 229, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.study:hover {
-  box-shadow: 0 0 20px rgba(6, 182, 212, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.exercise:hover {
-  box-shadow: 0 0 20px rgba(236, 72, 153, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.meeting:hover {
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.schedule:hover {
-  box-shadow: 0 0 20px rgba(168, 85, 247, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.focus:hover {
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.meal:hover {
-  box-shadow: 0 0 20px rgba(217, 119, 6, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.event-block.break:hover {
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-/* 事件类型颜色 — 左侧细色条 */
+/* 事件类型 — 彩色毛玻璃背景 + 左侧色条 */
 .event-block.task {
+  background: rgba(37, 99, 235, 0.12);
   border-left: 2px solid var(--color-brand-500);
   box-shadow: 0 0 12px rgba(37, 99, 235, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.task:hover {
+  /* background: rgba(37, 99, 235, 0.18); */
+  /* box-shadow: 0 0 20px rgba(37, 99, 235, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.work {
+  background: rgba(79, 70, 229, 0.12);
   border-left: 2px solid #4F46E5;
   box-shadow: 0 0 12px rgba(79, 70, 229, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.work:hover {
+  /* background: rgba(79, 70, 229, 0.18); */
+  /* box-shadow: 0 0 20px rgba(79, 70, 229, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.study {
+  background: rgba(6, 182, 212, 0.12);
   border-left: 2px solid #06B6D4;
   box-shadow: 0 0 12px rgba(6, 182, 212, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.study:hover {
+  /* background: rgba(6, 182, 212, 0.18); */
+  /* box-shadow: 0 0 20px rgba(6, 182, 212, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.exercise {
+  background: rgba(236, 72, 153, 0.12);
   border-left: 2px solid #EC4899;
   box-shadow: 0 0 12px rgba(236, 72, 153, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.exercise:hover {
+  /* background: rgba(236, 72, 153, 0.18); */
+  /* box-shadow: 0 0 20px rgba(236, 72, 153, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.meeting {
+  background: rgba(245, 158, 11, 0.12);
   border-left: 2px solid #F59E0B;
   box-shadow: 0 0 12px rgba(245, 158, 11, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.meeting:hover {
+  /* background: rgba(245, 158, 11, 0.18); */
+  /* box-shadow: 0 0 20px rgba(245, 158, 11, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.schedule {
+  background: rgba(168, 85, 247, 0.12);
   border-left: 2px solid #A855F7;
   box-shadow: 0 0 12px rgba(168, 85, 247, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.schedule:hover {
+  /* background: rgba(168, 85, 247, 0.18); */
+  /* box-shadow: 0 0 20px rgba(168, 85, 247, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.focus {
+  background: rgba(239, 68, 68, 0.12);
   border-left: 2px solid #EF4444;
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.focus:hover {
+  /* background: rgba(239, 68, 68, 0.18); */
+  /* box-shadow: 0 0 20px rgba(239, 68, 68, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.meal {
+  background: rgba(217, 119, 6, 0.12);
   border-left: 2px solid #D97706;
   box-shadow: 0 0 12px rgba(217, 119, 6, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+.event-block.meal:hover {
+  /* background: rgba(217, 119, 6, 0.18); */
+  /* box-shadow: 0 0 20px rgba(217, 119, 6, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+}
 
 .event-block.break {
+  background: rgba(34, 197, 94, 0.12);
   border-left: 2px solid #22C55E;
   box-shadow: 0 0 12px rgba(34, 197, 94, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.event-block.break:hover {
+  /* background: rgba(34, 197, 94, 0.18); */
+  /* box-shadow: 0 0 20px rgba(34, 197, 94, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
 }
 
 .event-block.completed {
@@ -2014,6 +2028,28 @@ onUnmounted(() => {
   text-decoration-thickness: 1px;
 }
 
+/* ========== 当前时间指针上的事件块高亮（仅今日视图） ========== */
+.event-block.is-now {
+  z-index: var(--z-header);
+  filter: brightness(1.3) saturate(1.25);
+  animation: now-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes now-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 8px rgba(255, 255, 255, 0.2),
+      0 0 24px rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  }
+  50% {
+    box-shadow:
+      0 0 16px rgba(255, 255, 255, 0.4),
+      0 0 40px rgba(255, 255, 255, 0.15),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  }
+}
+
 /* ========== 全局 Tooltip 样式 ========== */
 
 /* 全局 Tooltip 容器 */
@@ -2023,7 +2059,7 @@ onUnmounted(() => {
   border: 1px solid var(--border-main);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
-  z-index: 1000;
+  z-index: var(--z-dropdown);
   min-width: 280px;
   max-width: 320px;
   white-space: normal;
@@ -2329,7 +2365,7 @@ onUnmounted(() => {
   border: 1px dashed rgba(var(--ai-main-rgb, 59, 130, 246), 0.2);
   border-radius: var(--radius-sm);
   background: rgba(var(--ai-main-rgb, 59, 130, 246), 0.015);
-  z-index: 2;
+  z-index: var(--z-elevated);
   pointer-events: none;
   transition: top 0.15s ease-out, height 0.15s ease-out;
 }
@@ -2342,7 +2378,7 @@ onUnmounted(() => {
   border-radius: 6px;
   padding: 6px 12px;
   box-shadow: var(--shadow-md);
-  z-index: 15;
+  z-index: var(--z-header);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2703,7 +2739,7 @@ onUnmounted(() => {
 /* ========== 任务详情弹窗定位 ========== */
 .popover-anchor {
   position: fixed;
-  z-index: 1001;
+  z-index: var(--z-dropdown);
   pointer-events: auto;
 }
 

@@ -51,7 +51,7 @@ export const APP_CONFIG = {
    * true  = 控制台显示 Mock 数据请求日志
    * false = 关闭调试输出
    */
-  DEBUG_MODE: import.meta.env.VITE_DEBUG_MODE === "true" || true,
+  DEBUG_MODE: import.meta.env.VITE_DEBUG_MODE === "true",
 
   /**
    * 🤖 AI 功能配置

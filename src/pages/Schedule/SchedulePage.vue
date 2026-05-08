@@ -748,5 +748,27 @@ onMounted(async () => {
   text-align: center;
 }
 
-/* 桌面端固定布局 - 无响应式适配 */
+/* 移动端响应式适配 */
+@media (max-width: 768px) {
+  .schedule-page-container {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .preview-sidebar {
+    order: -1;
+  }
+
+  .preview-card {
+    position: static;
+  }
+
+  .conflict-item {
+    flex-wrap: wrap;
+  }
+
+  .conflict-severity {
+    margin-top: var(--space-2);
+  }
+}
 </style>

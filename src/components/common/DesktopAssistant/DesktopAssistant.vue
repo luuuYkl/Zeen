@@ -171,7 +171,7 @@ onUnmounted(() => {
   box-shadow: var(--shadow-lg);
   transition: all 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative;
-  z-index: 2;
+  z-index: var(--z-elevated);
 }
 
 .assistant-fab:hover {

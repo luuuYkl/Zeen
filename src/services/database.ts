@@ -197,7 +197,8 @@ export const taskAPI = {
         updated_at: new Date().toISOString(),
       } as unknown as Task;
     }
-    return getDbAPI().task.create(sanitizeIPCData(data));
+    const result = await getDbAPI().task.create(sanitizeIPCData(data));
+    return sanitizeIPCData(result);
   },
 
   async list(userId: number): Promise<Task[]> {
@@ -207,12 +208,14 @@ export const taskAPI = {
 
   async get(id: number): Promise<Task | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().task.get(id);
+    const result = await getDbAPI().task.get(id);
+    return sanitizeIPCData(result);
   },
 
   async update(id: number, data: Partial<Task>): Promise<Task | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().task.update(id, sanitizeIPCData(data));
+    const result = await getDbAPI().task.update(id, sanitizeIPCData(data));
+    return sanitizeIPCData(result);
   },
 
   async delete(id: number): Promise<boolean> {
@@ -222,7 +225,8 @@ export const taskAPI = {
 
   async updateStatus(id: number, status: string): Promise<Task | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().task.updateStatus(id, status);
+    const result = await getDbAPI().task.updateStatus(id, status);
+    return sanitizeIPCData(result);
   },
 
   async getByDate(userId: number, date: string): Promise<Task[]> {

@@ -1,0 +1,19 @@
+{
+  "name": "智远日程",
+  "short_name": "智远日程",
+  "description": "AI智能日程管理应用，专注每一天，成就更好的自己",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color":="#07080a",
+  "theme_color": "#2563EB",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -114,7 +114,8 @@ export const useTaskStore = defineStore("tasks", () => {
         console.error('[TaskStore] 创建任务返回无效数据:', created);
         throw new Error('创建任务失败：返回数据无效');
       }
-      tasks.value.push(created as any);
+      // 浅拷贝确保对象是纯净的响应式追踪目标（规避 Electron IPC 返回对象的原型链问题）
+      tasks.value.push({ ...created } as any);
       return created;
     } catch (e: any) {
       error.value = e?.message ?? "创建任务失败";
