@@ -5,56 +5,56 @@
    ======================================== */
 
 /* ========================================
-   1. 品牌色覆盖 - 统一为 #2563EB
+   1. 品牌色覆盖 - 统一为 #5B8DEF (macOS 柔蓝)
    ======================================== */
 :root {
-  /* Arco 蓝色系 → 项目品牌蓝 */
-  --arcoblue-1: #DBEAFE;
-  --arcoblue-2: #BFDBFE;
-  --arcoblue-3: #93C5FD;
-  --arcoblue-4: #60A5FA;
-  --arcoblue-5: #3B82F6;
-  --arcoblue-6: #2563EB;
-  --arcoblue-7: #1D4ED8;
-  --arcoblue-8: #1E40AF;
-  --arcoblue-9: #1E3A8A;
-  --arcoblue-10: #172554;
+  /* Arco 蓝色系 → 项目柔蓝 (macOS style) */
+  --arcoblue-1: #E0EAFB;
+  --arcoblue-2: #CCDBF7;
+  --arcoblue-3: #A8C8F2;
+  --arcoblue-4: #8FB9F5;
+  --arcoblue-5: #6DA3EB;
+  --arcoblue-6: #5B8DEF;
+  --arcoblue-7: #4A7ADB;
+  --arcoblue-8: #3A67C7;
+  --arcoblue-9: #2E54A7;
+  --arcoblue-10: #1E3A7A;
 
-  /* 成功色 */
-  --green-1: #DCFCE7;
-  --green-2: #BBF7D0;
-  --green-3: #86EFAC;
-  --green-4: #4ADE80;
-  --green-5: #22C55E;
-  --green-6: #16A34A;
-  --green-7: #15803D;
-  --green-8: #166534;
-  --green-9: #14532D;
-  --green-10: #052E16;
+  /* 成功色 - 柔和粉彩 (subtle pastel green) */
+  --green-1: #E0F3EA;
+  --green-2: #C3E8D5;
+  --green-3: #9BD6B8;
+  --green-4: #74C49C;
+  --green-5: #4EB380;
+  --green-6: #3DA579;
+  --green-7: #2E9468;
+  --green-8: #228356;
+  --green-9: #187045;
+  --green-10: #0A5030;
 
-  /* 警告色 */
-  --orange-1: #FEF3C7;
-  --orange-2: #FDE68A;
-  --orange-3: #FCD34D;
-  --orange-4: #FBBF24;
-  --orange-5: #F59E0B;
-  --orange-6: #D97706;
-  --orange-7: #B45309;
-  --orange-8: #92400E;
-  --orange-9: #78350F;
-  --orange-10: #451A03;
+  /* 警告色 - 柔和粉彩 (subtle pastel amber) */
+  --orange-1: #FAF0E0;
+  --orange-2: #F5E0C0;
+  --orange-3: #EECB98;
+  --orange-4: #E7B670;
+  --orange-5: #D9903D;
+  --orange-6: #C07A2E;
+  --orange-7: #A76522;
+  --orange-8: #8D5019;
+  --orange-9: #733D12;
+  --orange-10: #45240A;
 
-  /* 错误色 */
-  --red-1: #FEE2E2;
-  --red-2: #FECACA;
-  --red-3: #FCA5A5;
-  --red-4: #F87171;
-  --red-5: #EF4444;
-  --red-6: #DC2626;
-  --red-7: #B91C1C;
-  --red-8: #991B1B;
-  --red-9: #7F1D1D;
-  --red-10: #450A0A;
+  /* 错误色 - 柔和粉彩 (subtle pastel red) */
+  --red-1: #F9E5E7;
+  --red-2: #F3CCD0;
+  --red-3: #EAA8B0;
+  --red-4: #E18590;
+  --red-5: #D06170;
+  --red-6: #C95A64;
+  --red-7: #B8434D;
+  --red-8: #A1333D;
+  --red-9: #89252E;
+  --red-10: #55151B;
 
   /* 圆角覆盖 */
   --border-radius-none: 0;
@@ -63,19 +63,19 @@
   --border-radius-large: 12px;
   --border-radius-circle: 9999px;
 
-  /* 阴影覆盖 */
-  --shadow-special: 0 0 1px rgba(0, 0, 0, 0.3);
-  --shadow1-center: 0 0 5px rgba(0, 0, 0, 0.05);
-  --shadow1-up: 0 -2px 5px rgba(0, 0, 0, 0.05);
-  --shadow1-down: 0 2px 5px rgba(0, 0, 0, 0.05);
-  --shadow1-left: -2px 0 5px rgba(0, 0, 0, 0.05);
-  --shadow1-right: 2px 0 5px rgba(0, 0, 0, 0.05);
-  --shadow2-center: 0 0 10px rgba(0, 0, 0, 0.08);
-  --shadow2-up: 0 -4px 10px rgba(0, 0, 0, 0.08);
-  --shadow2-down: 0 4px 10px rgba(0, 0, 0, 0.08);
-  --shadow2-left: -4px 0 10px rgba(0, 0, 0, 0.08);
-  --shadow2-right: 4px 0 10px rgba(0, 0, 0, 0.08);
-  --shadow3-center: 0 0 20px rgba(0, 0, 0, 0.1);
+  /* 阴影覆盖 - 更柔和 (macOS 低对比) */
+  --shadow-special: 0 0 1px rgba(0, 0, 0, 0.15);
+  --shadow1-center: 0 0 5px rgba(0, 0, 0, 0.04);
+  --shadow1-up: 0 -2px 5px rgba(0, 0, 0, 0.04);
+  --shadow1-down: 0 2px 5px rgba(0, 0, 0, 0.04);
+  --shadow1-left: -2px 0 5px rgba(0, 0, 0, 0.04);
+  --shadow1-right: 2px 0 5px rgba(0, 0, 0, 0.04);
+  --shadow2-center: 0 0 10px rgba(0, 0, 0, 0.06);
+  --shadow2-up: 0 -4px 10px rgba(0, 0, 0, 0.06);
+  --shadow2-down: 0 4px 10px rgba(0, 0, 0, 0.06);
+  --shadow2-left: -4px 0 10px rgba(0, 0, 0, 0.06);
+  --shadow2-right: 4px 0 10px rgba(0, 0, 0, 0.06);
+  --shadow3-center: 0 0 20px rgba(0, 0, 0, 0.06);
 }
 
 /* ========================================
@@ -116,13 +116,13 @@
 .arco-input-wrapper:focus-within,
 .arco-textarea-wrapper:focus-within {
   border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--color-brand-alpha-24);
 }
 
 /* Select */
 .arco-select-view:focus-within {
   border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--color-brand-alpha-24);
 }
 
 /* Checkbox & Radio */
@@ -261,53 +261,53 @@ html:not([data-theme]) {
 }
 
 /* ========================================
-   4. 亮色主题覆盖
+   4. 亮色主题覆盖 - macOS 暖白风格
    ======================================== */
 html[data-theme='light'] {
-  /* Arco 亮色变量映射 */
-  --color-bg-1: #FFFFFF;
-  --color-bg-2: #F8FAFC;
-  --color-bg-3: #F1F5F9;
-  --color-bg-4: #E2E8F0;
-  --color-bg-5: #CBD5E1;
-  --color-bg-white: #FFFFFF;
+  /* Arco 亮色变量映射 → warm white + blue-gray surfaces */
+  --color-bg-1: var(--color-bg-page);
+  --color-bg-2: var(--color-bg-card);
+  --color-bg-3: var(--color-bg-elevated);
+  --color-bg-4: #E0DEE5;
+  --color-bg-5: #D6D4DC;
+  --color-bg-white: var(--color-bg-card);
 
-  --color-text-1: #0F172A;
-  --color-text-2: #475569;
-  --color-text-3: #94A3B8;
-  --color-text-4: rgba(148, 163, 184, 0.6);
+  --color-text-1: var(--color-text-primary);
+  --color-text-2: var(--color-text-secondary);
+  --color-text-3: var(--color-text-muted);
+  --color-text-4: rgba(147, 144, 157, 0.6);
 
-  --color-fill-1: rgba(15, 23, 42, 0.04);
-  --color-fill-2: rgba(15, 23, 42, 0.06);
-  --color-fill-3: rgba(15, 23, 42, 0.08);
-  --color-fill-4: rgba(15, 23, 42, 0.12);
+  --color-fill-1: rgba(29, 27, 36, 0.04);
+  --color-fill-2: rgba(29, 27, 36, 0.06);
+  --color-fill-3: rgba(29, 27, 36, 0.08);
+  --color-fill-4: rgba(29, 27, 36, 0.10);
 
-  --color-border-1: rgba(15, 23, 42, 0.06);
-  --color-border-2: rgba(15, 23, 42, 0.12);
-  --color-border-3: rgba(15, 23, 42, 0.18);
-  --color-border-4: rgba(15, 23, 42, 0.24);
+  --color-border-1: rgba(29, 27, 36, 0.05);
+  --color-border-2: rgba(29, 27, 36, 0.08);
+  --color-border-3: rgba(29, 27, 36, 0.12);
+  --color-border-4: rgba(29, 27, 36, 0.18);
 
   /* Arco 组件亮色覆盖 */
-  --arco-color-bg-1: #FFFFFF;
-  --arco-color-bg-2: #F8FAFC;
-  --arco-color-bg-3: #F1F5F9;
-  --arco-color-bg-popup: #FFFFFF;
-  --arco-color-bg-overlay: rgba(255, 255, 255, 0.9);
+  --arco-color-bg-1: var(--color-bg-page);
+  --arco-color-bg-2: var(--color-bg-card);
+  --arco-color-bg-3: var(--color-bg-elevated);
+  --arco-color-bg-popup: var(--color-bg-card);
+  --arco-color-bg-overlay: rgba(250, 249, 247, 0.9);
 
-  --arco-color-text-1: #0F172A;
-  --arco-color-text-2: #475569;
-  --arco-color-text-3: #94A3B8;
-  --arco-color-text-4: rgba(148, 163, 184, 0.6);
+  --arco-color-text-1: var(--color-text-primary);
+  --arco-color-text-2: var(--color-text-secondary);
+  --arco-color-text-3: var(--color-text-muted);
+  --arco-color-text-4: rgba(147, 144, 157, 0.6);
 
-  --arco-color-border-1: rgba(15, 23, 42, 0.06);
-  --arco-color-border-2: rgba(15, 23, 42, 0.12);
-  --arco-color-border-3: rgba(15, 23, 42, 0.18);
-  --arco-color-border-4: rgba(15, 23, 42, 0.24);
+  --arco-color-border-1: rgba(29, 27, 36, 0.05);
+  --arco-color-border-2: rgba(29, 27, 36, 0.08);
+  --arco-color-border-3: rgba(29, 27, 36, 0.12);
+  --arco-color-border-4: rgba(29, 27, 36, 0.18);
 
-  --arco-color-fill-1: rgba(15, 23, 42, 0.04);
-  --arco-color-fill-2: rgba(15, 23, 42, 0.06);
-  --arco-color-fill-3: rgba(15, 23, 42, 0.08);
-  --arco-color-fill-4: rgba(15, 23, 42, 0.12);
+  --arco-color-fill-1: rgba(29, 27, 36, 0.04);
+  --arco-color-fill-2: rgba(29, 27, 36, 0.06);
+  --arco-color-fill-3: rgba(29, 27, 36, 0.08);
+  --arco-color-fill-4: rgba(29, 27, 36, 0.10);
 }
 
 /* ========================================
@@ -335,4 +335,116 @@ html[data-theme='light'] {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--border-main) transparent;
+}
+
+/* ========================================
+   6. macOS Spring Motion — Arco 组件动效覆盖
+   ======================================== */
+
+/* Button — slow spring hover + gentle press */
+.arco-btn {
+  transition:
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-spring) var(--ease-spring-bounce),
+    box-shadow var(--dur-normal) var(--ease-spring-smooth),
+    opacity var(--dur-normal) var(--ease-spring-smooth);
+}
+.arco-btn:hover {
+  transform: translateY(-1px);
+}
+.arco-btn:active {
+  transform: scale(0.97);
+  transition: transform var(--dur-fast) var(--ease-spring-smooth);
+}
+
+/* Modal / Drawer — slow fade + scale entrance */
+.arco-modal-enter-active,
+.arco-drawer-enter-active {
+  transition:
+    opacity var(--dur-slow) var(--ease-spring-gentle),
+    transform var(--dur-slow) var(--ease-spring-smooth) !important;
+}
+.arco-modal-leave-active,
+.arco-drawer-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-accelerate),
+    transform var(--dur-fast) var(--ease-accelerate) !important;
+}
+
+/* Switch — slow spring thumb */
+.arco-switch-dot {
+  transition: transform var(--dur-spring) var(--ease-spring-bounce) !important;
+}
+.arco-switch {
+  transition: background-color var(--dur-normal) var(--ease-spring-smooth) !important;
+}
+
+/* Tag — soft hover lift */
+.arco-tag {
+  transition:
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-normal) var(--ease-spring-smooth);
+}
+.arco-tag:hover {
+  transform: translateY(-1px);
+}
+
+/* Select dropdown — slow fade */
+.arco-select-dropdown-enter-active {
+  transition:
+    opacity var(--dur-normal) var(--ease-spring-gentle),
+    transform var(--dur-normal) var(--ease-spring-smooth);
+}
+.arco-select-dropdown-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-accelerate),
+    transform var(--dur-fast) var(--ease-accelerate);
+}
+
+/* Tabs ink line — smooth spring slide */
+.arco-tabs-nav-ink {
+  transition:
+    left var(--dur-spring) var(--ease-spring-bounce),
+    width var(--dur-spring) var(--ease-spring-bounce) !important;
+}
+
+/* Progress bar — calm fill */
+.arco-progress-line-path-inner {
+  transition: width var(--dur-slow) var(--ease-spring-smooth) !important;
+}
+
+/* Slider thumb — spring grab */
+.arco-slider-button {
+  transition:
+    transform var(--dur-normal) var(--ease-spring-bounce),
+    box-shadow var(--dur-normal) var(--ease-spring-smooth);
+}
+.arco-slider-button:hover {
+  transform: scale(1.1);
+}
+
+/* Input wrapper — soft focus glow transition */
+.arco-input-wrapper,
+.arco-textarea-wrapper,
+.arco-select-view {
+  transition:
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    box-shadow var(--dur-normal) var(--ease-spring-smooth);
+}
+
+/* Message/Notification — gentle slide-in */
+.arco-message-enter-active,
+.arco-notification-enter-active {
+  transition:
+    opacity var(--dur-normal) var(--ease-spring-gentle),
+    transform var(--dur-spring) var(--ease-spring-bounce);
+}
+.arco-message-leave-active,
+.arco-notification-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-accelerate),
+    transform var(--dur-fast) var(--ease-accelerate);
 }

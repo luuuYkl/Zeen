@@ -1,97 +1,94 @@
 /* ========================================
-   🎨 ScheduleApp 样式入口文件
-   按照设计系统分层引入
+   ScheduleApp — 样式入口文件 (macOS spring motion)
    ======================================== */
 
-/* 1. Design Tokens - 设计变量系统 */
+/* 1. Design Tokens */
 @import './styles/tokens.css';
 
-/* 2. Base Styles - 基础样式重置 */
+/* 2. Base Styles */
 @import './styles/base.css';
 
-/* 3. Components - 组件样式 */
+/* 3. Components */
 @import './styles/components.css';
 
-/* 4. 应用特定样式可以在这里添加 */
-
 /* ========================================
-   🎯 应用特定样式（如有需要）
+   App Root
    ======================================== */
-
-/* 应用根容器样式 - 不限制高度，让 zoom 缩放自然生效 */
 #app {
   min-height: 100vh;
   background: var(--bg-main);
   color: var(--text-main);
   transition: 
-    background-color var(--dur-normal) var(--ease-standard),
-    color var(--dur-normal) var(--ease-standard);
+    background-color var(--dur-slow) var(--ease-spring-gentle),
+    color var(--dur-slow) var(--ease-spring-gentle);
 }
 
 /* ========================================
-   🎬 页面过渡动画
+   Page Transitions — slow + soft + spring
    ======================================== */
-.page-fade-enter-active,
+.page-fade-enter-active {
+  transition:
+    opacity var(--dur-slow) var(--ease-spring-gentle),
+    transform var(--dur-slow) var(--ease-spring-smooth);
+}
 .page-fade-leave-active {
-  transition: opacity 200ms var(--ease-standard), transform 200ms var(--ease-standard);
+  transition:
+    opacity var(--dur-fast) var(--ease-accelerate),
+    transform var(--dur-fast) var(--ease-accelerate);
 }
 
 .page-fade-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(6px) scale(0.995);
 }
-
 .page-fade-leave-to {
   opacity: 0;
   transform: translateY(-4px);
 }
 
-/* 列表项交错入场动画 */
+/* Stagger list enter — calming spring */
 .stagger-enter-active {
-  transition: opacity 260ms var(--ease-standard), transform 260ms var(--ease-standard);
+  transition:
+    opacity var(--dur-slow) var(--ease-spring-gentle),
+    transform var(--dur-slow) var(--ease-spring-bounce);
 }
-
 .stagger-enter-from {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(12px) scale(0.98);
 }
 
-/* 通用淡入动画 */
+/* Generic fade — pure soft opacity */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 200ms var(--ease-standard);
+  transition: opacity var(--dur-normal) var(--ease-spring-gentle);
 }
-
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
 }
 
 /* ========================================
-   ✨ 全局微交互
+   Global micro-interactions
    ======================================== */
 
-/* 按钮点击反馈 */
+/* Press-down feedback */
 button:not(:disabled):active,
 .btn:not(:disabled):active,
-a.btn:not(:disabled):active {
-  transform: scale(0.98);
-}
-
-/* 链接点击反馈 */
+a.btn:not(:disabled):active,
 a:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
+  transition: transform var(--dur-fast) var(--ease-spring-smooth);
 }
 
-/* 列表项悬停高亮 */
+/* List hover — gentle horizontal float */
 .list-item,
 .task-row {
   transition:
-    background-color var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard);
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-normal) var(--ease-spring-smooth);
 }
-
 .list-item:hover,
 .task-row:hover {
   background: var(--bg-card-hover);
+  transform: translateX(2px);
 }

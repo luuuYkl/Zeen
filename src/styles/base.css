@@ -39,8 +39,8 @@ body {
   background: var(--bg-main);
   color: var(--text-main);
   transition:
-    background-color var(--dur-normal) var(--ease-standard),
-    color var(--dur-normal) var(--ease-standard);
+    background-color var(--dur-slow) var(--ease-spring-gentle),
+    color var(--dur-slow) var(--ease-spring-gentle);
 }
 
 /* ========================================
@@ -77,7 +77,7 @@ a {
   font-weight: 500;
   color: var(--ai-light);
   text-decoration: none;
-  transition: color var(--dur-fast) var(--ease-standard);
+  transition: color var(--dur-normal) var(--ease-spring-smooth);
 }
 
 a:hover {
@@ -359,6 +359,6 @@ input, button, a, select, textarea {
   background: var(--bg-main);
   color: var(--text-main);
   transition:
-    background-color var(--dur-normal) var(--ease-standard),
-    color var(--dur-normal) var(--ease-standard);
+    background-color var(--dur-slow) var(--ease-spring-gentle),
+    color var(--dur-slow) var(--ease-spring-gentle);
 }

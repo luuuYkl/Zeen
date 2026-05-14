@@ -274,7 +274,7 @@ watch(
   color: var(--text-main);
   display: flex;
   flex-direction: column;
-  transition: background-color var(--dur-standard) var(--ease-standard);
+  transition: background-color var(--dur-slow) var(--ease-spring-gentle);
 }
 
 /* 主体布局 — 侧边栏始终 64px */
@@ -336,8 +336,8 @@ watch(
   font-size: 14px;
   font-weight: 500;
   transition:
-    background-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    color var(--dur-normal) var(--ease-spring-smooth);
 }
 
 .sidebar-nav .nav-item:hover,
@@ -378,8 +378,8 @@ watch(
   flex-shrink: 0;
   cursor: pointer;
   transition:
-    box-shadow var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard);
+    box-shadow var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-spring) var(--ease-spring-bounce);
 }
 
 .avatar-sidebar:hover {
@@ -417,8 +417,8 @@ watch(
   left: 0;
   right: 0;
   height: var(--bottom-nav-height);
-  background: rgba(255, 255, 255, 0.08);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-main);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   z-index: var(--z-fixed);
@@ -442,8 +442,8 @@ watch(
   font-size: 11px;
   font-weight: 500;
   transition:
-    color var(--dur-fast) var(--ease-standard),
-    background-color var(--dur-fast) var(--ease-standard);
+    color var(--dur-normal) var(--ease-spring-smooth),
+    background-color var(--dur-normal) var(--ease-spring-smooth);
   border-radius: var(--radius-sm);
   padding: var(--space-1) 0;
 }

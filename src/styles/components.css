@@ -11,23 +11,31 @@
   border-radius: var(--radius-md);
   padding: var(--space-4);
   transition: 
-    background-color var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-normal) var(--ease-spring-smooth),
+    box-shadow var(--dur-normal) var(--ease-spring-smooth);
   box-shadow: var(--shadow-xs);
 }
 
 .card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-main);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: var(--shadow-md);
+  transition:
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-spring) var(--ease-spring-bounce),
+    box-shadow var(--dur-normal) var(--ease-spring-smooth);
 }
 
 .card:active {
-  transform: translateY(0);
+  transform: scale(0.995);
   box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--dur-instant) var(--ease-spring-smooth),
+    box-shadow var(--dur-instant) var(--ease-spring-smooth);
 }
 
 .card--elevated {
@@ -79,12 +87,12 @@
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: 
-    background-color var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard),
-    opacity var(--dur-fast) var(--ease-standard);
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-normal) var(--ease-spring-smooth),
+    box-shadow var(--dur-normal) var(--ease-spring-smooth),
+    opacity var(--dur-normal) var(--ease-spring-smooth);
   outline: none;
   text-decoration: none;
   white-space: nowrap;
@@ -97,7 +105,7 @@
 /* 主要按钮 - Raycast 风格：opacity 过渡 */
 .btn--primary {
   background: var(--color-brand-500);
-  color: #FFFFFF;
+  color: var(--text-inverse);
   border-color: var(--color-brand-500);
 }
 
@@ -105,16 +113,26 @@
   opacity: 0.9;
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--dur-fast) var(--ease-spring-smooth),
+    border-color var(--dur-fast) var(--ease-spring-smooth),
+    color var(--dur-fast) var(--ease-spring-smooth),
+    transform var(--dur-spring) var(--ease-spring-bounce),
+    box-shadow var(--dur-fast) var(--ease-spring-smooth),
+    opacity var(--dur-fast) var(--ease-spring-smooth);
 }
 
 .btn--primary:active {
   opacity: 0.85;
-  transform: scale(0.98) translateY(0);
+  transform: scale(0.97) translateY(0);
+  transition:
+    transform var(--dur-fast) var(--ease-spring-smooth),
+    opacity var(--dur-fast) var(--ease-spring-smooth);
 }
 
 .btn--primary:disabled {
   background: var(--color-disabled-surface);
-  color: #E2E8F0;
+  color: var(--color-disabled-text);
   border-color: var(--color-disabled-border);
   cursor: not-allowed;
   transform: none;
@@ -126,18 +144,22 @@
 .btn--secondary {
   background: transparent;
   color: var(--text-main);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-emphasis);
 }
 
 .btn--secondary:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-main);
+  background: var(--bg-card-hover);
   transform: translateY(-1px);
+  transition:
+    transform var(--dur-spring) var(--ease-spring-bounce);
 }
 
 .btn--secondary:active {
-  background: rgba(255, 255, 255, 0.08);
-  transform: scale(0.98) translateY(0);
+  background: var(--bg-elevated);
+  transform: scale(0.97) translateY(0);
+  transition:
+    transform var(--dur-fast) var(--ease-spring-smooth);
 }
 
 .btn--secondary:disabled {
@@ -163,7 +185,10 @@
 
 .btn--ghost:active {
   opacity: 0.7;
-  transform: scale(0.98);
+  transform: scale(0.97);
+  transition:
+    transform var(--dur-fast) var(--ease-spring-smooth),
+    opacity var(--dur-fast) var(--ease-spring-smooth);
 }
 
 .btn--ghost:disabled {
@@ -176,26 +201,26 @@
 /* 危险按钮 */
 .btn--danger {
   background: var(--error);
-  color: white;
+  color: var(--text-inverse);
   border-color: var(--error);
 }
 
 .btn--danger:hover {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: var(--color-error);
+  opacity: 0.85;
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
 }
 
 .btn--danger:active {
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: var(--color-error);
+  opacity: 0.7;
   transform: translateY(0);
 }
 
 .btn--danger:disabled {
-  background: rgba(239, 68, 68, 0.35);
-  color: #E2E8F0;
+  background: var(--color-disabled-surface);
+  color: var(--color-disabled-text);
   border-color: transparent;
   cursor: not-allowed;
   transform: none;
@@ -282,11 +307,11 @@ button {
 
 button.primary {
   background-color: var(--ai-main);
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 button.primary:hover {
-  background-color: var(--ai-light);
+  background-color: var(--ai-dark);
 }
 
 button.primary:disabled {
@@ -301,16 +326,16 @@ button.secondary {
 }
 
 button.secondary:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-card-hover);
 }
 
 button.danger {
   background-color: var(--error);
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 button.danger:hover {
-  background-color: #DC2626;
+  opacity: 0.85;
 }
 
 /* ========================================
@@ -349,7 +374,7 @@ textarea:focus {
   outline: none;
   border-color: var(--ai-main);
   background: var(--bg-card);
-  box-shadow: 0 0 0 3px hsla(202, 100%, 47%, 0.15);
+  box-shadow: 0 0 0 3px var(--color-brand-alpha-24);
 }
 
 .input::placeholder,

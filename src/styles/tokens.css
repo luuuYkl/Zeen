@@ -1,5 +1,7 @@
 /* ========================================
    🎨 Design Tokens - 六层颜色架构系统
+   macOS 生产力应用风格
+   warm white background · soft blue accent · subtle pastels
    基于 1920px 设计稿，使用 CSS transform: scale() 实现自适应缩放
    所有尺寸使用 px 单位，由 scale() 统一缩放
    ======================================== */
@@ -88,13 +90,26 @@
   --radius-full: 9999px;  /* 全圆 */
   
   
-  /* 🎭 动效系统 */
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --ease-out: cubic-bezier(0.2, 0.6, 0.25, 1);
-  --dur-fast: 140ms;
-  --dur-normal: 220ms;
-  --dur-slow: 320ms;
+   /* 🎭 动效系统 — macOS spring 风格 */
+   /* Spring 缓动曲线：模拟自然弹性衰减，无 sharp 感 */
+   --ease-spring-smooth: cubic-bezier(0.25, 0.1, 0.25, 1);     /* 主缓动，natural spring decay without overshoot */
+   --ease-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);    /* 轻微回弹，卡片 hover / 弹窗出现 */
+   --ease-spring-gentle: cubic-bezier(0.4, 0, 0.2, 1);         /* 极柔和减速，focus 模式 / 淡入淡出 */
+   --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);              /* macOS 标准减速 */
+   --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);              /* macOS 标准加速 */
+
+   /* 兼容旧版 easing 别名（指向新 spring 曲线） */
+   --ease-standard: var(--ease-spring-smooth);
+   --ease-in: var(--ease-accelerate);
+   --ease-out: var(--ease-decelerate);
+
+   /* 动画时长 — 慢下来，smooth and slow */
+   --dur-instant: 80ms;    /* 极微交互：hover 进入的颜色过渡 */
+   --dur-fast: 200ms;      /* 微交互：icon hover、badge */
+   --dur-normal: 350ms;    /* 标准过渡：卡片、按钮、导航 */
+   --dur-slow: 500ms;      /* 页面过渡、模态、面板 */
+   --dur-gentle: 650ms;    /* 专注模式、大区域变换 */
+   --dur-spring: 450ms;    /* spring 弹性动画 */
   
   /* 📱 响应式断点 - 语义化命名 */
   --breakpoint-sm: 480px;
@@ -109,13 +124,13 @@
   --screen-desktop: 1280px;        /* 桌面标准（双列） */
   --screen-wide: 1440px;           /* 宽屏（双列+侧栏摘要） */
   
-  /* 🎨 阴影层级 */
+  /* 🎨 阴影层级 - 柔和低对比 */
   --shadow-none: none;
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
-  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.04);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.06), 0 4px 8px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.06), 0 8px 12px rgba(0, 0, 0, 0.03);
   
   /* 🎯 Z轴层级 */
   --z-base: 1;
@@ -133,83 +148,106 @@
   --z-onboarding: 9999;
   --z-exit-button: 10000;
   
-  /* 🎨 六层颜色架构 - Brand 层（纯蓝色系 - 力量感更强）*/
+  /* 🎨 六层颜色架构 - Brand 层（柔蓝 macOS 风格） */
   /* 状态矩阵：常规 -> 悬浮 -> 点击 */
-  --color-brand-500: #2563EB;  /* 主品牌色 - 常规态 */
-  --color-brand-600: #1D4ED8;  /* Hover 悬浮态 */
-  --color-brand-700: #1E40AF;  /* Active/Pressed 点击态 */
+  --color-brand-500: #5B8DEF;  /* 主品牌色 - 柔和蓝，常规态 */
+  --color-brand-600: #4A7ADB;  /* Hover 悬浮态 */
+  --color-brand-700: #3A67C7;  /* Active/Pressed 点击态 */
   
   /* 特殊场景色 */
-  --color-brand-400: #60A5FA;  /* 浅色高亮/发光边框 (Glow) */
-  --color-brand-100: #DBEAFE;  /* 轻背景/Tag背景 (Tint) */
-  --color-brand-border: #93C5FD;  /* 品牌边框色 */
-  --color-brand-text: #1E3A8A;  /* 品牌背景上的文字 */
+  --color-brand-400: #8FB9F5;  /* 浅色高亮/发光边框 (Glow) */
+  --color-brand-100: #E0EAFB;  /* 轻背景/Tag背景 (Tint) */
+  --color-brand-border: #A8C8F2;  /* 品牌边框色 */
+  --color-brand-text: #2E54A7;  /* 品牌背景上的文字 */
   
   /* 透明度变体 */
-  --color-brand-alpha-12: rgba(37, 99, 235, 0.12);  /* 浅高亮面 */
-  --color-brand-alpha-24: rgba(37, 99, 235, 0.24);  /* 边框/焦点 */
-  --color-brand-alpha-35: rgba(37, 99, 235, 0.35);  /* 禁用背景 */
+  --color-brand-alpha-12: rgba(91, 139, 239, 0.12);  /* 浅高亮面 */
+  --color-brand-alpha-24: rgba(91, 139, 239, 0.24);  /* 边框/焦点 */
+  --color-brand-alpha-35: rgba(91, 139, 239, 0.35);  /* 禁用背景 */
   
   /* 禁用状态色 */
-  --color-disabled-surface: rgba(37, 99, 235, 0.35);  /* 禁用按钮背景 */
-  --color-disabled-text: #94A3B8;  /* 禁用文字 */
+  --color-disabled-surface: rgba(91, 139, 239, 0.35);  /* 禁用按钮背景 */
+  --color-disabled-text: #9E9BA8;  /* 禁用文字 */
   --color-disabled-border: transparent;  /* 禁用边框 */
   
   /* 白底悬浮色 */
-  --color-brand-hover-light-bg: #EFF6FF;  /* 白底悬浮背景 */
-  --color-brand-hover-light-text: #1E40AF;  /* 白底悬浮文字 */
-  --color-brand-hover-light-border: #BFDBFE;  /* 白底悬浮边框 */
+  --color-brand-hover-light-bg: #EEF3FC;  /* 白底悬浮背景 */
+  --color-brand-hover-light-text: #3A67C7;  /* 白底悬浮文字 */
+  --color-brand-hover-light-border: #CCDBF7;  /* 白底悬浮边框 */
   
-  /* 🎨 Semantic 语义色 */
-  --color-success: #22C55E;
-  --color-success-bg: rgba(34, 197, 94, 0.12);
-  --color-warning: #F59E0B;
-  --color-warning-bg: rgba(245, 158, 11, 0.12);
-  --color-error: #EF4444;
-  --color-error-bg: rgba(239, 68, 68, 0.12);
-  --color-info: #2563EB;
-  --color-info-bg: rgba(59, 130, 246, 0.12);
+  /* 🎨 Semantic 语义色 - 柔和粉彩（subtle pastel） */
+  --color-success: #3DA579;
+  --color-success-bg: rgba(61, 165, 121, 0.12);
+  --color-warning: #D9903D;
+  --color-warning-bg: rgba(217, 144, 61, 0.12);
+  --color-error: #C95A64;
+  --color-error-bg: rgba(201, 90, 100, 0.12);
+  --color-info: #5B8DEF;
+  --color-info-bg: rgba(91, 139, 239, 0.12);
   
   /* 🎯 Focus Ring */
   --color-focus-ring: var(--color-brand-alpha-24);
+  
+  /* 🌈 柔和渐变系统 - Gentle Gradients */
+  --gradient-page: 
+    linear-gradient(180deg, 
+      rgba(91, 139, 239, 0.02) 0%, 
+      transparent 40%);
+  
+  --gradient-card-hover:
+    linear-gradient(135deg,
+      rgba(91, 139, 239, 0.04) 0%,
+      rgba(143, 185, 245, 0.02) 100%);
+  
+  --gradient-hero:
+    linear-gradient(180deg,
+      rgba(91, 139, 239, 0.06) 0%,
+      transparent 50%,
+      rgba(61, 165, 121, 0.03) 100%);
+  
+  --gradient-sidebar:
+    linear-gradient(180deg,
+      rgba(91, 139, 239, 0.03) 0%,
+      transparent 30%);
 }
 
 /* ========================================
    🌙 暗色主题 Tokens (Dark Theme)
+   macOS 风格：柔和深灰，无纯黑纯白
    ======================================== */
 html[data-theme='dark'],
 html:not([data-theme]) {
-  /* 🎨 Neutral 中性色系统 - Raycast 色板 */
-  --color-bg-page: #07080a;        /* 页面背景 - 近黑蓝冷调 */
-  --color-bg-card: #101111;        /* 卡片背景 - Surface 100 */
-  --color-bg-elevated: #1b1c1e;    /* 浮层/抬升层 - Card Surface */
-  --color-bg-input: #07080a;       /* 输入框背景 - 与页面同色 */
-  --color-bg-overlay: rgba(7, 8, 10, 0.85); /* 遮罩层 */
+  /* 🎨 Neutral 中性色系统 - macOS 柔和暗调 */
+  --color-bg-page: #1C1B1F;        /* 页面背景 - 柔和深灰（非纯黑） */
+  --color-bg-card: #242329;        /* 卡片背景 - 微亮表面 */
+  --color-bg-elevated: #2D2C32;    /* 浮层/抬升层 */
+  --color-bg-input: #1C1B1F;       /* 输入框背景 - 与页面同色 */
+  --color-bg-overlay: rgba(28, 27, 31, 0.85); /* 遮罩层 */
   
-  --color-text-primary: #f9f9f9;   /* 主文本 - Near White */
-  --color-text-secondary: #cecece; /* 次文本 - Light Gray */
-  --color-text-muted: #9c9c9d;     /* 说明文本 - Medium Gray */
-  --color-text-emphasis: #FFFFFF;  /* 强调文本 - 纯白 */
-  --color-text-inverse: #07080a;   /* 反色文本 */
+  --color-text-primary: #E8E7EB;   /* 主文本 - 柔和白（非纯白） */
+  --color-text-secondary: #C4C3CA; /* 次文本 */
+  --color-text-muted: #95949C;     /* 说明文本 */
+  --color-text-emphasis: #F5F4F7;  /* 强调文本 - 非纯白 */
+  --color-text-inverse: #1C1B1F;   /* 反色文本 */
   
   --color-border-primary: rgba(255, 255, 255, 0.06);  /* 主边框 - 微透明白 */
   --color-border-subtle: rgba(255, 255, 255, 0.04);   /* 细边框 - 更微妙 */
   --color-border-emphasis: rgba(255, 255, 255, 0.10); /* 强调边框 */
   
   /* 🎯 Surface 组件表面色 */
-  --color-surface-card-hover: #18191a;  /* 卡片悬停 */
+  --color-surface-card-hover: #2D2C32;  /* 卡片悬停 */
   
   /* 🌟 交互状态色 */
   --color-interactive-hover: var(--color-brand-600);
   --color-interactive-active: var(--color-brand-600);
   
   /* 🎯 玻璃态效果 */
-  --color-glass-dark: rgba(13, 17, 23, 0.72);
-  --color-glass-light: rgba(250, 250, 250, 0.82);
+  --color-glass-dark: rgba(28, 27, 31, 0.72);
+  --color-glass-light: rgba(245, 244, 247, 0.82);
   
   /* 🌟 特殊效果 */
   --backdrop-blur: blur(12px);
-  --ring-offset: #0E1117;
+  --ring-offset: #1C1B1F;
   
   /* 🔄 兼容性映射（保持向后兼容） */
   --bg-main: var(--color-bg-page);
@@ -232,112 +270,113 @@ html:not([data-theme]) {
   --ai-main: var(--color-brand-500);
   --ai-light: var(--color-brand-400);
   --ai-dark: var(--color-brand-600);
-  --ai-soft: #C7D2FE;
+  --ai-soft: #A8C8F2;
   --ai-bg: var(--color-brand-alpha-12);
-  --ai-border: rgba(37, 99, 235, 0.25);
+  --ai-border: rgba(91, 139, 239, 0.25);
   
   --success: var(--color-success);
   --success-bg: var(--color-success-bg);
-  --success-border: rgba(34, 197, 94, 0.25);
+  --success-border: rgba(61, 165, 121, 0.25);
   
   --warning: var(--color-warning);
   --warning-bg: var(--color-warning-bg);
-  --warning-border: rgba(245, 158, 11, 0.25);
+  --warning-border: rgba(217, 144, 61, 0.25);
   
   --error: var(--color-error);
   --error-bg: var(--color-error-bg);
-  --error-border: rgba(239, 68, 68, 0.25);
+  --error-border: rgba(201, 90, 100, 0.25);
   
   --info: var(--color-info);
   --info-bg: var(--color-info-bg);
-  --info-border: rgba(59, 130, 246, 0.25);
+  --info-border: rgba(91, 139, 239, 0.25);
   
   --ring-color: var(--color-focus-ring);
   
-  /* 🎯 专注模式色彩 - Raycast 深度暗色调 */
-  --focus-bg: #050506;             /* 页面背景 - 极深沉浸 */
-  --focus-bg-gradient: radial-gradient(ellipse at 50% 0%, rgba(96, 165, 250, 0.03) 0%, transparent 60%);
-  --focus-text: #f9f9f9;
-  --focus-text-secondary: #cecece;
-  --focus-text-muted: #9c9c9d;
-  --focus-card: #101111;
+  /* 🎯 专注模式色彩 - 深色沉浸（保持不变） */
+  --focus-bg: #050506;
+  --focus-bg-gradient: radial-gradient(ellipse at 50% 0%, rgba(143, 185, 245, 0.03) 0%, transparent 60%);
+  --focus-text: #E8E7EB;
+  --focus-text-secondary: #C4C3CA;
+  --focus-text-muted: #95949C;
+  --focus-card: #242329;
   --focus-card-border: rgba(255, 255, 255, 0.06);
-  --focus-card-hover: #1b1c1e;
+  --focus-card-hover: #2D2C32;
   --focus-border: rgba(255, 255, 255, 0.06);
-  --focus-accent: #60A5FA;
-  --focus-accent-bg: rgba(96, 165, 250, 0.12);
-  --focus-timer: #f9f9f9;
-  --focus-timer-glow: rgba(96, 165, 250, 0.3);
+  --focus-accent: #8FB9F5;
+  --focus-accent-bg: rgba(143, 185, 245, 0.12);
+  --focus-timer: #E8E7EB;
+  --focus-timer-glow: rgba(143, 185, 245, 0.3);
   
   /* 🎯 专注模式 - 时间轴事件色 */
   --focus-events-bg: rgba(255, 255, 255, 0.015);
-  --focus-event-task-bg: rgba(37, 99, 235, 0.12);
-  --focus-event-task-border: rgba(37, 99, 235, 0.5);
-  --focus-event-schedule-bg: rgba(168, 85, 247, 0.12);
-  --focus-event-schedule-border: rgba(168, 85, 247, 0.5);
-  --focus-event-focus-bg: rgba(239, 68, 68, 0.12);
-  --focus-event-focus-border: rgba(239, 68, 68, 0.5);
-  --focus-event-meal-bg: rgba(245, 158, 11, 0.12);
-  --focus-event-meal-border: rgba(245, 158, 11, 0.5);
-  --focus-event-break-bg: rgba(34, 197, 94, 0.12);
-  --focus-event-break-border: rgba(34, 197, 94, 0.5);
+  --focus-event-task-bg: rgba(91, 139, 239, 0.12);
+  --focus-event-task-border: rgba(91, 139, 239, 0.5);
+  --focus-event-schedule-bg: rgba(153, 114, 209, 0.12);
+  --focus-event-schedule-border: rgba(153, 114, 209, 0.5);
+  --focus-event-focus-bg: rgba(201, 90, 100, 0.12);
+  --focus-event-focus-border: rgba(201, 90, 100, 0.5);
+  --focus-event-meal-bg: rgba(217, 144, 61, 0.12);
+  --focus-event-meal-border: rgba(217, 144, 61, 0.5);
+  --focus-event-break-bg: rgba(61, 165, 121, 0.12);
+  --focus-event-break-border: rgba(61, 165, 121, 0.5);
   
   /* 🎯 专注模式 - UI 元素 */
   --focus-exit-bg: rgba(255, 255, 255, 0.04);
   --focus-exit-border: rgba(255, 255, 255, 0.08);
-  --focus-exit-hover-bg: rgba(239, 68, 68, 0.15);
-  --focus-exit-hover-border: rgba(239, 68, 68, 0.4);
-  --focus-exit-hover-text: #ef4444;
-  --focus-button-bg: rgba(96, 165, 250, 0.08);
-  --focus-button-border: rgba(96, 165, 250, 0.25);
-  --focus-button-hover-bg: rgba(96, 165, 250, 0.18);
-  --focus-button-hover-border: rgba(96, 165, 250, 0.45);
+  --focus-exit-hover-bg: rgba(201, 90, 100, 0.15);
+  --focus-exit-hover-border: rgba(201, 90, 100, 0.4);
+  --focus-exit-hover-text: #C95A64;
+  --focus-button-bg: rgba(143, 185, 245, 0.08);
+  --focus-button-border: rgba(143, 185, 245, 0.25);
+  --focus-button-hover-bg: rgba(143, 185, 245, 0.18);
+  --focus-button-hover-border: rgba(143, 185, 245, 0.45);
   --focus-scrollbar: rgba(255, 255, 255, 0.15);
   --focus-scrollbar-hover: rgba(255, 255, 255, 0.25);
-  --focus-current-time: #ef4444;
-  --focus-current-time-glow: rgba(239, 68, 68, 0.4);
-  --focus-pause-accent: #fbbf24;
-  --focus-pause-accent-hover: #f59e0b;
-  --focus-pause-text: #1f2937;
-  --focus-break-accent: #34d399;
-  --focus-break-accent-hover: #10b981;
+  --focus-current-time: #C95A64;
+  --focus-current-time-glow: rgba(201, 90, 100, 0.4);
+  --focus-pause-accent: #D9903D;
+  --focus-pause-accent-hover: #C07A2E;
+  --focus-pause-text: #1D1B24;
+  --focus-break-accent: #3DA579;
+  --focus-break-accent-hover: #2E9468;
 }
 
 /* ========================================
    ☀️ 浅色主题 Tokens (Light Theme)
+   macOS 风格：暖白背景 + 柔蓝 + 无纯黑纯白
    ======================================== */
 html[data-theme='light'] {
-  /* 🎨 Neutral 中性色系统（简约黑白灰）*/
-  --color-bg-page: #FFFFFF;     /* 页面背景 - 纯白 */
-  --color-bg-card: #F8FAFC;     /* 卡片背景 */
-  --color-bg-elevated: #F1F5F9; /* 浮层/抬升层 */
-  --color-bg-input: #FFFFFF;    /* 输入框背景 */
-  --color-bg-overlay: rgba(255, 255, 255, 0.9); /* 遮罩层 */
+  /* 🎨 Neutral 中性色系统（warm white + blue-gray surfaces） */
+  --color-bg-page: #FAF9F7;     /* 页面背景 - 暖白（非纯白） */
+  --color-bg-card: #F0EFF3;     /* 卡片背景 - 极浅蓝灰表面 */
+  --color-bg-elevated: #E8E7ED; /* 浮层/抬升层 */
+  --color-bg-input: #FAF9F7;    /* 输入框背景 */
+  --color-bg-overlay: rgba(250, 249, 247, 0.9); /* 遮罩层 */
   
-  --color-text-primary: #0F172A;   /* 主文本 */
-  --color-text-secondary: #475569; /* 次文本 */
-  --color-text-muted: #94A3B8;     /* 说明文本 */
-  --color-text-emphasis: #000000;  /* 强调文本 */
-  --color-text-inverse: #F9FAFB;   /* 反色文本 */
+  --color-text-primary: #1D1B24;   /* 主文本 - 柔和深灰（非纯黑） */
+  --color-text-secondary: #5B5863; /* 次文本 */
+  --color-text-muted: #93909D;     /* 说明文本 */
+  --color-text-emphasis: #14121A;  /* 强调文本 - 非纯黑 */
+  --color-text-inverse: #F5F4F7;   /* 反色文本 */
   
-  --color-border-primary: rgba(15, 23, 42, 0.12); /* 主边框 */
-  --color-border-subtle: rgba(15, 23, 42, 0.06);  /* 细边框 */
-  --color-border-emphasis: rgba(15, 23, 42, 0.18); /* 强调边框 */
+  --color-border-primary: rgba(29, 27, 36, 0.10); /* 主边框 - 低对比 */
+  --color-border-subtle: rgba(29, 27, 36, 0.05);  /* 细边框 - 更低对比 */
+  --color-border-emphasis: rgba(29, 27, 36, 0.15); /* 强调边框 */
   
   /* 🎯 Surface 组件表面色 */
-  --color-surface-card-hover: #F1F5F9;  /* 卡片悬停 */
+  --color-surface-card-hover: #E8E7ED;  /* 卡片悬停 */
   
   /* 🌟 交互状态色 */
   --color-interactive-hover: var(--color-brand-600);
   --color-interactive-active: var(--color-brand-600);
   
   /* 🎯 玻璃态效果 */
-  --color-glass-dark: rgba(13, 17, 23, 0.72);
-  --color-glass-light: rgba(250, 250, 250, 0.82);
+  --color-glass-dark: rgba(28, 27, 31, 0.72);
+  --color-glass-light: rgba(245, 244, 247, 0.82);
   
   /* 🌟 特殊效果 */
   --backdrop-blur: blur(12px);
-  --ring-offset: #FFFFFF;
+  --ring-offset: #FAF9F7;
   
   /* 🔄 兼容性映射（保持向后兼容） */
   --bg-main: var(--color-bg-page);
@@ -360,73 +399,73 @@ html[data-theme='light'] {
   --ai-main: var(--color-brand-500);
   --ai-light: var(--color-brand-400);
   --ai-dark: var(--color-brand-600);
-  --ai-soft: #312E81;  /* 深紫蓝 - 确保可读性 */
+  --ai-soft: #3A67C7;
   --ai-bg: var(--color-brand-alpha-12);
-  --ai-border: rgba(37, 99, 235, 0.2);
+  --ai-border: rgba(91, 139, 239, 0.2);
   
-  --success: #16A34A;
-  --success-bg: rgba(22, 163, 74, 0.08);
-  --success-border: rgba(22, 163, 74, 0.2);
+  --success: #2E9468;
+  --success-bg: rgba(46, 148, 104, 0.08);
+  --success-border: rgba(46, 148, 104, 0.2);
   
-  --warning: #EA580C;
-  --warning-bg: rgba(234, 88, 12, 0.08);
-  --warning-border: rgba(234, 88, 12, 0.2);
+  --warning: #C07A2E;
+  --warning-bg: rgba(192, 122, 46, 0.08);
+  --warning-border: rgba(192, 122, 46, 0.2);
   
-  --error: #DC2626;
-  --error-bg: rgba(220, 38, 38, 0.08);
-  --error-border: rgba(220, 38, 38, 0.2);
+  --error: #B8434D;
+  --error-bg: rgba(184, 67, 77, 0.08);
+  --error-border: rgba(184, 67, 77, 0.2);
   
-  --info: #2563EB;
-  --info-bg: rgba(37, 99, 235, 0.08);
-  --info-border: rgba(37, 99, 235, 0.2);
+  --info: #5B8DEF;
+  --info-bg: rgba(91, 139, 239, 0.08);
+  --info-border: rgba(91, 139, 239, 0.2);
   
   --ring-color: var(--color-focus-ring);
   
-  /* 🎯 专注模式色彩（浅色主题下保持深色沉浸感） */
-  --focus-bg: #0F172A;
-  --focus-bg-gradient: radial-gradient(ellipse at 50% 0%, rgba(96, 165, 250, 0.04) 0%, transparent 60%);
-  --focus-text: #E5E7EB;
-  --focus-text-secondary: #9CA3AF;
-  --focus-text-muted: #6B7280;
-  --focus-card: #1E293B;
+  /* 🎯 专注模式色彩（浅色主题下保持深色沉浸感 - 不变） */
+  --focus-bg: #1C1B1F;
+  --focus-bg-gradient: radial-gradient(ellipse at 50% 0%, rgba(143, 185, 245, 0.04) 0%, transparent 60%);
+  --focus-text: #E8E7EB;
+  --focus-text-secondary: #C4C3CA;
+  --focus-text-muted: #95949C;
+  --focus-card: #2D2C32;
   --focus-card-border: rgba(255, 255, 255, 0.08);
-  --focus-card-hover: #334155;
+  --focus-card-hover: #3A3940;
   --focus-border: rgba(255, 255, 255, 0.08);
-  --focus-accent: #60A5FA;
-  --focus-accent-bg: rgba(96, 165, 250, 0.12);
-  --focus-timer: #F9FAFB;
-  --focus-timer-glow: rgba(96, 165, 250, 0.25);
+  --focus-accent: #8FB9F5;
+  --focus-accent-bg: rgba(143, 185, 245, 0.12);
+  --focus-timer: #F5F4F7;
+  --focus-timer-glow: rgba(143, 185, 245, 0.25);
   
   /* 🎯 专注模式 - 时间轴事件色（浅色主题） */
   --focus-events-bg: rgba(255, 255, 255, 0.03);
-  --focus-event-task-bg: rgba(37, 99, 235, 0.15);
-  --focus-event-task-border: rgba(37, 99, 235, 0.5);
-  --focus-event-schedule-bg: rgba(168, 85, 247, 0.15);
-  --focus-event-schedule-border: rgba(168, 85, 247, 0.5);
-  --focus-event-focus-bg: rgba(239, 68, 68, 0.15);
-  --focus-event-focus-border: rgba(239, 68, 68, 0.5);
-  --focus-event-meal-bg: rgba(245, 158, 11, 0.15);
-  --focus-event-meal-border: rgba(245, 158, 11, 0.5);
-  --focus-event-break-bg: rgba(34, 197, 94, 0.15);
-  --focus-event-break-border: rgba(34, 197, 94, 0.5);
+  --focus-event-task-bg: rgba(91, 139, 239, 0.15);
+  --focus-event-task-border: rgba(91, 139, 239, 0.5);
+  --focus-event-schedule-bg: rgba(153, 114, 209, 0.15);
+  --focus-event-schedule-border: rgba(153, 114, 209, 0.5);
+  --focus-event-focus-bg: rgba(201, 90, 100, 0.15);
+  --focus-event-focus-border: rgba(201, 90, 100, 0.5);
+  --focus-event-meal-bg: rgba(217, 144, 61, 0.15);
+  --focus-event-meal-border: rgba(217, 144, 61, 0.5);
+  --focus-event-break-bg: rgba(61, 165, 121, 0.15);
+  --focus-event-break-border: rgba(61, 165, 121, 0.5);
   
   /* 🎯 专注模式 - UI 元素（浅色主题） */
   --focus-exit-bg: rgba(255, 255, 255, 0.06);
   --focus-exit-border: rgba(255, 255, 255, 0.10);
-  --focus-exit-hover-bg: rgba(239, 68, 68, 0.18);
-  --focus-exit-hover-border: rgba(239, 68, 68, 0.45);
-  --focus-exit-hover-text: #ef4444;
-  --focus-button-bg: rgba(96, 165, 250, 0.10);
-  --focus-button-border: rgba(96, 165, 250, 0.30);
-  --focus-button-hover-bg: rgba(96, 165, 250, 0.20);
-  --focus-button-hover-border: rgba(96, 165, 250, 0.50);
+  --focus-exit-hover-bg: rgba(201, 90, 100, 0.18);
+  --focus-exit-hover-border: rgba(201, 90, 100, 0.45);
+  --focus-exit-hover-text: #C95A64;
+  --focus-button-bg: rgba(143, 185, 245, 0.10);
+  --focus-button-border: rgba(143, 185, 245, 0.30);
+  --focus-button-hover-bg: rgba(143, 185, 245, 0.20);
+  --focus-button-hover-border: rgba(143, 185, 245, 0.50);
   --focus-scrollbar: rgba(255, 255, 255, 0.18);
   --focus-scrollbar-hover: rgba(255, 255, 255, 0.30);
-  --focus-current-time: #ef4444;
-  --focus-current-time-glow: rgba(239, 68, 68, 0.4);
-  --focus-pause-accent: #f59e0b;
-  --focus-pause-accent-hover: #d97706;
-  --focus-pause-text: #1f2937;
-  --focus-break-accent: #10b981;
-  --focus-break-accent-hover: #059669;
+  --focus-current-time: #C95A64;
+  --focus-current-time-glow: rgba(201, 90, 100, 0.4);
+  --focus-pause-accent: #D9903D;
+  --focus-pause-accent-hover: #C07A2E;
+  --focus-pause-text: #1D1B24;
+  --focus-break-accent: #3DA579;
+  --focus-break-accent-hover: #2E9468;
 }
