@@ -1,0 +1,116 @@
+<mxfile host="app.diagrams.net" agent="Kimi">
+  <diagram name="数据流图" id="dfd">
+    <mxGraphModel dx="3122" dy="1130" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="dfd_title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1" value="智远日程 顶层数据流图（Context Diagram）" vertex="1">
+          <mxGeometry height="40" width="800" x="400" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E3F2FD;strokeColor=#1976D2;strokeWidth=2;fontSize=13" value="&lt;b&gt;E1 注册用户&lt;/b&gt;" vertex="1">
+          <mxGeometry height="80" width="50" x="100" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=11" value="执行日程管理、&lt;br&gt;任务管理、AI 交互" vertex="1">
+          <mxGeometry height="40" width="130" x="-30" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=12" value="&lt;b&gt;E2 DeepSeek API&lt;/b&gt;&lt;br&gt;(deepseek-chat)" vertex="1">
+          <mxGeometry height="80" width="160" x="1180" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#FCE4EC;strokeColor=#C2185B;strokeWidth=2;fontSize=12" value="&lt;b&gt;E3 MySQL&lt;/b&gt;&lt;br&gt;数据库" vertex="1">
+          <mxGeometry height="100" width="120" x="1220" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="p0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#388E3C;strokeWidth=3;fontSize=16" value="&lt;b&gt;P0&lt;/b&gt;&lt;br&gt;智远日程系统" vertex="1">
+          <mxGeometry height="180" width="300" x="560" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" edge="1" parent="1" source="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="p0" value="用户注册/登录请求&#xa;{username, password}">
+          <mxGeometry relative="1" x="-0.2121" as="geometry">
+            <mxPoint x="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f2" edge="1" parent="1" source="p0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="e1" value="JWT Token&#xa;{token, userInfo}">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="320" y="760" />
+              <mxPoint x="320" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f3" edge="1" parent="1" source="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="p0" value="日程/任务 CRUD 请求&#xa;{title, date, time, status}">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="125" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f4" edge="1" parent="1" source="p0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="e1" value="操作结果 / 数据列表&#xa;[ScheduleItem] / [Task]">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="310" />
+              <mxPoint x="350" y="310" />
+              <mxPoint x="350" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f5" edge="1" parent="1" source="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="p0" value="AI 优化请求&#xa;{title, description, dates}">
+          <mxGeometry relative="1" x="-0.0435" y="-22" as="geometry">
+            <mxPoint x="-20" y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="125" y="320" />
+              <mxPoint x="250" y="320" />
+              <mxPoint x="250" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f6" edge="1" parent="1" source="p0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="e1" value="AI 建议 / 复盘 / 对话回复&#xa;{suggestions, summary, insights}">
+          <mxGeometry relative="1" x="0.1933" as="geometry">
+            <mxPoint x="1" as="offset" />
+            <Array as="points">
+              <mxPoint x="300" y="140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f7" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="e2" value="Prompt + Context&#xa;{system_prompt, user_prompt}">
+          <mxGeometry relative="1" x="0.3688" as="geometry">
+            <mxPoint y="-1" as="offset" />
+            <Array as="points">
+              <mxPoint x="1149" y="250" />
+              <mxPoint x="1149" y="140" />
+            </Array>
+            <mxPoint x="969.9994064565356" y="250.0000000000001" as="sourcePoint" />
+            <mxPoint x="1323.75" y="140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f8" edge="1" parent="1" source="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="p0" value="结构化 JSON 响应&#xa;{suggestions, optimized_plan, reasoning}">
+          <mxGeometry relative="1" x="-0.1375" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1000" y="140" />
+              <mxPoint x="1000" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f9" edge="1" parent="1" source="p0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="e3" value="SQL 查询/插入/更新/删除">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f10" edge="1" parent="1" source="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="p0" value="数据结果集&#xa;Row[]">
+          <mxGeometry relative="1" x="-0.2946" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1280" y="350" />
+              <mxPoint x="710" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="timer" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="&lt;b&gt;Timer&lt;/b&gt;&lt;br&gt;每日凌晨4点" vertex="1">
+          <mxGeometry height="50" width="120" x="650" y="970" as="geometry" />
+        </mxCell>
+        <mxCell id="f_timer" edge="1" parent="1" source="timer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#FBC02D;strokeWidth=2;fontSize=11;labelBackgroundColor=#fff" target="p0" value="触发每日复盘">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="level1_note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666;strokeWidth=1;fontSize=11;align=left;verticalAlign=top;spacing=6" value="&lt;b&gt;一层 DFD 处理过程分解：&lt;/b&gt;&lt;br&gt;P1 用户认证管理 | P2 日程管理 | P3 任务管理&lt;br&gt;P4 计划管理 | P5 专注模式 | P6 AI 智能优化&lt;br&gt;P7 日志与统计" vertex="1">
+          <mxGeometry height="90" width="380" x="60" y="860" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

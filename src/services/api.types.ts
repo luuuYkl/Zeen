@@ -47,6 +47,8 @@ export interface Task {
   repeat_type?: TaskRepeatType; // 重复类型，默认 'none'
   repeat_end_date: string | null; // 重复结束日期 (YYYY-MM-DD)，仅当 repeat_type 不为 'none' 时有效
   repeat_group_id: number | null; // 重复任务组ID，用于标识同一组重复任务
+  priority?: string | null; // 优先级: high | medium | low
+  tags?: string | null; // 标签（JSON 数组字符串或 CSV）
   created_at?: string;
 }
 

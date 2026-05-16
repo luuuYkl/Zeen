@@ -79,15 +79,20 @@
   /* 📐 布局变量 */
   --max-content-width: 1200px;
   
-  /* 🔘 圆角系统 */
-  --radius-2xs: 6px;      /* 小组件内部元素、事件块、badge */
-  --radius-xs: 4px;       /* 极小元素 */
-  --radius-sm: 8px;       /* 按钮、输入框 */
-  --radius-md: 12px;      /* 中等卡片 */
-  --radius-lg: 16px;      /* 大卡片 */
-  --radius-xl: 24px;      /* 模态/弹窗 */
-  --radius-2xl: 32px;     /* 页面级容器 */
-  --radius-full: 9999px;  /* 全圆 */
+   /* 🔘 圆角系统 */
+   --radius-2xs: 6px;      /* 小组件内部元素、事件块、badge */
+   --radius-xs: 4px;       /* 极小元素 */
+   --radius-sm: 8px;       /* 小型元素 */
+   --radius-md: 12px;      /* 中等卡片 */
+   --radius-lg: 16px;      /* 大卡片 */
+   --radius-xl: 24px;      /* 模态/弹窗 */
+   --radius-2xl: 32px;     /* 页面级容器 */
+   --radius-full: 9999px;  /* 全圆 */
+   
+   /* 🍎 macOS 按钮圆角 (12-16px) */
+   --radius-btn: 14px;       /* 标准按钮 */
+   --radius-btn-sm: 12px;    /* 小按钮 */
+   --radius-btn-lg: 16px;    /* 大按钮 */
   
   
    /* 🎭 动效系统 — macOS spring 风格 */
@@ -131,6 +136,39 @@
   --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.06), 0 4px 8px rgba(0, 0, 0, 0.04);
   --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.06), 0 8px 12px rgba(0, 0, 0, 0.03);
+  
+  /* 🍎 macOS 按钮专用阴影 — 立体投影 + 底部柔和扩散 */
+  --btn-shadow-primary: 0 1px 3px rgba(74, 122, 219, 0.3), 0 2px 8px rgba(74, 122, 219, 0.15);
+  --btn-shadow-primary-hover: 0 2px 6px rgba(74, 122, 219, 0.35), 0 4px 12px rgba(74, 122, 219, 0.2);
+  --btn-shadow-primary-active: 0 1px 2px rgba(74, 122, 219, 0.25), 0 1px 4px rgba(74, 122, 219, 0.1);
+  --btn-shadow-secondary: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+  --btn-shadow-secondary-hover: 0 2px 4px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --btn-shadow-secondary-active: 0 0 1px rgba(0, 0, 0, 0.06);
+  
+  /* 🍎 macOS 按钮渐变 — soft gradient fill (top-lighter → bottom-slightly-darker) */
+  --btn-gradient-primary: linear-gradient(180deg, #6DA3EB 0%, #5B8DEF 45%, #4A7ADB 100%);
+  --btn-gradient-primary-hover: linear-gradient(180deg, #7FB2F0 0%, #6B9AF0 45%, #5A88E6 100%);
+  --btn-gradient-primary-active: linear-gradient(180deg, #4A7ADB 0%, #3E6CC7 45%, #3260B3 100%);
+  --btn-gradient-secondary: linear-gradient(180deg, #FAF9F7 0%, #F0EFF3 50%, #E8E7ED 100%);
+  --btn-gradient-secondary-hover: linear-gradient(180deg, #F5F4F7 0%, #EBEAF0 50%, #E3E2E8 100%);
+  --btn-gradient-secondary-active: linear-gradient(180deg, #E0DFE5 0%, #D8D7DD 50%, #D0CFD5 100%);
+  --btn-gradient-danger: linear-gradient(180deg, #E0646E 0%, #D4525D 45%, #C8404B 100%);
+  --btn-gradient-danger-hover: linear-gradient(180deg, #E87079 0%, #DC626C 45%, #D0505B 100%);
+  --btn-gradient-danger-active: linear-gradient(180deg, #C8404B 0%, #B83641 45%, #A82C37 100%);
+  --btn-gradient-tint: linear-gradient(180deg, #F0F5FD 0%, #E8EFFB 50%, #DFE8F9 100%);
+  --btn-gradient-tint-hover: linear-gradient(180deg, #E8EFFB 0%, #DFE8F9 50%, #D6E2F7 100%);
+  --btn-gradient-tint-active: linear-gradient(180deg, #D6E2F7 0%, #CBD9F3 50%, #C0D0EF 100%);
+  
+  /* 🍎 macOS 按钮内高光 — subtle inner highlight (顶部亮线) */
+  --btn-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --btn-highlight-hover: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --btn-highlight-active: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --btn-inner-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+  --btn-inner-shadow-active: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  
+  /* 🍎 macOS 按钮光泽表面 — slightly glossy overlay via pseudo-element */
+  --btn-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, transparent 50%, rgba(0, 0, 0, 0.02) 100%);
+  --btn-gloss-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 50%, rgba(0, 0, 0, 0.03) 100%);
   
   /* 🎯 Z轴层级 */
   --z-base: 1;

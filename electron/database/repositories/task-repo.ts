@@ -80,7 +80,11 @@ export function createTask(input: CreateTaskInput): TaskRow {
       input.tags ?? null,
     ]
   );
-  return findById(id)!;
+  const row = findById(id);
+  if (!row) {
+    throw new Error(`创建任务后查询失败: id=${id}, title=${input.title}`);
+  }
+  return row;
 }
 
 /**

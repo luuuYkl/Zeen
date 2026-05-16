@@ -109,9 +109,18 @@ export const useTaskStore = defineStore("tasks", () => {
     error.value = null;
     try {
       const created = await taskAPI.create(payload as any);
-      // 防御性检查：确保创建成功且返回有效对象
-      if (!created || typeof created !== 'object') {
-        console.error('[TaskStore] 创建任务返回无效数据:', created);
+      // 更精确的校验：对象必须有 id
+      if (!created || typeof created !== 'object' || !created.id) {
+        console.warn('[TaskStore] createTask 返回数据不完整，尝试兜底加载:', created);
+        await loadTasks();
+        // 尝试从已加载列表中找到新任务（按 title + start_date 匹配）
+        const fallback = tasks.value.find(
+          (t: any) => t.title === payload.title && t.start_date === payload.start_date
+        );
+        if (fallback) {
+          console.log('[TaskStore] 兜底恢复成功:', fallback.id);
+          return fallback;
+        }
         throw new Error('创建任务失败：返回数据无效');
       }
       // 浅拷贝确保对象是纯净的响应式追踪目标（规避 Electron IPC 返回对象的原型链问题）

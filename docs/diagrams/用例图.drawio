@@ -1,0 +1,249 @@
+<mxfile host="app.diagrams.net" agent="Kimi">
+  <diagram name="用例图" id="usecase-diagram">
+    <mxGraphModel dx="1782" dy="1130" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system_boundary" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#388E3C;strokeWidth=3;fontSize=14;startSize=30" value="&lt;b&gt;日程系统&lt;/b&gt;" vertex="1">
+          <mxGeometry height="1000" width="1100" x="250" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_auth_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;认证管理&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="20" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;strokeWidth=2;fontSize=11" value="UC1 用户注册" vertex="1">
+          <mxGeometry height="50" width="120" x="30" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;strokeWidth=2;fontSize=11" value="UC2 用户登录" vertex="1">
+          <mxGeometry height="50" width="120" x="30" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;strokeWidth=2;fontSize=11" value="UC3 修改个人信息" vertex="1">
+          <mxGeometry height="50" width="120" x="30" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_schedule_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;日程管理&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="200" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="UC4 创建日程" vertex="1">
+          <mxGeometry height="45" width="110" x="200" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="UC5 编辑日程" vertex="1">
+          <mxGeometry height="45" width="110" x="200" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="UC6 删除日程" vertex="1">
+          <mxGeometry height="45" width="110" x="200" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="UC7 查看日程&#xa;(单日/三日/周)" vertex="1">
+          <mxGeometry height="50" width="110" x="200" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="uc8" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="UC8 标记日程完成" vertex="1">
+          <mxGeometry height="45" width="110" x="200" y="295" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="UC9 拖拽调整时间" vertex="1">
+          <mxGeometry height="45" width="110" x="200" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_task_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;任务管理&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="370" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="UC10 创建任务" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="UC11 编辑任务" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="uc12" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="UC12 删除任务" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="uc13" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="UC13 切换任务状态" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="UC14 查看任务列表" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="uc15" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="UC15 拆分重复任务" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_plan_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;计划管理&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="530" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="uc16" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF59D;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="UC16 创建计划" vertex="1">
+          <mxGeometry height="45" width="110" x="530" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc17" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF59D;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="UC17 编辑计划" vertex="1">
+          <mxGeometry height="45" width="110" x="530" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="uc18" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF59D;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="UC18 删除计划" vertex="1">
+          <mxGeometry height="45" width="110" x="530" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="uc19" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF59D;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="UC19 查看计划进度" vertex="1">
+          <mxGeometry height="45" width="110" x="530" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="uc20" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF59D;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="UC20 查看计划任务" vertex="1">
+          <mxGeometry height="45" width="110" x="530" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_calendar_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;日历视图&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="690" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="uc21" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="UC21 切换视图模式" vertex="1">
+          <mxGeometry height="45" width="110" x="690" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc22" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="UC22 查看时间轴&#xa;事件块" vertex="1">
+          <mxGeometry height="50" width="110" x="690" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="uc23" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="UC23 拖拽事件块" vertex="1">
+          <mxGeometry height="45" width="110" x="690" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_focus_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;专注模式&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="850" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="uc24" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#E64A19;strokeWidth=2;fontSize=11" value="UC24 启动专注计时" vertex="1">
+          <mxGeometry height="45" width="110" x="850" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc25" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#E64A19;strokeWidth=2;fontSize=11" value="UC25 选择专注任务" vertex="1">
+          <mxGeometry height="45" width="110" x="850" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="uc26" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#E64A19;strokeWidth=2;fontSize=11" value="UC26 暂停/停止专注" vertex="1">
+          <mxGeometry height="45" width="110" x="850" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="uc27" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#E64A19;strokeWidth=2;fontSize=11" value="UC27 查看专注统计" vertex="1">
+          <mxGeometry height="45" width="110" x="850" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_ai_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;AI 智能优化&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="690" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="uc28" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="UC28 获取计划&#xa;优化建议" vertex="1">
+          <mxGeometry height="50" width="110" x="690" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="uc29" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="UC29 一句话&#xa;生成计划" vertex="1">
+          <mxGeometry height="50" width="110" x="690" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="uc30" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="UC30 AI Coach&#xa;对话" vertex="1">
+          <mxGeometry height="50" width="110" x="690" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="uc31" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="UC31 查看每日&#xa;AI 复盘" vertex="1">
+          <mxGeometry height="50" width="110" x="850" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="uc32" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="UC32 查看 AI&#xa;行为分析" vertex="1">
+          <mxGeometry height="50" width="110" x="850" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_log_group" parent="system_boundary" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1" value="&lt;b&gt;日志与统计&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="100" x="370" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="uc33" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#8E24AA;strokeWidth=2;fontSize=11" value="UC33 查看每日日志" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="uc34" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#8E24AA;strokeWidth=2;fontSize=11" value="UC34 每日签到" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="uc35" parent="system_boundary" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#8E24AA;strokeWidth=2;fontSize=11" value="UC35 查看 streak" vertex="1">
+          <mxGeometry height="45" width="110" x="370" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="inc1" edge="1" parent="system_boundary" source="uc16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=1;endArrow=open;endFill=0;dashed=1;fontSize=10" target="uc28" value="&lt;&lt;include&gt;&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="170" />
+              <mxPoint x="640" y="335" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc2" edge="1" parent="system_boundary" source="uc24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=1;endArrow=open;endFill=0;dashed=1;fontSize=10" target="uc30" value="&lt;&lt;include&gt;&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="905" y="250" />
+              <mxPoint x="905" y="280" />
+              <mxPoint x="745" y="280" />
+              <mxPoint x="745" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ext1" edge="1" parent="system_boundary" source="uc13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=1;endArrow=open;endFill=0;dashed=1;fontSize=10" target="uc31" value="&lt;&lt;extend&gt;&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="425" y="280" />
+              <mxPoint x="425" y="300" />
+              <mxPoint x="905" y="300" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ext2" edge="1" parent="system_boundary" source="uc34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=1;endArrow=open;endFill=0;dashed=1;fontSize=10" target="uc35" value="&lt;&lt;extend&gt;&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="480" y="537" />
+              <mxPoint x="480" y="592" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a1" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E3F2FD;strokeColor=#1976D2;strokeWidth=2;fontSize=13" value="&lt;b&gt;A1 普通用户&lt;/b&gt;" vertex="1">
+          <mxGeometry height="90" width="50" x="100" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=12" value="&lt;b&gt;A2 AI 助手&lt;/b&gt;&lt;br&gt;(定时任务)" vertex="1">
+          <mxGeometry height="90" width="50" x="1400" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_auth" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#006EAF;strokeWidth=2;endArrow=none;startArrow=none;fillColor=#1ba1e2;" target="uc1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="445" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc_schedule" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=none;startArrow=none" target="uc7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc_task" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3A5431;strokeWidth=2;endArrow=none;startArrow=none;fillColor=#6d8764;" target="uc14">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="465" />
+              <mxPoint x="180" y="500" />
+              <mxPoint x="675" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc_plan" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B09500;strokeWidth=2;endArrow=none;startArrow=none;fillColor=#e3c800;" target="uc19">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="470" />
+              <mxPoint x="180" y="720" />
+              <mxPoint x="835" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc_focus" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C73500;strokeWidth=2;endArrow=none;startArrow=none;fillColor=#fa6800;" target="uc24">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="475" />
+              <mxPoint x="180" y="800" />
+              <mxPoint x="1155" y="800" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc_ai" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ae4132;strokeWidth=2;endArrow=none;startArrow=none;fillColor=#fad9d5;" target="uc30">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="480" />
+              <mxPoint x="180" y="760" />
+              <mxPoint x="995" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc_log" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3700CC;strokeWidth=2;endArrow=none;startArrow=none;fillColor=#6a00ff;" target="uc33">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="485" />
+              <mxPoint x="180" y="700" />
+              <mxPoint x="675" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc_ai_timer" edge="1" parent="1" source="a2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=none;startArrow=none;dashed=1" target="uc31">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1425" y="410" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

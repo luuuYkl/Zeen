@@ -1,0 +1,152 @@
+<mxfile host="app.diagrams.net" agent="Kimi">
+  <diagram name="系统完整架构图" id="architecture">
+    <mxGraphModel dx="1217" dy="904" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=24;fontStyle=1" value="智远日程系统架构图" vertex="1">
+          <mxGeometry height="40" width="400" x="600" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="layer1_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1976D2;strokeWidth=2;arcSize=6;opacity=30" value="" vertex="1">
+          <mxGeometry height="200" width="1500" x="50" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="layer1_label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontStyle=1" value="第一层：表示层（Presentation Layer）" vertex="1">
+          <mxGeometry height="20" width="400" x="70" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="web_client" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;strokeWidth=2;fontSize=12" value="&lt;b&gt;Web 浏览器端&lt;/b&gt;&lt;br&gt;(Vue 3 SPA)&lt;br&gt;&lt;br&gt;• 首页/日程&lt;br&gt;• 日历/任务&lt;br&gt;• 计划/专注&lt;br&gt;• 日志/用户" vertex="1">
+          <mxGeometry height="140" width="180" x="200" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="electron_box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#3F51B5;strokeWidth=2;dashed=1;arcSize=6" value="" vertex="1">
+          <mxGeometry height="160" width="400" x="550" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="electron_label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1" value="Electron 桌面端" vertex="1">
+          <mxGeometry height="20" width="150" x="570" y="118" as="geometry" />
+        </mxCell>
+        <mxCell id="main_process" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="&lt;b&gt;Main 进程&lt;/b&gt;&lt;br&gt;(Node.js 主进程)&lt;br&gt;&lt;br&gt;• 窗口管理&lt;br&gt;• 系统托盘&lt;br&gt;• 本地文件访问" vertex="1">
+          <mxGeometry height="110" width="150" x="580" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="renderer_process" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;strokeWidth=2;fontSize=11" value="&lt;b&gt;Renderer 进程&lt;/b&gt;&lt;br&gt;(Vue 3 SPA)&lt;br&gt;&lt;br&gt;• 与 Web 端共用代码&lt;br&gt;• 通过 IPC 与 Main 通信" vertex="1">
+          <mxGeometry height="110" width="150" x="770" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ipc_arrow" edge="1" parent="1" source="main_process" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3F51B5;strokeWidth=2;fontSize=11;labelBackgroundColor=#E8EAF6" target="renderer_process" value="IPC">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="deepseek_external" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="&lt;b&gt;DeepSeek API&lt;/b&gt;&lt;br&gt;(deepseek-chat)&lt;br&gt;&lt;br&gt;• AI 优化建议&lt;br&gt;• 对话助手&lt;br&gt;• 复盘分析" vertex="1">
+          <mxGeometry height="140" width="160" x="1050" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="layer2_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#388E3C;strokeWidth=2;arcSize=6;opacity=30" value="" vertex="1">
+          <mxGeometry height="140" width="1500" x="50" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="layer2_label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontStyle=1" value="第二层：前端业务层（Frontend Business Layer）" vertex="1">
+          <mxGeometry height="20" width="450" x="70" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="vue_router" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="&lt;b&gt;Vue Router&lt;/b&gt;&lt;br&gt;路由管理&lt;br&gt;/ /schedule /task&lt;br&gt;/plan /focus /log" vertex="1">
+          <mxGeometry height="80" width="160" x="200" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="pinia_store" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="&lt;b&gt;Pinia Store&lt;/b&gt;&lt;br&gt;状态管理&lt;br&gt;tasks / schedules&lt;br&gt;plans / focus / user&lt;br&gt;ai-coach / log / streak" vertex="1">
+          <mxGeometry height="90" width="180" x="450" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="vue_composition" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="&lt;b&gt;Vue Composition API&lt;/b&gt;&lt;br&gt;组件逻辑复用&lt;br&gt;useUserSettings&lt;br&gt;useScheduleDrag&lt;br&gt;useFocusTimer" vertex="1">
+          <mxGeometry height="80" width="170" x="720" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="arco_design" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;strokeWidth=2;fontSize=11" value="&lt;b&gt;Arco Design&lt;/b&gt;&lt;br&gt;UI 组件库&lt;br&gt;Button / Modal&lt;br&gt;Calendar / Timeline" vertex="1">
+          <mxGeometry height="80" width="150" x="980" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="layer3_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;strokeWidth=2;arcSize=6;opacity=30" value="" vertex="1">
+          <mxGeometry height="120" width="1500" x="50" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="layer3_label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontStyle=1" value="第三层：服务层（Service Layer）" vertex="1">
+          <mxGeometry height="20" width="350" x="70" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="api_service" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF59D;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="&lt;b&gt;API Service&lt;/b&gt;&lt;br&gt;(Axios 封装)&lt;br&gt;• RESTful 请求&lt;br&gt;• JWT 认证拦截&lt;br&gt;• 错误统一处理" vertex="1">
+          <mxGeometry height="65" width="160" x="250" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_service" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="&lt;b&gt;AI Service&lt;/b&gt;&lt;br&gt;(ai-utils.ts)&lt;br&gt;• sendAIRequest&lt;br&gt;• streamAIRequest&lt;br&gt;• parseAIJSON / Cache" vertex="1">
+          <mxGeometry height="75" width="170" x="500" y="495" as="geometry" />
+        </mxCell>
+        <mxCell id="local_storage" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF59D;strokeColor=#FBC02D;strokeWidth=2;fontSize=11" value="&lt;b&gt;本地存储&lt;/b&gt;&lt;br&gt;(localStorage)&lt;br&gt;• auth_token&lt;br&gt;• user_settings&lt;br&gt;• cache_data" vertex="1">
+          <mxGeometry height="65" width="140" x="760" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="layer4_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFECB3;strokeColor=#FF8F00;strokeWidth=2;arcSize=6;opacity=30" value="" vertex="1">
+          <mxGeometry height="160" width="1500" x="50" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="layer4_label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontStyle=1" value="第四层：后端服务层（Backend Service Layer）" vertex="1">
+          <mxGeometry height="20" width="400" x="70" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="express_app" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=12" value="&lt;b&gt;Express App&lt;/b&gt;&lt;br&gt;Node.js 服务器&lt;br&gt;Port: 3000" vertex="1">
+          <mxGeometry height="100" width="140" x="100" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="middleware" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="&lt;b&gt;中间件&lt;/b&gt;&lt;br&gt;helmet (安全)&lt;br&gt;cors (跨域)&lt;br&gt;rate-limit (限流)&lt;br&gt;express.json" vertex="1">
+          <mxGeometry height="90" width="130" x="280" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="auth_route" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="/auth&lt;br&gt;(JWT + bcrypt)" vertex="1">
+          <mxGeometry height="45" width="100" x="450" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="plans_route" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="/plans" vertex="1">
+          <mxGeometry height="35" width="100" x="450" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="tasks_route" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="/tasks" vertex="1">
+          <mxGeometry height="45" width="100" x="570" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="schedules_route" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="/schedules" vertex="1">
+          <mxGeometry height="35" width="100" x="570" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="streak_route" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="/streak" vertex="1">
+          <mxGeometry height="45" width="100" x="690" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="logs_route" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#FF8F00;strokeWidth=2;fontSize=11" value="/logs" vertex="1">
+          <mxGeometry height="35" width="100" x="690" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="layer5_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;strokeWidth=2;arcSize=6;opacity=30" value="" vertex="1">
+          <mxGeometry height="180" width="1500" x="50" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="layer5_label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontStyle=1" value="第五层：数据持久层（Data Persistence Layer）" vertex="1">
+          <mxGeometry height="20" width="400" x="70" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql_db" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=5.566650390624886;fillColor=#F8BBD9;strokeColor=#C2185B;strokeWidth=2;fontSize=12" value="&lt;b&gt;MySQL 数据库&lt;/b&gt;&lt;br&gt;(mysql2/promise)&lt;br&gt;&lt;br&gt;• users&lt;br&gt;• plans / tasks&lt;br&gt;• schedules / streaks&lt;br&gt;• logs&lt;br&gt;连接池: max 10" vertex="1">
+          <mxGeometry height="152.5" width="190" x="380" y="793.75" as="geometry" />
+        </mxCell>
+        <mxCell id="deepseek_api_bottom" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=11" value="&lt;b&gt;DeepSeek API&lt;/b&gt;&lt;br&gt;https://api.deepseek.com/v1&lt;br&gt;model: deepseek-chat&lt;br&gt;SSE 流式 / REST" vertex="1">
+          <mxGeometry height="80" width="200" x="600" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" edge="1" parent="1" source="web_client" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=2;dashed=1" target="pinia_store">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" edge="1" parent="1" source="renderer_process" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=2;dashed=1" target="pinia_store">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" edge="1" parent="1" source="pinia_store" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666;strokeWidth=2" target="api_service">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" edge="1" parent="1" source="pinia_store" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2" target="ai_service">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" edge="1" parent="1" source="api_service" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#FF8F00;strokeWidth=2" target="express_app">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="330" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c6" edge="1" parent="1" source="express_app" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="mysql_db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="750" />
+              <mxPoint x="475" y="750" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c7" edge="1" parent="1" source="ai_service" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2" target="deepseek_api_bottom">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" edge="1" parent="1" source="deepseek_external" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;dashed=1" target="ai_service">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1130" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

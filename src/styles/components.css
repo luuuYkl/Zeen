@@ -72,7 +72,10 @@
 }
 
 /* ========================================
-   🔘 Button 组件
+   🔘 Button 组件 — macOS 风格
+   soft gradient fill  ·  subtle inner highlight
+   light shadow        ·  rounded 12-14px
+   glossy surface      ·  tactile press
    ======================================== */
 .btn {
   display: inline-flex;
@@ -80,168 +83,256 @@
   justify-content: center;
   height: 40px;
   padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+  border-radius: var(--radius-btn, 13px);
+  border: none;
   font-family: inherit;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: 
-    background-color var(--dur-normal) var(--ease-spring-smooth),
-    border-color var(--dur-normal) var(--ease-spring-smooth),
-    color var(--dur-normal) var(--ease-spring-smooth),
-    transform var(--dur-normal) var(--ease-spring-smooth),
-    box-shadow var(--dur-normal) var(--ease-spring-smooth),
-    opacity var(--dur-normal) var(--ease-spring-smooth);
+  user-select: none;
   outline: none;
   text-decoration: none;
   white-space: nowrap;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background 180ms var(--ease-spring-smooth),
+    box-shadow 180ms var(--ease-spring-smooth),
+    transform 180ms var(--ease-spring-bounce),
+    filter 180ms var(--ease-spring-smooth);
 }
 
 .btn:focus-visible {
-  box-shadow: 0 0 0 3px var(--ring-color);
+  box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.3);
 }
 
-/* 主要按钮 - Raycast 风格：opacity 过渡 */
+/* ---------- 主要按钮 — 品牌蓝柔光渐变 ---------- */
 .btn--primary {
-  background: var(--color-brand-500);
+  background: linear-gradient(180deg,
+    #7AB5F5 0%,
+    #6AA5F2 30%,
+    #5592E4 60%,
+    #4A82D6 100%);
   color: var(--text-inverse);
-  border-color: var(--color-brand-500);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 -0.5px 0 rgba(0, 0, 0, 0.06) inset,
+    0 1px 2px rgba(74, 130, 214, 0.15),
+    0 2px 6px rgba(74, 130, 214, 0.12);
 }
 
 .btn--primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-  transition:
-    background-color var(--dur-fast) var(--ease-spring-smooth),
-    border-color var(--dur-fast) var(--ease-spring-smooth),
-    color var(--dur-fast) var(--ease-spring-smooth),
-    transform var(--dur-spring) var(--ease-spring-bounce),
-    box-shadow var(--dur-fast) var(--ease-spring-smooth),
-    opacity var(--dur-fast) var(--ease-spring-smooth);
+  background: linear-gradient(180deg,
+    #8DC4FC 0%,
+    #7AB5F5 35%,
+    #6AA5F2 65%,
+    #5592E4 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 -0.5px 0 rgba(0, 0, 0, 0.04) inset,
+    0 2px 4px rgba(74, 130, 214, 0.2),
+    0 4px 10px rgba(74, 130, 214, 0.14);
+  transform: translateY(-0.5px);
+  filter: brightness(1.04);
 }
 
 .btn--primary:active {
-  opacity: 0.85;
-  transform: scale(0.97) translateY(0);
+  background: linear-gradient(180deg,
+    #4A82D6 0%,
+    #3F72C2 50%,
+    #3565AE 100%);
+  box-shadow:
+    0 0.5px 0 rgba(255, 255, 255, 0.08) inset,
+    0 0.5px 1px rgba(74, 130, 214, 0.12);
+  transform: scale(0.975);
+  filter: brightness(0.96);
   transition:
-    transform var(--dur-fast) var(--ease-spring-smooth),
-    opacity var(--dur-fast) var(--ease-spring-smooth);
+    background 80ms var(--ease-spring-smooth),
+    box-shadow 80ms var(--ease-spring-smooth),
+    transform 80ms var(--ease-spring-smooth);
 }
 
 .btn--primary:disabled {
-  background: var(--color-disabled-surface);
-  color: var(--color-disabled-text);
-  border-color: var(--color-disabled-border);
+  background: linear-gradient(180deg, #C8D6E5 0%, #BCC8DA 100%);
+  color: rgba(255, 255, 255, 0.65);
+  box-shadow: none;
   cursor: not-allowed;
   transform: none;
-  box-shadow: none;
-  opacity: 1;
+  filter: none;
 }
 
-/* 次要按钮 - Raycast 风格：微透明白边框 */
+/* ---------- 次要按钮 — 暖白玻璃面 ---------- */
 .btn--secondary {
-  background: transparent;
+  background: linear-gradient(180deg,
+    #FFFFFF 0%,
+    #FAFAFC 45%,
+    #F2F2F7 100%);
   color: var(--text-main);
-  border-color: var(--border-emphasis);
+  border: 1px solid rgba(29, 27, 36, 0.1);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 -0.5px 0 rgba(0, 0, 0, 0.03) inset,
+    0 0.5px 1px rgba(29, 27, 36, 0.04),
+    0 1px 3px rgba(29, 27, 36, 0.06);
 }
 
 .btn--secondary:hover {
-  border-color: var(--border-main);
-  background: var(--bg-card-hover);
-  transform: translateY(-1px);
-  transition:
-    transform var(--dur-spring) var(--ease-spring-bounce);
+  background: linear-gradient(180deg,
+    #FFFFFF 0%,
+    #FDFDFE 40%,
+    #F5F5FA 100%);
+  border-color: rgba(29, 27, 36, 0.14);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 -0.5px 0 rgba(0, 0, 0, 0.02) inset,
+    0 1px 2px rgba(29, 27, 36, 0.06),
+    0 2px 5px rgba(29, 27, 36, 0.08);
+  transform: translateY(-0.5px);
 }
 
 .btn--secondary:active {
-  background: var(--bg-elevated);
-  transform: scale(0.97) translateY(0);
+  background: linear-gradient(180deg,
+    #EEEEF4 0%,
+    #E8E8F0 100%);
+  border-color: rgba(29, 27, 36, 0.16);
+  box-shadow:
+    0 0.5px 0 rgba(255, 255, 255, 0.3) inset,
+    0 0.5px 1px rgba(29, 27, 36, 0.04);
+  transform: scale(0.975);
   transition:
-    transform var(--dur-fast) var(--ease-spring-smooth);
+    background 80ms var(--ease-spring-smooth),
+    box-shadow 80ms var(--ease-spring-smooth),
+    transform 80ms var(--ease-spring-smooth);
 }
 
 .btn--secondary:disabled {
-  background: transparent;
+  background: linear-gradient(180deg, #F5F5F8 0%, #EEEEF4 100%);
   color: var(--color-disabled-text);
   border-color: var(--border-subtle);
+  box-shadow: none;
   cursor: not-allowed;
   transform: none;
-  box-shadow: none;
 }
 
-/* 幽灵按钮 - Raycast 风格：灰色→白色 hover */
+/* ---------- 幽灵/工具栏按钮 — 悬停显现渐变 ---------- */
 .btn--ghost {
   background: transparent;
   color: var(--text-secondary);
-  border-color: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .btn--ghost:hover {
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(240, 240, 245, 0.5) 100%);
   color: var(--text-main);
-  opacity: 0.8;
+  box-shadow:
+    0 0.5px 0 rgba(255, 255, 255, 0.4) inset,
+    0 0.5px 1px rgba(29, 27, 36, 0.04);
+  border-radius: var(--radius-btn, 10px);
 }
 
 .btn--ghost:active {
-  opacity: 0.7;
-  transform: scale(0.97);
+  background: linear-gradient(180deg,
+    rgba(230, 230, 238, 0.8) 0%,
+    rgba(220, 220, 232, 0.7) 100%);
+  color: var(--text-emphasis);
+  transform: scale(0.96);
   transition:
-    transform var(--dur-fast) var(--ease-spring-smooth),
-    opacity var(--dur-fast) var(--ease-spring-smooth);
+    background 80ms var(--ease-spring-smooth),
+    transform 80ms var(--ease-spring-smooth);
 }
 
 .btn--ghost:disabled {
   background: transparent;
   color: var(--color-disabled-text);
-  border-color: transparent;
   cursor: not-allowed;
-}
-
-/* 危险按钮 */
-.btn--danger {
-  background: var(--error);
-  color: var(--text-inverse);
-  border-color: var(--error);
-}
-
-.btn--danger:hover {
-  background: var(--color-error);
-  opacity: 0.85;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
-
-.btn--danger:active {
-  background: var(--color-error);
-  opacity: 0.7;
-  transform: translateY(0);
-}
-
-.btn--danger:disabled {
-  background: var(--color-disabled-surface);
-  color: var(--color-disabled-text);
-  border-color: transparent;
-  cursor: not-allowed;
-  transform: none;
   box-shadow: none;
 }
 
-/* 白底悬浮按钮（用于浅色背景） */
+/* ---------- 危险按钮 — 柔和红渐变 ---------- */
+.btn--danger {
+  background: linear-gradient(180deg,
+    #E88490 0%,
+    #D96272 45%,
+    #CC4458 100%);
+  color: var(--text-inverse);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 -0.5px 0 rgba(0, 0, 0, 0.06) inset,
+    0 1px 2px rgba(204, 68, 88, 0.15),
+    0 2px 6px rgba(204, 68, 88, 0.1);
+}
+
+.btn--danger:hover {
+  background: linear-gradient(180deg,
+    #F09AA4 0%,
+    #E88490 40%,
+    #D96272 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.26) inset,
+    0 -0.5px 0 rgba(0, 0, 0, 0.04) inset,
+    0 2px 4px rgba(204, 68, 88, 0.18),
+    0 4px 10px rgba(204, 68, 88, 0.12);
+  transform: translateY(-0.5px);
+  filter: brightness(1.04);
+}
+
+.btn--danger:active {
+  background: linear-gradient(180deg,
+    #BB3D4E 0%,
+    #A83544 100%);
+  box-shadow:
+    0 0.5px 0 rgba(255, 255, 255, 0.08) inset,
+    0 0.5px 1px rgba(204, 68, 88, 0.12);
+  transform: scale(0.975);
+  filter: brightness(0.96);
+  transition:
+    background 80ms var(--ease-spring-smooth),
+    box-shadow 80ms var(--ease-spring-smooth),
+    transform 80ms var(--ease-spring-smooth);
+}
+
+.btn--danger:disabled {
+  background: linear-gradient(180deg, #D5C8CA 0%, #C8BCC0 100%);
+  color: rgba(255, 255, 255, 0.6);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+
+/* ---------- 浅底悬浮按钮 ---------- */
 .btn--light-hover {
   background: transparent;
-  color: var(--color-brand-hover-light-text);
-  border-color: var(--color-brand-hover-light-border);
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  box-shadow: none;
 }
 
 .btn--light-hover:hover {
-  background: var(--color-brand-hover-light-bg);
-  border-color: var(--color-brand-hover-light-border);
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(245, 245, 250, 0.6) 100%);
+  border-color: rgba(29, 27, 36, 0.08);
+  color: var(--text-main);
+  box-shadow:
+    0 0.5px 0 rgba(255, 255, 255, 0.5) inset,
+    0 0.5px 1px rgba(29, 27, 36, 0.04);
+  border-radius: var(--radius-btn, 13px);
 }
 
 .btn--light-hover:active {
-  background: var(--color-brand-100);
-  border-color: var(--color-brand-400);
+  background: linear-gradient(180deg,
+    rgba(230, 230, 240, 0.8) 0%,
+    rgba(220, 220, 235, 0.7) 100%);
+  border-color: rgba(29, 27, 36, 0.12);
+  transform: scale(0.97);
+  transition:
+    background 80ms var(--ease-spring-smooth),
+    transform 80ms var(--ease-spring-smooth);
 }
 
 .btn--light-hover:disabled {
@@ -249,43 +340,69 @@
   color: var(--color-disabled-text);
   border-color: var(--border-subtle);
   cursor: not-allowed;
+  box-shadow: none;
 }
 
-/* 特殊浅底按钮（品牌色浅底） */
+/* ---------- 品牌浅底按钮 ---------- */
 .btn--tint {
-  background: var(--color-brand-100);
-  color: var(--color-brand-text);
-  border-color: var(--color-brand-border);
+  background: linear-gradient(180deg,
+    #EDF3FD 0%,
+    #E4EDFB 50%,
+    #D9E5F9 100%);
+  color: var(--color-brand-text, #3565AE);
+  border: 1px solid rgba(91, 141, 239, 0.2);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 1px 2px rgba(91, 141, 239, 0.06);
 }
 
 .btn--tint:hover {
-  background: var(--color-brand-alpha-24);
-  border-color: var(--color-brand-400);
+  background: linear-gradient(180deg,
+    #F0F5FE 0%,
+    #E8F0FC 50%,
+    #DEE9FA 100%);
+  border-color: rgba(91, 141, 239, 0.3);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 1px 3px rgba(91, 141, 239, 0.1);
+  transform: translateY(-0.5px);
 }
 
 .btn--tint:active {
-  background: var(--color-brand-alpha-35);
+  background: linear-gradient(180deg,
+    #D5E2F7 0%,
+    #C8D9F4 100%);
+  border-color: rgba(91, 141, 239, 0.4);
+  box-shadow:
+    0 0.5px 0 rgba(255, 255, 255, 0.25) inset;
+  transform: scale(0.975);
+  transition:
+    background 80ms var(--ease-spring-smooth),
+    transform 80ms var(--ease-spring-smooth);
 }
 
 .btn--tint:disabled {
-  background: var(--color-brand-alpha-12);
+  background: linear-gradient(180deg, #F0F2F6 0%, #E8EBF2 100%);
   color: var(--color-disabled-text);
   border-color: transparent;
+  box-shadow: none;
   cursor: not-allowed;
+  transform: none;
 }
 
-/* 小按钮 */
+/* ---------- 尺寸变体 ---------- */
 .btn--sm {
   height: 32px;
   padding: 0 var(--space-3);
   font-size: var(--font-size-sm);
+  border-radius: 11px;
 }
 
-/* 大按钮 */
 .btn--lg {
   height: 48px;
   padding: 0 var(--space-6);
   font-size: var(--font-size-md);
+  border-radius: 15px;
 }
 
 /* ========================================

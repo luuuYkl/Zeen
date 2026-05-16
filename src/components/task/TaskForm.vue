@@ -258,10 +258,11 @@ async function handleSubmit() {
   }
 
   loading.value = true;
-  
+  let newTask: any = null;
+
+  // 第 1 阶段：创建任务
   try {
     const user = userStore.user;
-    // 使用表单选择的计划ID，如果没有选择则使用默认第一个计划
     const planId = form.plan_id || 0;
     const plans = planStore.plans;
     const actualPlanId = planId > 0 ? planId : (plans.length > 0 ? plans[0].id : 1);
@@ -281,14 +282,19 @@ async function handleSubmit() {
       repeat_end_date: form.repeat_type !== "none" ? form.repeat_end_date : undefined,
     };
 
-    // 使用 generateRepeatTaskPayloads 拆分重复任务为独立记录
     const payloads = generateRepeatTaskPayloads(basePayload);
-    let newTask: any = null;
     for (const payload of payloads) {
       newTask = await taskStore.createTask(payload);
     }
-    
-    // 重置表单
+  } catch (error) {
+    console.error("创建任务失败:", error);
+    alert("创建任务失败，请重试");
+    loading.value = false;
+    return;
+  }
+
+  // 第 2 阶段：重置表单 + 通知父组件（失败不阻断用户）
+  try {
     form.title = "";
     form.start_date = new Date().toISOString().slice(0, 10);
     form.end_date = new Date().toISOString().slice(0, 10);
@@ -300,11 +306,10 @@ async function handleSubmit() {
     form.note = "";
     form.repeat_type = "none";
     form.repeat_end_date = "";
-    
+
     emit("created", newTask);
-  } catch (error) {
-    console.error("创建任务失败:", error);
-    alert("创建任务失败，请重试");
+  } catch (cleanupError) {
+    console.error("创建成功但清理失败:", cleanupError);
   } finally {
     loading.value = false;
   }
