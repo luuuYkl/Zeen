@@ -452,15 +452,27 @@ watch(
   background: var(--bg-main);
 }
 
-/* 预览面板 */
+/* 预览面板 — floating glass card */
 .preview-panel {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   padding: 1rem;
   background: var(--bg-card);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: 
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    box-shadow var(--dur-slow) var(--ease-spring-smooth);
+}
+
+.preview-panel:hover {
+  border-color: var(--border-main);
+  box-shadow: var(--elevation-2);
 }
 
 .preview-header {
@@ -677,12 +689,27 @@ watch(
   }
 }
 
-/* 复盘主体 */
+/* 复盘主体 — floating glass card with depth layers */
 .review-body {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   padding: 1.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: 
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    box-shadow var(--dur-slow) var(--ease-spring-smooth);
+}
+
+.review-body:hover {
+  border-color: var(--border-main);
+  box-shadow: var(--elevation-3);
 }
 
 /* 复盘分节 */
@@ -718,12 +745,27 @@ watch(
 
 .metric-card {
   padding: 1rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  box-shadow: var(--elevation-0);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: 
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-fast) var(--ease-spring-bounce),
+    box-shadow var(--dur-fast) var(--ease-spring-smooth);
+}
+
+.metric-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-main);
+  transform: translateY(-1px);
+  box-shadow: var(--elevation-1);
 }
 
 .metric-label {
@@ -780,11 +822,26 @@ watch(
 .suggestion-item {
   padding: 0.75rem;
   background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-left: 3px solid var(--ai-main);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font-size: 14px;
   line-height: 1.5;
   color: var(--text-secondary);
+  box-shadow: var(--elevation-0);
+  transition: 
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-fast) var(--ease-spring-bounce),
+    box-shadow var(--dur-fast) var(--ease-spring-smooth);
+}
+
+.insight-item:hover,
+.suggestion-item:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-main);
+  transform: translateX(2px);
+  box-shadow: var(--elevation-1);
 }
 
 /* 空状态 */

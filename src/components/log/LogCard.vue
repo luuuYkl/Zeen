@@ -195,24 +195,44 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* ========== 卡片基础 ========== */
+/* ========== 卡片基础 — floating card 质感 ========== */
 .log-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  animation: fadeInUp 0.3s ease-out;
+  box-shadow: var(--elevation-1);
+  animation: fadeInUp var(--dur-normal) var(--ease-spring-smooth);
   animation-fill-mode: both;
-  transition: all var(--dur-fast) var(--ease-standard);
+  transition: 
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-normal) var(--ease-spring-smooth),
+    box-shadow var(--dur-slow) var(--ease-spring-smooth);
 }
 
 .log-card:hover {
+  background: var(--bg-card-hover);
   border-color: var(--border-main);
-  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+  transition:
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-spring) var(--ease-spring-bounce),
+    box-shadow var(--dur-spring) var(--ease-spring-bounce);
+}
+
+.log-card:active {
+  transform: scale(0.992);
+  box-shadow: var(--elevation-0);
+  transition:
+    transform var(--dur-instant) var(--ease-spring-smooth),
+    box-shadow var(--dur-instant) var(--ease-spring-smooth);
 }
 
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -221,7 +241,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-3);
+  padding: var(--space-4) var(--space-4);
   cursor: pointer;
 }
 
@@ -309,8 +329,8 @@ onMounted(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: 0 var(--space-3) var(--space-3);
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
 }
 
 .log-content {
@@ -396,10 +416,10 @@ onMounted(() => {
 }
 
 .log-details-inner {
-  padding: 0 var(--space-3) var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
   border-top: 1px solid var(--border-subtle);
   margin-top: var(--space-2);
-  padding-top: var(--space-3);
+  padding-top: var(--space-4);
 }
 
 /* ========== 详情部分 ========== */
@@ -509,16 +529,16 @@ onMounted(() => {
 /* ========== 响应式 ========== */
 @media (max-width: 480px) {
   .log-card-header {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-3);
   }
   
   .log-card-body-inner {
-    padding: 0 var(--space-2) var(--space-2);
+    padding: 0 var(--space-3) var(--space-3);
   }
   
   .log-details-inner {
-    padding: 0 var(--space-2) var(--space-2);
-    padding-top: var(--space-2);
+    padding: 0 var(--space-3) var(--space-3);
+    padding-top: var(--space-3);
   }
   
   .completion-bar {

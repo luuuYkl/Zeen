@@ -324,6 +324,7 @@ const form = reactive({
   description: "",
   start_date: "",
   end_date: "",
+  frequency: "daily",
 });
 
 // 标签选择
@@ -738,6 +739,8 @@ async function createPlan() {
     description: form.description?.trim() ?? "",
     start_date: startDateStr,
     end_date: endDateStr,
+    frequency: form.frequency || "daily",
+    user_id: userStore.user.id,
     tags: selectedTags.value, // 添加标签
   };
 

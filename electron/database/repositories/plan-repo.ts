@@ -31,6 +31,9 @@ export function createPlan(plan: {
   status?: string;
   tags?: string[];
 }): PlanRow {
+  if (plan.user_id == null || plan.user_id <= 0) {
+    throw new Error("创建计划失败：缺少有效的 user_id");
+  }
   const id = insert(
     `INSERT INTO plans (user_id, title, description, start_date, end_date, frequency, status, tags)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

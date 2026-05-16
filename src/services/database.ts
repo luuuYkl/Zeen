@@ -58,6 +58,14 @@ function getDbAPI() {
  */
 function sanitizeIPCData(data: any): any {
   if (data === null || typeof data !== 'object') return data;
+  // 使用 structuredClone 替代 JSON.parse(JSON.stringify())，避免丢失 undefined 属性
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(data);
+    } catch {
+      // 降级到 JSON 方式
+    }
+  }
   try {
     return JSON.parse(JSON.stringify(data));
   } catch {

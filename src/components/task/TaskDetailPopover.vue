@@ -318,18 +318,30 @@ function getProgressClass(progress: number): string {
   width: 340px;
   max-height: 480px;
   overflow-y: auto;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: var(--radius-lg, 12px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+  background: var(--popover-bg, rgba(255, 255, 255, 0.75));
+  border: 1px solid var(--popover-border, rgba(255, 255, 255, 0.2));
+  border-radius: var(--radius-lg, 14px);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.06),
+    0 16px 48px rgba(0, 0, 0, 0.04);
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   z-index: var(--z-dropdown);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  transition: 
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    box-shadow var(--dur-slow) var(--ease-spring-smooth);
+}
+
+.task-popover:hover {
+  background: var(--popover-bg-hover, rgba(255, 255, 255, 0.85));
+  border-color: var(--popover-border-hover, rgba(255, 255, 255, 0.3));
 }
 
 /* 头部 */

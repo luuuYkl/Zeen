@@ -3,45 +3,74 @@
    ======================================== */
 
 /* ========================================
-   🎴 Card 组件
+   🎴 Card 组件 — floating glass morphology
+   soft drop shadows · subtle borders · layered depth
+   cards feel lifted from background · airy and calm spacing
    ======================================== */
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--elevation-1);
+  /* 微弱底层玻璃感 — 让卡片与背景之间产生柔光分离 */
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   transition: 
     background-color var(--dur-normal) var(--ease-spring-smooth),
     border-color var(--dur-normal) var(--ease-spring-smooth),
     transform var(--dur-normal) var(--ease-spring-smooth),
-    box-shadow var(--dur-normal) var(--ease-spring-smooth);
-  box-shadow: var(--shadow-xs);
+    box-shadow var(--dur-slow) var(--ease-spring-smooth);
 }
 
 .card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-main);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-float);
   transition:
     background-color var(--dur-normal) var(--ease-spring-smooth),
     border-color var(--dur-normal) var(--ease-spring-smooth),
     transform var(--dur-spring) var(--ease-spring-bounce),
-    box-shadow var(--dur-normal) var(--ease-spring-smooth);
+    box-shadow var(--dur-spring) var(--ease-spring-bounce);
 }
 
 .card:active {
-  transform: scale(0.995);
-  box-shadow: var(--shadow-sm);
+  transform: scale(0.988);
+  box-shadow: var(--elevation-0);
   transition:
     transform var(--dur-instant) var(--ease-spring-smooth),
     box-shadow var(--dur-instant) var(--ease-spring-smooth);
 }
 
+/* 抬升卡片 — 更高层级 */
 .card--elevated {
   background: var(--bg-elevated);
-  border: 1px solid var(--border-main);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-emphasis);
+  box-shadow: var(--elevation-2);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.card--elevated:hover {
+  box-shadow: var(--shadow-float-hover);
+  transform: translateY(-4px);
+}
+
+/* 🪟 玻璃态卡片 — background blur glass effect */
+.card--glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--elevation-2);
+}
+
+.card--glass:hover {
+  backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(calc(var(--glass-saturate) + 0.2));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(calc(var(--glass-saturate) + 0.2));
+  box-shadow: var(--shadow-float-hover);
+  transform: translateY(-3px);
 }
 
 /* AI 卡片特殊样式 */

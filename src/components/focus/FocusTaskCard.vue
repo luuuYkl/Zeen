@@ -147,18 +147,35 @@ function getTaskIcon(event: TimelineEvent): string {
   align-items: center;
 }
 
-/* 任务卡片 */
+/* 任务卡片 — floating glass card */
 .task-card {
   width: 100%;
   padding: 32px 36px;
-  background: var(--focus-card, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--focus-card-border, rgba(255, 255, 255, 0.08));
+  background: var(--focus-card, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--focus-card-border, rgba(255, 255, 255, 0.1));
   border-radius: var(--radius-lg, 16px);
   display: flex;
   flex-direction: column;
   gap: 20px;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 0 40px rgba(96, 165, 250, 0.03);
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.12),
+    0 8px 32px rgba(0, 0, 0, 0.08);
+  transition: 
+    background-color var(--dur-normal) var(--ease-spring-smooth),
+    border-color var(--dur-normal) var(--ease-spring-smooth),
+    transform var(--dur-spring) var(--ease-spring-bounce),
+    box-shadow var(--dur-slow) var(--ease-spring-smooth);
+}
+
+.task-card:hover {
+  background: var(--focus-card-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--focus-card-border-hover, rgba(255, 255, 255, 0.18));
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.16),
+    0 12px 40px rgba(96, 165, 250, 0.06);
 }
 
 .task-header {
@@ -289,17 +306,21 @@ function getTaskIcon(event: TimelineEvent): string {
   font-size: 16px;
 }
 
-/* 无任务状态 */
+/* 无任务状态 — floating glass card */
 .no-task-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 24px;
   padding: 40px;
-  background: var(--focus-card, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--focus-card-border, rgba(255, 255, 255, 0.08));
+  background: var(--focus-card, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--focus-card-border, rgba(255, 255, 255, 0.1));
   border-radius: var(--radius-lg, 16px);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.12),
+    0 8px 32px rgba(0, 0, 0, 0.08);
 }
 
 .no-task-text {
