@@ -16,6 +16,7 @@ interface Props {
 const props = defineProps<Props>();
 const emit = defineEmits<{
   'toggle': [];
+  'regenerate': [];
   'height-change': [data: { type: 'group' | 'log', id: string | number, height: number }];
 }>();
 
@@ -98,14 +99,28 @@ onMounted(() => {
         </span>
       </div>
       
-      <div class="log-completion" :class="completionClass">
-        <div class="completion-bar">
-          <div class="completion-fill" :style="{ width: completionRate + '%' }"></div>
+      <div class="header-right">
+        <div class="log-completion" :class="completionClass">
+          <div class="completion-bar">
+            <div class="completion-fill" :style="{ width: completionRate + '%' }"></div>
+          </div>
+          <span class="completion-text">{{ log.tasks_done }}/{{ log.tasks_total }}</span>
         </div>
-        <span class="completion-text">{{ log.tasks_done }}/{{ log.tasks_total }}</span>
+        
+        <button
+          class="regenerate-btn"
+          title="重新生成日志"
+          @click.stop="$emit('regenerate')"
+        >
+          <svg class="regenerate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+        
+        <span class="expand-icon" :class="{ expanded }">▼</span>
       </div>
-      
-      <span class="expand-icon" :class="{ expanded }">▼</span>
     </div>
     
     <!-- ====== 卡片摘要体（展开时隐藏） ====== -->
@@ -250,6 +265,12 @@ onMounted(() => {
   align-items: center;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .log-date {
   display: flex;
   align-items: baseline;
@@ -307,6 +328,38 @@ onMounted(() => {
 
 .expand-icon.expanded {
   transform: rotate(180deg);
+}
+
+/* ========== 重新生成按钮 ========== */
+.regenerate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-spring-smooth),
+    background var(--dur-fast) var(--ease-spring-smooth),
+    transform var(--dur-instant) var(--ease-spring-smooth);
+}
+
+.regenerate-btn:hover {
+  color: var(--ai-main);
+  background: rgba(var(--ai-main-rgb, 99 102 241) / 0.08);
+}
+
+.regenerate-btn:active {
+  transform: scale(0.9);
+}
+
+.regenerate-icon {
+  width: 14px;
+  height: 14px;
 }
 
 /* ========== 卡片摘要体（展开时收起） ========== */

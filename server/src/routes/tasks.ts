@@ -78,8 +78,8 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     }
 
     const [result] = await pool.execute(
-      `INSERT INTO tasks (plan_id, user_id, title, start_date, end_date, start_time, end_time, status, note, repeat_type, repeat_end_date, repeat_group_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       `INSERT INTO tasks (plan_id, user_id, title, start_date, end_date, start_time, end_time, status, note, repeat_type, repeat_end_date, repeat_group_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [plan_id, req.user.id, title, start_date, end_date, start_time || null, end_time || null, status || 'pending', note || null, repeat_type || 'none', repeat_end_date || null, repeat_group_id || null]
     );
 

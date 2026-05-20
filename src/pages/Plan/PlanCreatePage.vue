@@ -324,7 +324,6 @@ const form = reactive({
   description: "",
   start_date: "",
   end_date: "",
-  frequency: "daily",
 });
 
 // 标签选择
@@ -739,9 +738,9 @@ async function createPlan() {
     description: form.description?.trim() ?? "",
     start_date: startDateStr,
     end_date: endDateStr,
-    frequency: form.frequency || "daily",
+    frequency: "daily",
     user_id: userStore.user.id,
-    tags: selectedTags.value, // 添加标签
+    tags: selectedTags.value,
   };
 
   try {
@@ -754,7 +753,16 @@ async function createPlan() {
 
       // 如果有待创建的推荐任务，自动创建它们
       if (pendingTasks.value.length > 0 && newPlan.id && userStore.user?.id) {
-        await createRecommendedTasks(newPlan.id);
+        const taskResult = await createRecommendedTasks(newPlan.id);
+        if (taskResult.failed === 0) {
+          Message.success(`计划已创建，${taskResult.success} 条推荐任务已添加`);
+        } else if (taskResult.success > 0) {
+          Message.warning(`计划已创建，${taskResult.success} 条任务已添加，${taskResult.failed} 条失败。可在任务页手动添加`);
+        } else {
+          Message.error(`计划已创建，但 ${taskResult.failed} 条任务添加失败，可稍后重试`);
+        }
+      } else {
+        Message.success("计划已创建");
       }
     }
 
@@ -771,22 +779,32 @@ async function createPlan() {
   }
 }
 
+interface TaskCreationResult {
+  success: number;
+  failed: number;
+  errors: string[];
+}
+
 // 创建推荐任务
-async function createRecommendedTasks(planId: number) {
-  if (!userStore.user?.id) return;
+async function createRecommendedTasks(planId: number): Promise<TaskCreationResult> {
+  const result: TaskCreationResult = { success: 0, failed: 0, errors: [] };
+  if (!userStore.user?.id) {
+    result.errors.push("用户未登录");
+    return result;
+  }
 
   const taskStore = await import("@/store/tasks").then((m) => m.useTaskStore());
-  const startDate = new Date(form.start_date);
 
   for (const task of pendingTasks.value) {
     try {
-      const taskDate = task.task_date || form.start_date;
+      const taskStartDate = task.start_date || task.task_date || form.start_date;
+      const taskEndDate = task.end_date || task.start_date || taskStartDate;
       const taskPayload: CreateTaskPayload = {
         plan_id: planId,
-        user_id: userStore.user.id,
+        user_id: userStore.user!.id,
         title: task.title,
-        start_date: taskDate,
-        end_date: task.end_date || taskDate,
+        start_date: taskStartDate,
+        end_date: taskEndDate,
         start_time: task.start_time,
         end_time: task.end_time,
         status: "pending",
@@ -795,10 +813,16 @@ async function createRecommendedTasks(planId: number) {
         repeat_end_date: task.repeat_end_date,
       };
       await taskStore.createTask(taskPayload);
-    } catch (error) {
-      console.error(`创建任务失败: ${task.title}`, error);
+      result.success++;
+    } catch (error: any) {
+      const errMsg = error?.message || String(error);
+      console.error(`创建任务失败: ${task.title}`, errMsg);
+      result.failed++;
+      result.errors.push(`${task.title}: ${errMsg}`);
     }
   }
+
+  return result;
 }
 
 // 返回操作（后退或回首页）
@@ -847,6 +871,7 @@ onUnmounted(() => {
   gap: var(--space-6);
   max-width: 1200px;
   margin: 0 auto;
+  align-items: start;
 }
 
 /* 左侧表单区域 */
@@ -1020,31 +1045,47 @@ onUnmounted(() => {
   background: var(--bg-card-hover);
 }
 
-/* 右侧预览区域 - 纵向弹性扩展 */
+/* 右侧预览区域 - sticky 粘滞，内部子元素独立滚动 */
 .preview-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  height: fit-content;
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-4));
+  max-height: calc(100vh - var(--header-height) - var(--space-8));
+  overflow: hidden;
   min-width: 0;
 }
 
-/* AI 面板 - 动态成果展示区 */
+/* AI 面板 - 动态成果展示区，独立纵向滚动 */
 .ai-panel {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
-  overflow: visible;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-/* 其他卡片 */
+/* 其他卡片 — 防挤压 + 任务列表可滚动 */
 .tasks-preview,
 .plan-preview {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.tasks-preview {
+  max-height: 35vh;
+  overflow-y: auto;
+}
+
+.plan-preview {
+  min-height: 80px;
 }
 
 .panel-header,
@@ -1288,6 +1329,7 @@ onUnmounted(() => {
   padding: var(--space-8, 32px) var(--space-6, 24px);
   box-shadow: var(--shadow-sm);
   border: 2px dashed var(--border-main, #e5e7eb);
+  overflow-y: auto;
 }
 
 .empty-state-content {
@@ -1378,6 +1420,24 @@ onUnmounted(() => {
   
   .preview-section {
     order: -1;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ai-panel {
+    flex: none;
+    overflow-y: visible;
+    max-height: none;
+  }
+
+  .tasks-preview {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .plan-preview {
+    min-height: auto;
   }
   
   .date-row {

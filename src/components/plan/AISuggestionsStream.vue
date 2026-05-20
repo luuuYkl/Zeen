@@ -510,17 +510,17 @@ onMounted(() => {
 }
 
 .suggestion-item.type-warning {
-  border-left-color: #ffc107;
+  border-left-color: var(--ai-suggestion-warning);
   background: rgba(255, 193, 7, 0.05);
 }
 
 .suggestion-item.type-suggestion {
-  border-left-color: #4caf50;
+  border-left-color: var(--ai-suggestion-success);
   background: rgba(76, 175, 80, 0.05);
 }
 
 .suggestion-item.type-info {
-  border-left-color: #2196f3;
+  border-left-color: var(--ai-suggestion-info);
   background: rgba(33, 150, 243, 0.05);
 }
 

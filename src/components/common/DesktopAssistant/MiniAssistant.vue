@@ -248,7 +248,7 @@ onUnmounted(() => {
 
 /* 专注中 —— 红色系 */
 .phase-work .focus-ring-wrapper {
-  background: linear-gradient(135deg, #dc2626 0%, #ea580c 100%);
+  background: linear-gradient(135deg, var(--assistant-focus-start) 0%, var(--assistant-focus-end) 100%);
   box-shadow: 0 4px 16px rgba(220, 38, 38, 0.5);
   animation: focus-pulse 2s ease-in-out infinite;
 }
@@ -256,7 +256,7 @@ onUnmounted(() => {
 /* 休息中 —— 绿色系 */
 .phase-shortBreak .focus-ring-wrapper,
 .phase-longBreak .focus-ring-wrapper {
-  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  background: linear-gradient(135deg, var(--assistant-break-start) 0%, var(--assistant-break-end) 100%);
   box-shadow: 0 4px 16px rgba(5, 150, 105, 0.5);
 }
 
@@ -335,9 +335,9 @@ onUnmounted(() => {
   animation: dot-blink 1.5s ease-in-out infinite;
 }
 
-.phase-dot.work { background: #fca5a5; }
+.phase-dot.work { background: var(--assistant-work-dot); }
 .phase-dot.shortBreak,
-.phase-dot.longBreak { background: #6ee7b7; }
+.phase-dot.longBreak { background: var(--assistant-break-dot); }
 
 @keyframes dot-blink {
   0%, 100% { opacity: 1; }

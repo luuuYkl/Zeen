@@ -316,7 +316,7 @@ function getProgressClass(progress: number): string {
 <style scoped>
 .task-popover {
   width: 340px;
-  max-height: 480px;
+  max-height: 280px;
   overflow-y: auto;
   background: var(--popover-bg, rgba(255, 255, 255, 0.75));
   border: 1px solid var(--popover-border, rgba(255, 255, 255, 0.2));

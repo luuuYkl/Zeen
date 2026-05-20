@@ -18,9 +18,12 @@
   min-height: 100vh;
   background: var(--bg-main);
   color: var(--text-main);
-  transition: 
+  transition:
     background-color var(--dur-slow) var(--ease-spring-gentle),
     color var(--dur-slow) var(--ease-spring-gentle);
+  /* 全局微妙玻璃模糊（从 body 移至此处，避免 body 成为 position:fixed 的包含块） */
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
 }
 
 /* ========================================

@@ -8,7 +8,7 @@
  * 3. 进程管理：Vite / Electron 任一退出时自动清理另一进程
  */
 import { createServer } from 'vite';
-import { spawn } from 'child_process';
+import { spawn, execSync } from 'child_process';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -43,6 +43,17 @@ async function startDev() {
   });
 
   console.log('[Dev] Vite 就绪，启动 Electron...');
+
+  // 编译 Electron TypeScript → JavaScript（确保主进程运行最新代码）
+  console.log('[Dev] 编译 Electron TypeScript...');
+  try {
+    execSync('npx tsc -b tsconfig.electron.json --force', { stdio: 'inherit' });
+    console.log('[Dev] Electron TypeScript 编译完成');
+  } catch (err) {
+    console.error('[Dev] Electron TypeScript 编译失败，请检查 ts 文件错误');
+    server.close().then(() => process.exit(1));
+    return;
+  }
 
   // 直接获取 electron 可执行文件路径，绕过 .cmd / cli.js 脚本
   const require = createRequire(import.meta.url);

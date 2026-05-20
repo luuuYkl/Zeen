@@ -146,6 +146,7 @@
                   :summary="logItem.summary"
                   :tasks="getTasksForDate(logItem.log.date)"
                   @toggle="toggleLog(logItem)"
+                  @regenerate="handleRegenerateLog(logItem.log)"
                 />
               </LogGroupSection>
             </div>
@@ -368,6 +369,7 @@ import { useLogStore } from "@/store/log";
 import { useUserStore } from "@/store/user";
 import { useTaskStore } from "@/store/tasks";
 import { useScheduleStore } from "@/store/schedules";
+import { useFocusStore } from "@/store/focus";
 import {
   isTodayManuallySummarized,
   markTodayAsManuallySummarized,
@@ -402,6 +404,7 @@ const logStore = useLogStore();
 const userStore = useUserStore();
 const taskStore = useTaskStore();
 const scheduleStore = useScheduleStore();
+const focusStore = useFocusStore();
 
 const logs = computed(() => logStore.logs);
 const loading = ref(false);
@@ -1059,8 +1062,10 @@ async function handleManualSummary() {
 
   summarizing.value = true;
   try {
-    await scheduleStore.load(new Date().toISOString().slice(0, 10));
-    await logStore.generateTodayLog(userId, taskStore.tasks, scheduleStore.schedules);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    await scheduleStore.load(todayStr);
+    const todayTasks = taskStore.tasks.filter((t) => t.start_date === todayStr);
+    await logStore.generateTodayLog(userId, todayTasks, scheduleStore.schedules, focusStore.todayFocusTime);
     markTodayAsManuallySummarized();
     Message.success("今日日志已生成，当日将不再自动更新");
     await logStore.loadLogs(userId);
@@ -1069,6 +1074,33 @@ async function handleManualSummary() {
     Message.error("总结失败，请稍后重试");
   } finally {
     summarizing.value = false;
+  }
+}
+
+// 重新生成指定日期的日志
+async function handleRegenerateLog(logEntry: LogEntry) {
+  const userId = userStore.user?.id ?? Number(localStorage.getItem("user_id")) ?? 1;
+  if (!userId) {
+    Message.warning("请先登录");
+    return;
+  }
+
+  const dateStr = logEntry.date;
+  try {
+    const todayTasks = taskStore.tasks.filter((t) => t.start_date === dateStr);
+    await scheduleStore.load(dateStr);
+    await logStore.generateTodayLog(
+      userId,
+      todayTasks,
+      scheduleStore.schedules,
+      focusStore.todayFocusTime,
+      dateStr,
+    );
+    Message.success(`${dateStr} 日志已重新生成`);
+    await logStore.loadLogs(userId);
+  } catch (error) {
+    console.error("重新生成日志失败:", error);
+    Message.error("重新生成失败，请稍后重试");
   }
 }
 

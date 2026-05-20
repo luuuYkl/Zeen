@@ -15,6 +15,9 @@ const index_1 = require("../index");
  * 创建新计划
  */
 function createPlan(plan) {
+    if (plan.user_id == null || plan.user_id <= 0) {
+        throw new Error("创建计划失败：缺少有效的 user_id");
+    }
     const id = (0, index_1.insert)(`INSERT INTO plans (user_id, title, description, start_date, end_date, frequency, status, tags)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [
         plan.user_id,
@@ -26,7 +29,12 @@ function createPlan(plan) {
         plan.status || 'NOT_STARTED',
         plan.tags ? JSON.stringify(plan.tags) : null,
     ]);
-    return findById(id);
+    const created = findById(id);
+    if (!created) {
+        console.error(`[plan-repo] createPlan 插入后回查失败 | id=${id} | user_id=${plan.user_id} title="${plan.title}"`);
+        throw new Error(`创建计划失败：插入后无法回查 id=${id}`);
+    }
+    return created;
 }
 /**
  * 获取用户的所有计划

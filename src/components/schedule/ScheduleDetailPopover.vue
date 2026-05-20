@@ -199,7 +199,7 @@ function formatDateReadable(dateStr: string): string {
 <style scoped>
 .schedule-popover {
   width: 340px;
-  max-height: 480px;
+  max-height: 280px;
   overflow-y: auto;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.15);

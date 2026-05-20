@@ -1,0 +1,1596 @@
+﻿
+<template>
+  <div class="plan-control-center">
+  ﻿
+  <section class="plan-hero">
+    <div class="hero-bg-decoration">
+      <div class="hero-bg-orb orb-1"></div>
+      <div class="hero-bg-orb orb-2"></div>
+      <div class="hero-bg-orb orb-3"></div>
+    </div>
+    <div class="hero-card">
+      <div class="hero-main">
+        <div class="hero-text">
+          <span class="hero-label">学习计划</span>
+          <h1 class="hero-title">{{ currentPlan?.title || "任务管理" }}</h1>
+          <p v-if="currentPlan?.description" class="hero-desc">{{ currentPlan.description }}</p>
+          <div class="hero-meta">
+            <div class="hero-meta-item">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M2 7h12M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              <span>{{ formatDate(planStartDate) }} — {{ formatDate(planEndDate) }}</span>
+            </div>
+            <div class="hero-meta-item">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span>{{ taskStats.total }} 个任务</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-progress">
+          <div class="progress-ring-wrap">
+            <svg class="progress-ring" viewBox="0 0 160 160">
+              <defs>
+                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#5E8CE6" />
+                  <stop offset="100%" stop-color="#3DA579" />
+                </linearGradient>
+              </defs>
+              <circle class="progress-ring-bg" cx="80" cy="80" r="70" />
+              <circle class="progress-ring-fill" cx="80" cy="80" r="70"
+                :stroke-dasharray="circumference * 80 / 52"
+                :stroke-dashoffset="progressOffset * 80 / 52" />
+              <circle class="progress-ring-glow" cx="80" cy="80" r="70"
+                :stroke-dasharray="circumference * 80 / 52"
+                :stroke-dashoffset="progressOffset * 80 / 52" />
+            </svg>
+            <div class="progress-center">
+              <span class="progress-percent">{{ completionRate }}</span>
+              <span class="progress-label">%</span>
+              <span class="progress-sub">已完成</span>
+            </div>
+          </div>
+          <div class="progress-caption">
+            <span class="progress-done">{{ taskStats.completed }}</span>
+            <span class="progress-sep">/</span>
+            <span class="progress-total">{{ taskStats.total }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-journey-bar">
+        <div class="journey-fill" :style="{ width: completionRate + '%' }"></div>
+      </div>
+    </div>
+  </section>
+
+
+    <div class="weekly-card">
+      <div class="weekly-header">
+        <div class="weekly-title-wrap">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M9 1v2M9 15v2M1 9h2M15 9h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="9" cy="9" r="4" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span class="weekly-title">本周进度</span>
+        </div>
+        <span class="weekly-percent" :class="getPercentClass(weeklyStats.completionRate)">
+          {{ weeklyStats.completionRate }}%
+        </span>
+      </div>
+      <div class="weekly-bar-track">
+        <div class="weekly-bar-fill" :style="{ width: weeklyStats.completionRate + '%' }"></div>
+      </div>
+      <div class="weekly-footer">
+        <span>{{ weeklyStats.completed }} 已完成</span>
+        <span class="weekly-dot">·</span>
+        <span>{{ weeklyStats.remaining }} 剩余</span>
+      </div>
+    </div>
+
+
+    <div class="quick-add-section">
+      <div class="quick-add-bar">
+        <button class="quick-add-icon-btn" @click="quickAddTask" :disabled="submitting || !quickForm.title">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <input v-model.trim="quickForm.title" type="text" placeholder="添加新任务..." class="quick-input" @keyup.enter="quickAddTask" />
+        <button class="advanced-toggle-btn" @click="showAdvanced = !showAdvanced" :class="{ active: showAdvanced }">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" :class="{ rotated: showAdvanced }">
+            <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <transition name="expand">
+        <div v-if="showAdvanced" class="advanced-panel">
+          <div class="advanced-row">
+            <label class="advanced-label">日期</label>
+            <div class="advanced-inputs">
+              <input v-model="quickForm.start_date" type="date" class="advanced-date" :min="planStartDate" :max="planEndDate" />
+              <span class="advanced-sep">—</span>
+              <input v-model="quickForm.end_date" type="date" class="advanced-date" :min="quickForm.start_date" :max="planEndDate" />
+            </div>
+          </div>
+          <div class="advanced-row">
+            <label class="advanced-label">重复</label>
+            <select v-model="quickForm.repeat_type" class="advanced-select">
+              <option value="none">不重复</option>
+              <option value="daily">每日</option>
+              <option value="weekly">每周</option>
+              <option value="monthly">每月</option>
+            </select>
+          </div>
+          <div class="advanced-row">
+            <label class="advanced-label">优先级</label>
+            <div class="priority-pills">
+              <button v-for="p in priorityOptions" :key="p.value"
+                :class="['priority-pill', { active: quickForm.priority === p.value }]"
+                @click="quickForm.priority = p.value">
+                <span class="priority-dot" :style="{ background: p.color }"></span>{{ p.label }}
+              </button>
+            </div>
+          </div>
+          <div class="advanced-row">
+            <label class="advanced-label">标签</label>
+            <div class="tag-pills">
+              <button v-for="tag in tagPresets" :key="tag"
+                :class="['tag-pill', { active: quickForm.tags.includes(tag) }]"
+                @click="toggleTag(tag)">{{ tag }}</button>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </div>
+
+
+    <div class="main-grid">
+﻿
+      <section class="today-section">
+        <header class="section-header">
+          <div class="section-title-wrap">
+            <h2>今天</h2>
+            <span v-if="(todayGroup?.tasks.length || 0) + (overdueGroup?.tasks.length || 0) > 0" class="section-count">{{ (todayGroup?.tasks.length || 0) + (overdueGroup?.tasks.length || 0) }} 个任务</span>
+          </div>
+        </header>
+        <div class="task-cards">
+          <!-- Overdue tasks -->
+          <template v-if="overdueGroup && overdueGroup.tasks.length > 0">
+            <div class="task-subgroup">
+              <h4 class="subgroup-title overdue">逾期</h4>
+              <div class="subgroup-cards">
+                <div v-for="task in overdueGroup.tasks" :key="task.isMerged ? 'm-'+task.repeat_group_id : task.id"
+                  class="task-card overdue"
+                  :class="[getPriorityClass(task), { completed: isTaskDone(task), editing: editingId === task.id }]">
+                  <template v-if="editingId === task.id">
+                    <div class="task-edit-wrap">
+                      <input v-model="editForm.title" type="text" class="task-edit-input" placeholder="任务名称" />
+                      <div class="task-edit-actions">
+                        <button class="edit-btn save" @click="saveEdit">保存</button>
+                        <button class="edit-btn cancel" @click="cancelEdit">取消</button>
+                      </div>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="task-card-inner">
+                      <div class="task-card-left">
+                        <span class="task-priority-dot"></span>
+                        <label class="task-checkbox-wrap">
+                          <input type="checkbox" class="task-checkbox" :checked="isTaskDone(task)" @change="toggleTask(task)" />
+                          <span class="task-checkmark"></span>
+                        </label>
+                      </div>
+                      <div class="task-card-body">
+                        <div class="task-card-top">
+                          <h3 class="task-card-title">{{ task.title }}</h3>
+                          <div class="task-card-actions">
+                            <button class="task-menu-btn" @click="startEdit(task)" title="编辑">
+                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                <path d="M7 2.5H2a.5.5 0 00-.5.5v9a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M11.5 1.5a1.06 1.06 0 00-1.5 0L6 5.5V7h1.5l4-4a1.06 1.06 0 000-1.5z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                              </svg>
+                            </button>
+                            <button class="task-menu-btn delete" @click="deleteTask(task)" title="删除">
+                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                <path d="M2 3.5h10M5 3.5V2a1 1 0 011-1h2a1 1 0 011 1v1.5M5.5 6.5v5M8.5 6.5v5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                        <p v-if="task.note" class="task-card-desc">{{ task.note }}</p>
+                        <div class="task-card-footer">
+                          <span v-if="task.isMerged" class="task-card-badge">
+                            <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                              <path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                            </svg>
+                            {{ task.repeat_type === "daily" ? "每日" : task.repeat_type === "weekly" ? "每周" : "每月" }}
+                          </span>
+                          <span v-if="task.isMerged" class="task-card-progress">{{ task.doneCount }}/{{ task.totalCount }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+          <!-- Today tasks -->
+            <div class="task-subgroup" v-if="overdueGroup && overdueGroup.tasks.length > 0">
+              <h4 class="subgroup-title">今天</h4>
+            </div>
+          <template v-if="todayGroup && todayGroup.tasks.length > 0">
+            <div v-for="task in todayGroup.tasks" :key="task.isMerged ? 'm-'+task.repeat_group_id : task.id"
+              class="task-card"
+              :class="[getPriorityClass(task), { completed: isTaskDone(task), editing: editingId === task.id }]">
+              <template v-if="editingId === task.id">
+                <div class="task-edit-wrap">
+                  <input v-model="editForm.title" type="text" class="task-edit-input" placeholder="任务名称" />
+                  <div class="task-edit-actions">
+                    <button class="edit-btn save" @click="saveEdit">保存</button>
+                    <button class="edit-btn cancel" @click="cancelEdit">取消</button>
+                  </div>
+                </div>
+              </template>
+              <template v-else>
+                <div class="task-card-inner">
+                  <div class="task-card-left">
+                    <span class="task-priority-dot"></span>
+                    <label class="task-checkbox-wrap">
+                      <input type="checkbox" class="task-checkbox" :checked="isTaskDone(task)" @change="toggleTask(task)" />
+                      <span class="task-checkmark"></span>
+                    </label>
+                  </div>
+                  <div class="task-card-body">
+                    <div class="task-card-top">
+                      <h3 class="task-card-title">{{ task.title }}</h3>
+                      <div class="task-card-actions">
+                        <button class="task-menu-btn" @click="startEdit(task)" title="编辑">
+                          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                            <path d="M7 2.5H2a.5.5 0 00-.5.5v9a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M11.5 1.5a1.06 1.06 0 00-1.5 0L6 5.5V7h1.5l4-4a1.06 1.06 0 000-1.5z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        </button>
+                        <button class="task-menu-btn delete" @click="deleteTask(task)" title="删除">
+                          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                            <path d="M2 3.5h10M5 3.5V2a1 1 0 011-1h2a1 1 0 011 1v1.5M5.5 6.5v5M8.5 6.5v5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                    <p v-if="task.note" class="task-card-desc">{{ task.note }}</p>
+                    <div class="task-card-footer">
+                      <span v-if="task.isMerged" class="task-card-badge">
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                          <path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                        </svg>
+                        {{ task.repeat_type === "daily" ? "每日" : task.repeat_type === "weekly" ? "每周" : "每月" }}
+                      </span>
+                      <span v-if="task.isMerged" class="task-card-progress">{{ task.doneCount }}/{{ task.totalCount }}</span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </template>
+          <div v-if="(!todayGroup || todayGroup.tasks.length === 0) && (!overdueGroup || overdueGroup.tasks.length === 0)" class="empty-state">
+            <svg class="empty-icon" width="40" height="40" viewBox="0 0 48 48" fill="none">
+              <rect x="10" y="8" width="28" height="32" rx="3" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M16 18h16M16 26h12M16 34h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <p class="empty-title">今天没有任务</p>
+            <p class="empty-hint">在上方添加你的第一个任务</p>
+          </div>
+        </div>
+      </section>
+
+
+      <aside class="upcoming-section">
+        <template v-for="group in upcomingGroups" :key="group.key">
+          <div class="upcoming-group">
+            <h3 class="upcoming-group-title">{{ group.title }}</h3>
+            <div class="upcoming-list">
+              <div v-for="task in group.tasks" :key="task.isMerged ? 'm-'+task.repeat_group_id : task.id"
+                class="upcoming-item" :class="{ completed: isTaskDone(task) }">
+                <span class="upcoming-status-dot" :class="getTaskStatusDotClass(task)"></span>
+                <div class="upcoming-item-content">
+                  <span class="upcoming-item-title">{{ task.title }}</span>
+                  <span v-if="task.isMerged" class="upcoming-item-badge">{{ task.doneCount }}/{{ task.totalCount }}</span>
+                </div>
+                <button v-if="group.key !== 'overdue'" class="upcoming-check-btn"
+                  :class="{ checked: isTaskDone(task) }"
+                  @click="toggleTask(task)" title="标记完成">
+                  <svg v-if="isTaskDone(task)" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div v-if="upcomingGroups.length === 0" class="upcoming-empty">
+          <p>暂无 upcoming 任务</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</template>
+
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute } from "vue-router";
+import { useTaskStore } from "@/store/tasks";
+import { usePlanStore } from "@/store/plans";
+import { useUserStore } from "@/store/user";
+import { generateRepeatTaskPayloads } from "@/services/repeat-task";
+
+const route = useRoute();
+const taskStore = useTaskStore();
+const planStore = usePlanStore();
+const userStore = useUserStore();
+const planId = Number(route.params.id);
+
+const submitting = ref(false);
+const editingId = ref<number | null>(null);
+const showAdvanced = ref(false);
+
+const quickForm = reactive({
+  title: "",
+  start_date: new Date().toISOString().slice(0, 10),
+  end_date: new Date().toISOString().slice(0, 10),
+  start_time: "",
+  end_time: "",
+  repeat_type: "none" as "none" | "daily" | "weekly" | "monthly",
+  priority: "medium" as "high" | "medium" | "low",
+  tags: [] as string[],
+  note: "",
+});
+
+const editForm = reactive({
+  id: 0,
+  title: "",
+  start_date: "",
+  end_date: "",
+  isMerged: false,
+});
+
+const priorityOptions = [
+  { value: "high" as const, label: "高", color: "#D9903D" },
+  { value: "medium" as const, label: "中", color: "#5E8CE6" },
+  { value: "low" as const, label: "低", color: "#9E9BA8" },
+];
+
+const tagPresets = ["工作", "学习", "运动", "生活", "其他"];
+
+const currentPlan = computed(() => planStore.plans.find((p: any) => p.id === planId));
+const planStartDate = computed(() => currentPlan.value?.start_date || "");
+const planEndDate = computed(() => currentPlan.value?.end_date || "");
+
+const taskStats = computed(() => {
+  const tasks = taskStore.tasks.filter(t => t.plan_id === planId);
+  return { total: tasks.length, completed: tasks.filter(t => t.status === "done").length };
+});
+
+const completionRate = computed(() => {
+  const { total, completed } = taskStats.value;
+  return total > 0 ? Math.round((completed / total) * 100) : 0;
+});
+
+const R = 52;
+const circumference = 2 * Math.PI * R;
+const progressOffset = computed(() => circumference - (completionRate.value / 100) * circumference);
+
+const weeklyStats = computed(() => {
+  const today = new Date();
+  const weekStart = new Date(today);
+  weekStart.setDate(today.getDate() - today.getDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
+  const ws = weekStart.toISOString().slice(0, 10);
+  const we = weekEnd.toISOString().slice(0, 10);
+  const wTasks = taskStore.tasks.filter(t => t.plan_id === planId && t.start_date <= we && t.end_date >= ws);
+  const completed = wTasks.filter(t => t.status === "done").length;
+  const total = wTasks.length;
+  return { completed, total, completionRate: total > 0 ? Math.round((completed / total) * 100) : 0, remaining: total - completed };
+});
+
+
+const mergedTaskList = computed(() => {
+  const tasks = taskStore.tasks.filter(t => t.plan_id === planId);
+  const result: any[] = [];
+  const groupMap = new Map<number, any[]>();
+  for (const task of tasks) {
+    if (task.repeat_group_id) {
+      if (!groupMap.has(task.repeat_group_id)) groupMap.set(task.repeat_group_id, []);
+      groupMap.get(task.repeat_group_id)!.push({ ...task });
+    } else {
+      result.push({ ...task, isMerged: false });
+    }
+  }
+  for (const [, group] of groupMap) {
+    const sorted = [...group].sort((a, b) => a.start_date.localeCompare(b.start_date));
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const doneCount = sorted.filter(t => t.status === "done").length;
+    result.push({
+      id: first.id, title: first.title, plan_id: first.plan_id,
+      start_date: first.start_date, end_date: last.end_date,
+      status: doneCount === sorted.length ? "done" : "partial",
+      repeat_type: first.repeat_type, repeat_group_id: first.repeat_group_id,
+      note: first.note, isMerged: true, totalCount: sorted.length, doneCount,
+      subTasks: sorted,
+    });
+  }
+  return result;
+});
+
+function isTaskDone(task: any): boolean {
+  if (task.isMerged) return task.doneCount === task.totalCount;
+  return task.status === "done";
+}
+
+function getTaskGroupDate(task: any): string {
+  if (task.isMerged) {
+    const undone = task.subTasks.find((st: any) => st.status !== "done");
+    return undone ? undone.start_date : task.start_date;
+  }
+  return task.start_date;
+}
+
+const filteredGroups = computed(() => {
+  let tasks = [...mergedTaskList.value];
+  const groups: Array<{key: string; type: string; icon: string; title: string; tasks: any[]}> = [];
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
+  const ws = weekStart.toISOString().slice(0, 10);
+  const we = weekEnd.toISOString().slice(0, 10);
+
+  const todayTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.some((st: any) => st.start_date === today);
+    return getTaskGroupDate(t) === today;
+  });
+  if (todayTasks.length > 0) groups.push({ key: "today", type: "today", icon: "", title: "今天", tasks: todayTasks });
+
+  const tomorrowTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.some((st: any) => st.start_date === tomorrow) && !t.subTasks.some((st: any) => st.start_date === today);
+    return getTaskGroupDate(t) === tomorrow;
+  });
+  if (tomorrowTasks.length > 0) groups.push({ key: "tomorrow", type: "future", icon: "", title: "明天", tasks: tomorrowTasks });
+
+  const weekTasks = tasks.filter(t => {
+    if (t.isMerged) {
+      const hasToday = t.subTasks.some((st: any) => st.start_date === today);
+      const hasTomorrow = t.subTasks.some((st: any) => st.start_date === tomorrow);
+      const hasWeek = t.subTasks.some((st: any) => st.start_date >= ws && st.start_date <= we);
+      return hasWeek && !hasToday && !hasTomorrow;
+    }
+    const gd = getTaskGroupDate(t);
+    return gd !== today && gd !== tomorrow && gd >= ws && gd <= we;
+  });
+  if (weekTasks.length > 0) groups.push({ key: "this-week", type: "week", icon: "", title: "本周", tasks: weekTasks.sort((a, b) => a.start_date.localeCompare(b.start_date)) });
+
+  const overdueTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.some((st: any) => st.end_date < today && st.status !== "done");
+    return t.end_date < today && t.status !== "done";
+  });
+  if (overdueTasks.length > 0) groups.push({ key: "overdue", type: "overdue", icon: "", title: "逾期", tasks: overdueTasks.sort((a, b) => a.start_date.localeCompare(b.start_date)) });
+
+  const futureTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.every((st: any) => st.start_date > we);
+    return getTaskGroupDate(t) > we;
+  });
+  if (futureTasks.length > 0) groups.push({ key: "future", type: "future", icon: "", title: "未来", tasks: futureTasks.sort((a, b) => a.start_date.localeCompare(b.start_date)) });
+
+  return groups;
+});
+
+const todayGroup = computed(() => filteredGroups.value.find(g => g.key === "today") || null);
+const overdueGroup = computed(() => filteredGroups.value.find(g => g.key === "overdue") || null);
+const upcomingGroups = computed(() => filteredGroups.value.filter(g => ["tomorrow", "this-week", "future"].includes(g.key)));
+
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
+}
+
+function getPercentClass(percent: number): string {
+  if (percent >= 80) return "high";
+  if (percent >= 50) return "medium";
+  return "low";
+}
+
+function getPriorityClass(task: any): string {
+  return `priority-${task.priority || "medium"}`;
+}
+
+function getTaskStatusDotClass(task: any): string {
+  if (isTaskDone(task)) return "done";
+  if (task.isMerged) return "partial";
+  return "pending";
+}
+
+function toggleTag(tag: string) {
+  const index = quickForm.tags.indexOf(tag);
+  if (index > -1) quickForm.tags.splice(index, 1);
+  else quickForm.tags.push(tag);
+}
+
+async function quickAddTask() {
+  if (!quickForm.title) return;
+  const userId = userStore.user?.id ?? Number(localStorage.getItem("user_id") || 0);
+  if (!userId) return alert("请先登录");
+  if (quickForm.start_date > quickForm.end_date) { alert("开始日期不能晚于结束日期"); return; }
+  submitting.value = true;
+  try {
+    const basePayload = {
+      plan_id: planId, user_id: userId, title: quickForm.title,
+      start_date: quickForm.start_date, end_date: quickForm.end_date,
+      start_time: null, end_time: null, status: "pending" as const,
+      note: null, repeat_type: quickForm.repeat_type, repeat_end_date: quickForm.end_date,
+    };
+    if (quickForm.repeat_type !== "none") {
+      const payloads = generateRepeatTaskPayloads(basePayload);
+      for (const p of payloads) await taskStore.createTask(p);
+    } else {
+      await taskStore.createTask(basePayload);
+    }
+    quickForm.title = "";
+    quickForm.start_date = new Date().toISOString().slice(0, 10);
+    quickForm.end_date = new Date().toISOString().slice(0, 10);
+    quickForm.repeat_type = "none";
+    quickForm.priority = "medium";
+    quickForm.tags = [];
+    showAdvanced.value = false;
+    await taskStore.loadTasks(planId);
+  } catch (e: any) { alert(e?.message || "添加失败"); }
+  finally { submitting.value = false; }
+}
+
+async function toggleTask(task: any) {
+  if (task.isMerged) {
+    const today = new Date().toISOString().slice(0, 10);
+    const todaySub = task.subTasks.find((st: any) => st.start_date === today);
+    const target = todaySub || task.subTasks.find((st: any) => st.status !== "done");
+    if (target) await taskStore.toggleTaskStatus(target.id);
+  } else {
+    await taskStore.toggleTaskStatus(task.id);
+  }
+  await taskStore.loadTasks(planId);
+}
+
+function startEdit(task: any) {
+  editingId.value = task.id;
+  editForm.id = task.id;
+  editForm.title = task.title;
+  editForm.start_date = task.start_date;
+  editForm.end_date = task.end_date;
+  editForm.isMerged = !!task.isMerged;
+}
+
+function cancelEdit() { editingId.value = null; }
+
+async function saveEdit() {
+  if (editForm.isMerged) {
+    const task = mergedTaskList.value.find(t => t.id === editForm.id);
+    if (task?.isMerged && task.subTasks) {
+      for (const sub of task.subTasks) await taskStore.updateTask(sub.id, { title: editForm.title });
+    }
+  } else {
+    await taskStore.updateTask(editForm.id, { title: editForm.title, start_date: editForm.start_date, end_date: editForm.end_date });
+  }
+  editingId.value = null;
+  await taskStore.loadTasks(planId);
+}
+
+async function deleteTask(task: any) {
+  if (task.isMerged) {
+    if (!confirm(`确认删除重复任务「${task.title}」及其所有 ${task.totalCount} 个子任务？`)) return;
+    for (const sub of task.subTasks) await taskStore.deleteTask(sub.id);
+  } else {
+    if (!confirm(`确认删除任务「${task.title}」？`)) return;
+    await taskStore.deleteTask(task.id);
+  }
+  await taskStore.loadTasks(planId);
+}
+
+onMounted(async () => {
+  await Promise.all([taskStore.loadTasks(planId), planStore.loadPlans()]);
+});
+</script>
+
+
+<style scoped>
+/* ===== Root Layout ===== */
+.plan-control-center {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-height: 100vh;
+}
+
+/* ===== Hero ===== */
+.plan-hero {
+  position: relative;
+  padding: 0;
+  border-radius: 28px;
+  overflow: hidden;
+}
+.hero-bg-decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.5;
+}
+.hero-bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+}
+.hero-bg-orb.orb-1 {
+  width: 320px;
+  height: 320px;
+  background: rgba(91,139,239,0.18);
+  top: -100px;
+  right: -60px;
+}
+.hero-bg-orb.orb-2 {
+  width: 240px;
+  height: 240px;
+  background: rgba(61,165,121,0.12);
+  bottom: -80px;
+  left: 5%;
+}
+.hero-bg-orb.orb-3 {
+  width: 180px;
+  height: 180px;
+  background: rgba(217,144,61,0.08);
+  top: 30%;
+  left: -60px;
+}
+.hero-card {
+  position: relative;
+  background: rgba(255,255,255,0.35);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid rgba(255,255,255,0.4);
+  border-radius: 28px;
+  padding: 48px 52px 36px;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.02),
+    0 4px 20px -4px rgba(29,27,36,0.06),
+    0 1px 3px -1px rgba(29,27,36,0.03);
+}
+.hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+}
+.hero-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hero-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-brand-500);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  background: rgba(91,139,239,0.08);
+  padding: 5px 14px;
+  border-radius: 999px;
+  align-self: flex-start;
+  border: 1px solid rgba(91,139,239,0.12);
+}
+.hero-title {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin: 0;
+  line-height: 1.1;
+  letter-spacing: -0.8px;
+}
+.hero-desc {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.65;
+  max-width: 420px;
+}
+.hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 4px;
+}
+.hero-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+.hero-meta-item svg {
+  color: var(--color-brand-500);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.hero-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.progress-ring-wrap {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+.progress-ring {
+  width: 160px;
+  height: 160px;
+  transform: rotate(-90deg);
+}
+.progress-ring-bg {
+  fill: none;
+  stroke: rgba(91,139,239,0.08);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.progress-ring-fill {
+  fill: none;
+  stroke: url(#progressGradient);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.progress-ring-glow {
+  fill: none;
+  stroke: url(#progressGradient);
+  stroke-width: 10;
+  stroke-linecap: round;
+  opacity: 0.2;
+  filter: blur(5px);
+  transition: stroke-dashoffset 1s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.progress-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+.progress-percent {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1;
+  letter-spacing: -1px;
+}
+.progress-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  line-height: 1;
+  margin-top: -2px;
+}
+.progress-sub {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+.progress-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.progress-done { color: var(--color-text-primary); font-weight: 700; }
+.progress-sep { color: var(--color-text-muted); opacity: 0.5; }
+.progress-total { color: var(--color-text-muted); }
+.hero-journey-bar {
+  height: 3px;
+  background: rgba(0,0,0,0.03);
+  border-radius: 999px;
+  margin-top: 32px;
+  overflow: hidden;
+  position: relative;
+}
+.journey-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-brand-500), var(--color-success));
+  border-radius: 999px;
+  transition: width 1.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  position: relative;
+}
+.journey-fill::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 24px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5));
+  border-radius: 0 999px 999px 0;
+}
+
+/* ===== Weekly Card ===== */
+.weekly-card {
+  background: rgba(255,255,255,0.45);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,0.5);
+  border-radius: 20px;
+  padding: 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.015), 0 2px 12px -2px rgba(29,27,36,0.04);
+}
+.weekly-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.weekly-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-secondary);
+}
+.weekly-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.weekly-percent {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.weekly-percent.high { color: var(--color-success); }
+.weekly-percent.medium { color: var(--color-warning); }
+.weekly-percent.low { color: var(--color-error); }
+.weekly-bar-track {
+  height: 5px;
+  background: rgba(0,0,0,0.03);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.weekly-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-brand-500), var(--color-success));
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.weekly-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.weekly-dot { opacity: 0.4; }
+
+/* ===== Quick Add ===== */
+.quick-add-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.quick-add-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255,255,255,0.5);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0,0,0,0.04);
+  border-radius: 16px;
+  padding: 12px 16px;
+  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+  box-shadow: 0 1px 4px -1px rgba(0,0,0,0.03);
+}
+.quick-add-bar:focus-within {
+  border-color: rgba(91,139,239,0.2);
+  box-shadow: 0 0 0 4px rgba(91,139,239,0.06), 0 4px 12px -2px rgba(91,139,239,0.08);
+  background: rgba(255,255,255,0.7);
+}
+.quick-add-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: none;
+  background: var(--color-brand-500);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.quick-add-icon-btn:hover:not(:disabled) {
+  background: var(--color-brand-600);
+  transform: scale(1.05);
+}
+.quick-add-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.quick-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  color: var(--color-text-primary);
+  outline: none;
+  min-width: 0;
+  padding: 0;
+}
+.quick-input::placeholder {
+  color: var(--color-text-muted);
+}
+.advanced-toggle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(0,0,0,0.06);
+  background: transparent;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.advanced-toggle-btn:hover {
+  border-color: rgba(91,139,239,0.2);
+  color: var(--color-text-secondary);
+  background: rgba(91,139,239,0.04);
+}
+.advanced-toggle-btn.active {
+  background: rgba(91,139,239,0.08);
+  border-color: rgba(91,139,239,0.15);
+  color: var(--color-brand-500);
+}
+.advanced-toggle-btn svg {
+  transition: transform 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.advanced-toggle-btn svg.rotated {
+  transform: rotate(180deg);
+}
+.advanced-panel {
+  background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0,0,0,0.04);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  padding: 18px 20px 22px;
+  margin-top: -6px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.advanced-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.advanced-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  min-width: 52px;
+  flex-shrink: 0;
+}
+.advanced-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+.advanced-date,
+.advanced-select {
+  padding: 7px 10px;
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.5);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.advanced-date:focus,
+.advanced-select:focus {
+  border-color: rgba(91,139,239,0.25);
+}
+.advanced-date { flex: 1; }
+.advanced-select { min-width: 120px; }
+.advanced-sep {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.priority-pills,
+.tag-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.priority-pill,
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0,0,0,0.06);
+  background: rgba(255,255,255,0.4);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.priority-pill:hover,
+.tag-pill:hover {
+  border-color: rgba(0,0,0,0.1);
+  background: rgba(255,255,255,0.7);
+}
+.priority-pill.active,
+.tag-pill.active {
+  background: rgba(91,139,239,0.08);
+  border-color: rgba(91,139,239,0.2);
+  color: var(--color-brand-500);
+}
+.priority-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ===== Main Grid ===== */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+/* ===== Today Section ===== */
+.today-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.section-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.section-title-wrap h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0;
+  letter-spacing: -0.3px;
+}
+.section-count {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+.task-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Task Card */
+.task-card {
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(8px);
+  border-radius: 20px;
+  padding: 24px;
+  position: relative;
+  transition: all 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.015);
+}
+.task-card:hover {
+  transform: translateY(-2px);
+  background: rgba(255,255,255,0.75);
+  box-shadow: 0 16px 40px -12px rgba(29,27,36,0.08), 0 4px 12px -4px rgba(29,27,36,0.04);
+  border-color: rgba(255,255,255,0.8);
+}
+.task-card.completed {
+  opacity: 0.55;
+  background: rgba(255,255,255,0.3);
+}
+.task-card.completed:hover {
+  opacity: 0.7;
+}
+.task-card.completed .task-card-title {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+.task-card-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+/* Left: priority dot + checkbox */
+.task-card-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+.task-priority-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-brand-500);
+  box-shadow: 0 0 0 3px rgba(91,139,239,0.1);
+  transition: all 0.3s;
+}
+.task-card.priority-high .task-priority-dot {
+  background: var(--color-warning);
+  box-shadow: 0 0 0 3px rgba(217,144,61,0.12);
+}
+.task-card.priority-medium .task-priority-dot {
+  background: var(--color-brand-500);
+  box-shadow: 0 0 0 3px rgba(91,139,239,0.1);
+}
+.task-card.priority-low .task-priority-dot {
+  background: var(--color-text-muted);
+  box-shadow: 0 0 0 3px rgba(158,155,168,0.1);
+}
+
+/* Checkbox */
+.task-checkbox-wrap {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.task-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  z-index: 2;
+}
+.task-checkmark {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(0,0,0,0.08);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.6);
+  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.task-checkbox-wrap:hover .task-checkmark {
+  border-color: rgba(91,139,239,0.25);
+}
+.task-checkbox:checked + .task-checkmark {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  box-shadow: 0 2px 10px rgba(61,165,121,0.25);
+}
+.task-checkbox:checked + .task-checkmark::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 5px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Card body */
+.task-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.task-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.task-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.45;
+  word-break: break-word;
+  margin: 0;
+  letter-spacing: -0.1px;
+}
+.task-card-desc {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 380px;
+}
+.task-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.task-card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-brand-500);
+  background: rgba(91,139,239,0.08);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.task-card-progress {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card actions */
+.task-card-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.25s;
+  flex-shrink: 0;
+}
+.task-card:hover .task-card-actions {
+  opacity: 1;
+}
+.task-menu-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.task-menu-btn:hover {
+  background: rgba(0,0,0,0.04);
+  color: var(--color-text-secondary);
+}
+.task-menu-btn.delete:hover {
+  background: rgba(201,90,100,0.08);
+  color: var(--color-error);
+}
+
+/* ===== Edit mode ===== */
+.task-edit-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding-left: 6px;
+}
+.task-edit-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.7);
+  color: var(--color-text-primary);
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.task-edit-input:focus {
+  border-color: rgba(91,139,239,0.25);
+  box-shadow: 0 0 0 4px rgba(91,139,239,0.06);
+}
+.task-edit-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.edit-btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.edit-btn.save {
+  background: var(--color-brand-500);
+  color: white;
+}
+.edit-btn.save:hover {
+  background: var(--color-brand-600);
+}
+.edit-btn.cancel {
+  background: rgba(0,0,0,0.04);
+  color: var(--color-text-secondary);
+}
+.edit-btn.cancel:hover {
+  background: rgba(0,0,0,0.08);
+}
+
+/* ===== Upcoming Section ===== */
+.upcoming-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 4px;
+}
+.upcoming-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.upcoming-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin: 0;
+}
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+}
+.upcoming-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-radius: 10px;
+  transition: background 0.2s;
+  cursor: default;
+}
+.upcoming-item:hover {
+  background: rgba(0,0,0,0.015);
+}
+.upcoming-item.completed .upcoming-item-title {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+.upcoming-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(0,0,0,0.06);
+}
+.upcoming-status-dot.done { background: var(--color-success); }
+.upcoming-status-dot.partial { background: linear-gradient(135deg, var(--color-success), var(--color-warning)); }
+.upcoming-status-dot.pending { background: var(--color-warning); }
+.upcoming-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.upcoming-item-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upcoming-item-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: rgba(0,0,0,0.04);
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.upcoming-check-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(0,0,0,0.08);
+  background: transparent;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.upcoming-check-btn:hover {
+  border-color: rgba(91,139,239,0.2);
+}
+.upcoming-check-btn.checked {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+.upcoming-empty {
+  padding: 20px 0;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* ===== Task Subgroup ===== */
+.task-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.subgroup-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin: 0;
+  padding-left: 4px;
+}
+.subgroup-title.overdue {
+  color: var(--color-error);
+}
+.subgroup-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.task-card.overdue {
+  border-left: 3px solid var(--color-error);
+}
+.task-card.overdue .task-priority-dot {
+  background: var(--color-error);
+  box-shadow: 0 0 0 3px rgba(201,90,100,0.12);
+}
+
+/* ===== Empty State ===== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 20px;
+  text-align: center;
+  gap: 12px;
+}
+.empty-icon {
+  color: var(--color-text-muted);
+  opacity: 0.35;
+  margin-bottom: 4px;
+}
+.empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+.empty-hint {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* ===== Animations ===== */
+.expand-enter-active {
+  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+  max-height: 400px;
+}
+.expand-enter-from,
+.expand-leave-to {
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+}
+.expand-leave-active {
+  transition: all 0.2s cubic-bezier(0.4, 0, 1, 1);
+  max-height: 400px;
+  overflow: hidden;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 1024px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+  .upcoming-section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+}
+@media (max-width: 640px) {
+  .plan-control-center {
+    padding: 20px 16px 32px;
+    gap: 20px;
+  }
+  .plan-hero {
+    border-radius: 20px;
+  }
+  .hero-card {
+    padding: 28px 24px 24px;
+    border-radius: 20px;
+  }
+  .hero-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 28px;
+  }
+  .hero-title {
+    font-size: 28px;
+  }
+  .hero-progress {
+    align-self: center;
+  }
+  .progress-ring-wrap {
+    width: 120px;
+    height: 120px;
+  }
+  .progress-ring {
+    width: 120px;
+    height: 120px;
+  }
+  .task-card-actions {
+    opacity: 1;
+  }
+  .upcoming-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+</style>

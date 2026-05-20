@@ -165,7 +165,7 @@ function handleAddTask(task: AIRecommendedTask) {
 
 <style scoped>
 .ai-suggestions {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--ai-gradient);
   border-radius: 12px;
   padding: 1.5rem;
   margin: 1.5rem 0;
@@ -248,17 +248,17 @@ function handleAddTask(task: AIRecommendedTask) {
 
 .suggestion-item.type-warning {
   background: rgba(255, 193, 7, 0.2);
-  border-left: 3px solid #ffc107;
+  border-left: 3px solid var(--ai-suggestion-warning);
 }
 
 .suggestion-item.type-suggestion {
   background: rgba(76, 175, 80, 0.2);
-  border-left: 3px solid #4caf50;
+  border-left: 3px solid var(--ai-suggestion-success);
 }
 
 .suggestion-item.type-info {
   background: rgba(33, 150, 243, 0.2);
-  border-left: 3px solid #2196f3;
+  border-left: 3px solid var(--ai-suggestion-info);
 }
 
 .suggestion-icon {
@@ -377,8 +377,8 @@ function handleAddTask(task: AIRecommendedTask) {
 }
 
 .btn-apply-optimization {
-  background: white;
-  color: #667eea;
+  background: var(--text-inverse);
+  color: var(--ai-text);
   border: none;
   border-radius: 8px;
   padding: 0.75rem 1.5rem;

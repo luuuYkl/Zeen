@@ -18,10 +18,18 @@
     "electron:build:win": "npm run build && npm run compile:electron && electron-builder --win --x64",
     "compile:electron": "tsc -p tsconfig.electron.json",
     "compile:bytecode": "node scripts/compile-bytecode.js",
-    "build:protected": "npm run build && npm run compile:electron && npm run compile:bytecode && electron-builder --win --x64"
+    "build:protected": "npm run build && npm run compile:electron && npm run compile:bytecode && electron-builder --win --x64",
+    "android:init": "cap init",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "build:android": "npm run build && cap sync android"
   },
   "dependencies": {
     "@arco-design/web-vue": "^2.57.0",
+    "@capacitor/android": "^8.3.4",
+    "@capacitor/cli": "^8.3.4",
+    "@capacitor/core": "^8.3.4",
     "axios": "^1.12.2",
     "bcryptjs": "^3.0.3",
     "pinia": "^3.0.3",

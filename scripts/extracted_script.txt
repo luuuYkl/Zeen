@@ -1,0 +1,285 @@
+
+import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute } from "vue-router";
+import { useTaskStore } from "@/store/tasks";
+import { usePlanStore } from "@/store/plans";
+import { useUserStore } from "@/store/user";
+import { generateRepeatTaskPayloads } from "@/services/repeat-task";
+
+const route = useRoute();
+const taskStore = useTaskStore();
+const planStore = usePlanStore();
+const userStore = useUserStore();
+const planId = Number(route.params.id);
+
+const submitting = ref(false);
+const editingId = ref<number | null>(null);
+const showAdvanced = ref(false);
+
+const quickForm = reactive({
+  title: "",
+  start_date: new Date().toISOString().slice(0, 10),
+  end_date: new Date().toISOString().slice(0, 10),
+  start_time: "",
+  end_time: "",
+  repeat_type: "none" as "none" | "daily" | "weekly" | "monthly",
+  priority: "medium" as "high" | "medium" | "low",
+  tags: [] as string[],
+  note: "",
+});
+
+const editForm = reactive({
+  id: 0,
+  title: "",
+  start_date: "",
+  end_date: "",
+  isMerged: false,
+});
+
+const priorityOptions = [
+  { value: "high" as const, label: "高", color: "#D9903D" },
+  { value: "medium" as const, label: "中", color: "#5E8CE6" },
+  { value: "low" as const, label: "低", color: "#9E9BA8" },
+];
+
+const tagPresets = ["工作", "学习", "运动", "生活", "其他"];
+
+const currentPlan = computed(() => planStore.plans.find((p: any) => p.id === planId));
+const planStartDate = computed(() => currentPlan.value?.start_date || "");
+const planEndDate = computed(() => currentPlan.value?.end_date || "");
+
+const taskStats = computed(() => {
+  const tasks = taskStore.tasks.filter(t => t.plan_id === planId);
+  return { total: tasks.length, completed: tasks.filter(t => t.status === "done").length };
+});
+
+const completionRate = computed(() => {
+  const { total, completed } = taskStats.value;
+  return total > 0 ? Math.round((completed / total) * 100) : 0;
+});
+
+const R = 52;
+const circumference = 2 * Math.PI * R;
+const progressOffset = computed(() => circumference - (completionRate.value / 100) * circumference);
+
+const weeklyStats = computed(() => {
+  const today = new Date();
+  const weekStart = new Date(today);
+  weekStart.setDate(today.getDate() - today.getDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
+  const ws = weekStart.toISOString().slice(0, 10);
+  const we = weekEnd.toISOString().slice(0, 10);
+  const wTasks = taskStore.tasks.filter(t => t.plan_id === planId && t.start_date <= we && t.end_date >= ws);
+  const completed = wTasks.filter(t => t.status === "done").length;
+  const total = wTasks.length;
+  return { completed, total, completionRate: total > 0 ? Math.round((completed / total) * 100) : 0, remaining: total - completed };
+});
+
+
+const mergedTaskList = computed(() => {
+  const tasks = taskStore.tasks.filter(t => t.plan_id === planId);
+  const result: any[] = [];
+  const groupMap = new Map<number, any[]>();
+  for (const task of tasks) {
+    if (task.repeat_group_id) {
+      if (!groupMap.has(task.repeat_group_id)) groupMap.set(task.repeat_group_id, []);
+      groupMap.get(task.repeat_group_id)!.push({ ...task });
+    } else {
+      result.push({ ...task, isMerged: false });
+    }
+  }
+  for (const [, group] of groupMap) {
+    const sorted = [...group].sort((a, b) => a.start_date.localeCompare(b.start_date));
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const doneCount = sorted.filter(t => t.status === "done").length;
+    result.push({
+      id: first.id, title: first.title, plan_id: first.plan_id,
+      start_date: first.start_date, end_date: last.end_date,
+      status: doneCount === sorted.length ? "done" : "partial",
+      repeat_type: first.repeat_type, repeat_group_id: first.repeat_group_id,
+      note: first.note, isMerged: true, totalCount: sorted.length, doneCount,
+      subTasks: sorted,
+    });
+  }
+  return result;
+});
+
+function isTaskDone(task: any): boolean {
+  if (task.isMerged) return task.doneCount === task.totalCount;
+  return task.status === "done";
+}
+
+function getTaskGroupDate(task: any): string {
+  if (task.isMerged) {
+    const undone = task.subTasks.find((st: any) => st.status !== "done");
+    return undone ? undone.start_date : task.start_date;
+  }
+  return task.start_date;
+}
+
+const filteredGroups = computed(() => {
+  let tasks = [...mergedTaskList.value];
+  const groups: Array<{key: string; type: string; icon: string; title: string; tasks: any[]}> = [];
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
+  const ws = weekStart.toISOString().slice(0, 10);
+  const we = weekEnd.toISOString().slice(0, 10);
+
+  const todayTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.some((st: any) => st.start_date === today);
+    return getTaskGroupDate(t) === today;
+  });
+  if (todayTasks.length > 0) groups.push({ key: "today", type: "today", icon: "", title: "今天", tasks: todayTasks });
+
+  const tomorrowTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.some((st: any) => st.start_date === tomorrow) && !t.subTasks.some((st: any) => st.start_date === today);
+    return getTaskGroupDate(t) === tomorrow;
+  });
+  if (tomorrowTasks.length > 0) groups.push({ key: "tomorrow", type: "future", icon: "", title: "明天", tasks: tomorrowTasks });
+
+  const weekTasks = tasks.filter(t => {
+    if (t.isMerged) {
+      const hasToday = t.subTasks.some((st: any) => st.start_date === today);
+      const hasTomorrow = t.subTasks.some((st: any) => st.start_date === tomorrow);
+      const hasWeek = t.subTasks.some((st: any) => st.start_date >= ws && st.start_date <= we);
+      return hasWeek && !hasToday && !hasTomorrow;
+    }
+    const gd = getTaskGroupDate(t);
+    return gd !== today && gd !== tomorrow && gd >= ws && gd <= we;
+  });
+  if (weekTasks.length > 0) groups.push({ key: "this-week", type: "week", icon: "", title: "本周", tasks: weekTasks.sort((a, b) => a.start_date.localeCompare(b.start_date)) });
+
+  const overdueTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.some((st: any) => st.end_date < today && st.status !== "done");
+    return t.end_date < today && t.status !== "done";
+  });
+  if (overdueTasks.length > 0) groups.push({ key: "overdue", type: "overdue", icon: "", title: "逾期", tasks: overdueTasks.sort((a, b) => a.start_date.localeCompare(b.start_date)) });
+
+  const futureTasks = tasks.filter(t => {
+    if (t.isMerged) return t.subTasks.every((st: any) => st.start_date > we);
+    return getTaskGroupDate(t) > we;
+  });
+  if (futureTasks.length > 0) groups.push({ key: "future", type: "future", icon: "", title: "未来", tasks: futureTasks.sort((a, b) => a.start_date.localeCompare(b.start_date)) });
+
+  return groups;
+});
+
+const todayGroup = computed(() => filteredGroups.value.find(g => g.key === "today") || null);
+const overdueGroup = computed(() => filteredGroups.value.find(g => g.key === "overdue") || null);
+const upcomingGroups = computed(() => filteredGroups.value.filter(g => ["tomorrow", "this-week", "future"].includes(g.key)));
+
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
+}
+
+function getPercentClass(percent: number): string {
+  if (percent >= 80) return "high";
+  if (percent >= 50) return "medium";
+  return "low";
+}
+
+function getPriorityClass(task: any): string {
+  return `priority-${task.priority || "medium"}`;
+}
+
+function getTaskStatusDotClass(task: any): string {
+  if (isTaskDone(task)) return "done";
+  if (task.isMerged) return "partial";
+  return "pending";
+}
+
+function toggleTag(tag: string) {
+  const index = quickForm.tags.indexOf(tag);
+  if (index > -1) quickForm.tags.splice(index, 1);
+  else quickForm.tags.push(tag);
+}
+
+async function quickAddTask() {
+  if (!quickForm.title) return;
+  const userId = userStore.user?.id ?? Number(localStorage.getItem("user_id") || 0);
+  if (!userId) return alert("请先登录");
+  if (quickForm.start_date > quickForm.end_date) { alert("开始日期不能晚于结束日期"); return; }
+  submitting.value = true;
+  try {
+    const basePayload = {
+      plan_id: planId, user_id: userId, title: quickForm.title,
+      start_date: quickForm.start_date, end_date: quickForm.end_date,
+      start_time: null, end_time: null, status: "pending" as const,
+      note: null, repeat_type: quickForm.repeat_type, repeat_end_date: quickForm.end_date,
+    };
+    if (quickForm.repeat_type !== "none") {
+      const payloads = generateRepeatTaskPayloads(basePayload);
+      for (const p of payloads) await taskStore.createTask(p);
+    } else {
+      await taskStore.createTask(basePayload);
+    }
+    quickForm.title = "";
+    quickForm.start_date = new Date().toISOString().slice(0, 10);
+    quickForm.end_date = new Date().toISOString().slice(0, 10);
+    quickForm.repeat_type = "none";
+    quickForm.priority = "medium";
+    quickForm.tags = [];
+    showAdvanced.value = false;
+    await taskStore.loadTasks(planId);
+  } catch (e: any) { alert(e?.message || "添加失败"); }
+  finally { submitting.value = false; }
+}
+
+async function toggleTask(task: any) {
+  if (task.isMerged) {
+    const today = new Date().toISOString().slice(0, 10);
+    const todaySub = task.subTasks.find((st: any) => st.start_date === today);
+    const target = todaySub || task.subTasks.find((st: any) => st.status !== "done");
+    if (target) await taskStore.toggleTaskStatus(target.id);
+  } else {
+    await taskStore.toggleTaskStatus(task.id);
+  }
+  await taskStore.loadTasks(planId);
+}
+
+function startEdit(task: any) {
+  editingId.value = task.id;
+  editForm.id = task.id;
+  editForm.title = task.title;
+  editForm.start_date = task.start_date;
+  editForm.end_date = task.end_date;
+  editForm.isMerged = !!task.isMerged;
+}
+
+function cancelEdit() { editingId.value = null; }
+
+async function saveEdit() {
+  if (editForm.isMerged) {
+    const task = mergedTaskList.value.find(t => t.id === editForm.id);
+    if (task?.isMerged && task.subTasks) {
+      for (const sub of task.subTasks) await taskStore.updateTask(sub.id, { title: editForm.title });
+    }
+  } else {
+    await taskStore.updateTask(editForm.id, { title: editForm.title, start_date: editForm.start_date, end_date: editForm.end_date });
+  }
+  editingId.value = null;
+  await taskStore.loadTasks(planId);
+}
+
+async function deleteTask(task: any) {
+  if (task.isMerged) {
+    if (!confirm(`确认删除重复任务「${task.title}」及其所有 ${task.totalCount} 个子任务？`)) return;
+    for (const sub of task.subTasks) await taskStore.deleteTask(sub.id);
+  } else {
+    if (!confirm(`确认删除任务「${task.title}」？`)) return;
+    await taskStore.deleteTask(task.id);
+  }
+  await taskStore.loadTasks(planId);
+}
+
+onMounted(async () => {
+  await Promise.all([taskStore.loadTasks(planId), planStore.loadPlans()]);
+});

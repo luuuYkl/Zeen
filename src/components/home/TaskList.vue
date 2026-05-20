@@ -112,6 +112,7 @@ import { computed, onMounted } from "vue";
 import { useTaskStore } from "@/store/tasks";
 import { useScheduleStore } from "@/store/schedules";
 import { useLogStore } from "@/store/log";
+import { useFocusStore } from "@/store/focus";
 import { isTodayManuallySummarized } from "@/utils/manual-summary";
 import { useUserStore } from "@/store/user";
 import { useRouter } from "vue-router";
@@ -121,6 +122,7 @@ const props = defineProps<{ planId?: number }>();
 const taskStore = useTaskStore();
 const scheduleStore = useScheduleStore();
 const logStore = useLogStore();
+const focusStore = useFocusStore();
 const userStore = useUserStore();
 const router = useRouter();
 
@@ -187,7 +189,8 @@ async function toggle(taskId: number) {
   if (isTodayManuallySummarized()) return;
   const userId = userStore.user?.id;
   if (userId) {
-    await logStore.generateTodayLog(userId, taskStore.tasks, schedules.value);
+    const todayTasks = taskStore.tasks.filter((t) => t.start_date === todayStr);
+    await logStore.generateTodayLog(userId, todayTasks, schedules.value, focusStore.todayFocusTime);
   }
 }
 
@@ -197,7 +200,8 @@ async function toggleSchedule(scheduleId: number) {
   if (isTodayManuallySummarized()) return;
   const userId = userStore.user?.id;
   if (userId) {
-    await logStore.generateTodayLog(userId, taskStore.tasks, schedules.value);
+    const todayTasks = taskStore.tasks.filter((t) => t.start_date === todayStr);
+    await logStore.generateTodayLog(userId, todayTasks, schedules.value, focusStore.todayFocusTime);
   }
 }
 
@@ -394,7 +398,7 @@ function open(id: number) {
 }
 .tag.schedule-tag {
   background: rgba(250, 204, 21, 0.2);
-  color: #fbbf24;
+  color: var(--tag-schedule);
 }
 
 /* 详情按钮 */

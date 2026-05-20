@@ -241,8 +241,14 @@ export function execute(sql: string, params: any[] = []): number {
 export function insert(sql: string, params: any[] = []): number {
   const database = getDatabase();
   database.run(sql, params);
+  const rowsModified = database.getRowsModified();
+  const rowid = Number(database.exec('SELECT last_insert_rowid()')[0].values[0][0]);
+  console.log(`[DB insert] rowsModified=${rowsModified} rowid=${rowid} sql=${sql.substring(0, 80)} params=${JSON.stringify(params)}`);
+  if (rowid === 0 || rowsModified === 0) {
+    console.warn(`[DB insert] 警告：INSERT 可能未成功写入！rowsModified=${rowsModified} rowid=${rowid}`);
+  }
   saveDatabase();
-  return Number(database.exec('SELECT last_insert_rowid()')[0].values[0][0]);
+  return rowid;
 }
 
 /**

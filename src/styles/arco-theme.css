@@ -90,48 +90,35 @@
 
 /* 主要按钮 */
 .arco-btn-primary {
-  background: linear-gradient(180deg,
-    #7AB5F5 0%,
-    #6AA5F2 30%,
-    #5592E4 60%,
-    #4A82D6 100%);
+  background: var(--btn-gradient-primary);
   border-color: transparent;
   box-shadow:
-    0 1px 0 rgba(255,255,255,0.22) inset,
-    0 -0.5px 0 rgba(0,0,0,0.06) inset,
-    0 1px 2px rgba(74,130,214,0.15),
-    0 2px 6px rgba(74,130,214,0.12);
+    var(--btn-highlight),
+    var(--btn-inner-shadow),
+    var(--btn-shadow-primary);
 }
 
 .arco-btn-primary:hover {
-  background: linear-gradient(180deg,
-    #8DC4FC 0%,
-    #7AB5F5 35%,
-    #6AA5F2 65%,
-    #5592E4 100%);
+  background: var(--btn-gradient-primary-hover);
   border-color: transparent;
   box-shadow:
-    0 1px 0 rgba(255,255,255,0.28) inset,
-    0 -0.5px 0 rgba(0,0,0,0.04) inset,
-    0 2px 4px rgba(74,130,214,0.2),
-    0 4px 10px rgba(74,130,214,0.14);
+    var(--btn-highlight-hover),
+    var(--btn-inner-shadow),
+    var(--btn-shadow-primary-hover);
   filter: brightness(1.04);
 }
 
 .arco-btn-primary:active {
-  background: linear-gradient(180deg,
-    #4A82D6 0%,
-    #3F72C2 50%,
-    #3565AE 100%);
+  background: var(--btn-gradient-primary-active);
   border-color: transparent;
   box-shadow:
-    0 0.5px 0 rgba(255,255,255,0.08) inset,
-    0 0.5px 1px rgba(74,130,214,0.12);
+    var(--btn-highlight-active),
+    var(--btn-shadow-primary-active);
   filter: brightness(0.96);
 }
 
 .arco-btn-primary.arco-btn-disabled {
-  background: linear-gradient(180deg, #C8D6E5 0%, #BCC8DA 100%);
+  background: var(--btn-gradient-primary-disabled, linear-gradient(180deg, #C8D6E5 0%, #BCC8DA 100%));
   border-color: transparent;
   color: rgba(255,255,255,0.65);
   box-shadow: none;
@@ -139,41 +126,33 @@
 
 /* 次要/默认按钮 */
 .arco-btn-secondary {
-  background: linear-gradient(180deg,
-    #FFFFFF 0%,
-    #FAFAFC 45%,
-    #F2F2F7 100%);
-  border: 1px solid rgba(29,27,36,0.1);
+  background: var(--btn-gradient-secondary);
+  border: 1px solid var(--border-main);
   box-shadow:
-    0 1px 0 rgba(255,255,255,0.7) inset,
-    0 -0.5px 0 rgba(0,0,0,0.03) inset,
-    0 0.5px 1px rgba(29,27,36,0.04),
-    0 1px 3px rgba(29,27,36,0.06);
+    var(--btn-highlight),
+    var(--btn-inner-shadow),
+    var(--btn-shadow-secondary);
 }
 
 .arco-btn-secondary:hover {
-  background: linear-gradient(180deg,
-    #FFFFFF 0%,
-    #FDFDFE 40%,
-    #F5F5FA 100%);
-  border-color: rgba(29,27,36,0.14);
+  background: var(--btn-gradient-secondary-hover);
+  border-color: var(--border-emphasis);
   box-shadow:
-    0 1px 0 rgba(255,255,255,0.8) inset,
-    0 -0.5px 0 rgba(0,0,0,0.02) inset,
-    0 1px 2px rgba(29,27,36,0.06),
-    0 2px 5px rgba(29,27,36,0.08);
+    var(--btn-highlight-hover),
+    var(--btn-inner-shadow),
+    var(--btn-shadow-secondary-hover);
 }
 
 .arco-btn-secondary:active {
-  background: linear-gradient(180deg, #EEEEF4 0%, #E8E8F0 100%);
-  border-color: rgba(29,27,36,0.16);
+  background: var(--btn-gradient-secondary-active);
+  border-color: var(--border-emphasis);
   box-shadow:
-    0 0.5px 0 rgba(255,255,255,0.3) inset,
-    0 0.5px 1px rgba(29,27,36,0.04);
+    var(--btn-highlight-active),
+    var(--btn-shadow-secondary-active);
 }
 
 .arco-btn-secondary.arco-btn-disabled {
-  background: linear-gradient(180deg, #F5F5F8 0%, #EEEEF4 100%);
+  background: var(--btn-gradient-secondary-disabled, linear-gradient(180deg, #F5F5F8 0%, #EEEEF4 100%));
   border-color: var(--border-subtle);
   color: var(--color-disabled-text);
   box-shadow: none;
@@ -186,75 +165,73 @@
   box-shadow: none;
 }
 .arco-btn-text:hover {
-  background: linear-gradient(180deg,
+  background: var(--btn-gradient-ghost-hover, linear-gradient(180deg,
     rgba(255,255,255,0.55) 0%,
-    rgba(240,240,245,0.5) 100%);
+    rgba(240,240,245,0.5) 100%));
   box-shadow:
     0 0.5px 0 rgba(255,255,255,0.4) inset,
-    0 0.5px 1px rgba(29,27,36,0.04);
+    0 0.5px 1px var(--border-main);
 }
 .arco-btn-text:active {
-  background: linear-gradient(180deg,
+  background: var(--btn-gradient-ghost-active, linear-gradient(180deg,
     rgba(230,230,238,0.8) 0%,
-    rgba(220,220,232,0.7) 100%);
+    rgba(220,220,232,0.7) 100%));
 }
 
 /* 轮廓线/outline 按钮 */
 .arco-btn-outline {
   background: transparent;
-  border: 1px solid rgba(29,27,36,0.1);
+  border: 1px solid var(--border-main);
   box-shadow: none;
 }
 .arco-btn-outline:hover {
-  background: linear-gradient(180deg,
+  background: var(--btn-gradient-ghost-hover, linear-gradient(180deg,
     rgba(255,255,255,0.7) 0%,
-    rgba(245,245,250,0.6) 100%);
-  border-color: rgba(29,27,36,0.14);
+    rgba(245,245,250,0.6) 100%));
+  border-color: var(--border-emphasis);
   box-shadow:
     0 0.5px 0 rgba(255,255,255,0.5) inset,
-    0 0.5px 1px rgba(29,27,36,0.04);
+    0 0.5px 1px var(--border-main);
 }
 .arco-btn-outline:active {
-  background: linear-gradient(180deg,
+  background: var(--btn-gradient-ghost-active, linear-gradient(180deg,
     rgba(230,230,240,0.8) 0%,
-    rgba(220,220,235,0.7) 100%);
-  border-color: rgba(29,27,36,0.16);
+    rgba(220,220,235,0.7) 100%));
+  border-color: var(--border-emphasis);
 }
 
 /* 危险按钮 */
 .arco-btn-status-danger {
-  background: linear-gradient(180deg,
-    #E88490 0%,
-    #D96272 45%,
-    #CC4458 100%);
+  background: var(--btn-gradient-danger);
   border-color: transparent;
   box-shadow:
-    0 1px 0 rgba(255,255,255,0.2) inset,
-    0 -0.5px 0 rgba(0,0,0,0.06) inset,
+    var(--btn-highlight),
+    var(--btn-inner-shadow),
     0 1px 2px rgba(204,68,88,0.15),
     0 2px 6px rgba(204,68,88,0.1);
 }
 .arco-btn-status-danger:hover {
-  background: linear-gradient(180deg,
-    #F09AA4 0%,
-    #E88490 40%,
-    #D96272 100%);
+  background: var(--btn-gradient-danger-hover);
   border-color: transparent;
   box-shadow:
-    0 1px 0 rgba(255,255,255,0.26) inset,
-    0 -0.5px 0 rgba(0,0,0,0.04) inset,
+    var(--btn-highlight-hover),
+    var(--btn-inner-shadow),
     0 2px 4px rgba(204,68,88,0.18),
     0 4px 10px rgba(204,68,88,0.12);
   filter: brightness(1.04);
 }
 .arco-btn-status-danger:active {
-  background: linear-gradient(180deg,
-    #BB3D4E 0%,
-    #A83544 100%);
+  background: var(--btn-gradient-danger-active);
   border-color: transparent;
   box-shadow:
-    0 0.5px 0 rgba(255,255,255,0.08) inset;
+    var(--btn-highlight-active);
   filter: brightness(0.96);
+}
+.arco-btn-status-danger.arco-btn-disabled {
+  background: var(--btn-gradient-danger-disabled, linear-gradient(180deg, #D5C8CA 0%, #C8BCC0 100%));
+  border-color: transparent;
+  color: rgba(255,255,255,0.6);
+  box-shadow: none;
 }
 
 /* 小/大尺寸圆角微调 */

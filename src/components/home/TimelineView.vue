@@ -1928,7 +1928,7 @@ onUnmounted(() => {
 
 /* 事件类型 — 彩色毛玻璃背景 + 左侧色条 */
 .event-block.task {
-  background: rgba(37, 99, 235, 0.12);
+  background: var(--event-task-bg);
   border-left: 2px solid var(--color-brand-500);
   box-shadow: 0 0 12px rgba(37, 99, 235, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
@@ -1938,8 +1938,8 @@ onUnmounted(() => {
 }
 
 .event-block.work {
-  background: rgba(79, 70, 229, 0.12);
-  border-left: 2px solid #4F46E5;
+  background: var(--event-work-bg);
+  border-left: 2px solid var(--event-work);
   box-shadow: 0 0 12px rgba(79, 70, 229, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.work:hover {
@@ -1948,8 +1948,8 @@ onUnmounted(() => {
 }
 
 .event-block.study {
-  background: rgba(6, 182, 212, 0.12);
-  border-left: 2px solid #06B6D4;
+  background: var(--event-study-bg);
+  border-left: 2px solid var(--event-study);
   box-shadow: 0 0 12px rgba(6, 182, 212, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.study:hover {
@@ -1958,8 +1958,8 @@ onUnmounted(() => {
 }
 
 .event-block.exercise {
-  background: rgba(236, 72, 153, 0.12);
-  border-left: 2px solid #EC4899;
+  background: var(--event-exercise-bg);
+  border-left: 2px solid var(--event-exercise);
   box-shadow: 0 0 12px rgba(236, 72, 153, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.exercise:hover {
@@ -1968,8 +1968,8 @@ onUnmounted(() => {
 }
 
 .event-block.meeting {
-  background: rgba(245, 158, 11, 0.12);
-  border-left: 2px solid #F59E0B;
+  background: var(--event-meeting-bg);
+  border-left: 2px solid var(--event-meeting);
   box-shadow: 0 0 12px rgba(245, 158, 11, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.meeting:hover {
@@ -1978,8 +1978,8 @@ onUnmounted(() => {
 }
 
 .event-block.schedule {
-  background: rgba(168, 85, 247, 0.12);
-  border-left: 2px solid #A855F7;
+  background: var(--event-schedule-bg);
+  border-left: 2px solid var(--event-schedule);
   box-shadow: 0 0 12px rgba(168, 85, 247, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.schedule:hover {
@@ -1988,8 +1988,8 @@ onUnmounted(() => {
 }
 
 .event-block.focus {
-  background: rgba(239, 68, 68, 0.12);
-  border-left: 2px solid #EF4444;
+  background: var(--event-focus-bg);
+  border-left: 2px solid var(--event-focus);
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.focus:hover {
@@ -1998,8 +1998,8 @@ onUnmounted(() => {
 }
 
 .event-block.meal {
-  background: rgba(217, 119, 6, 0.12);
-  border-left: 2px solid #D97706;
+  background: var(--event-meal-bg);
+  border-left: 2px solid var(--event-meal);
   box-shadow: 0 0 12px rgba(217, 119, 6, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.meal:hover {
@@ -2008,8 +2008,8 @@ onUnmounted(() => {
 }
 
 .event-block.break {
-  background: rgba(34, 197, 94, 0.12);
-  border-left: 2px solid #22C55E;
+  background: var(--event-break-bg);
+  border-left: 2px solid var(--event-break);
   box-shadow: 0 0 12px rgba(34, 197, 94, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .event-block.break:hover {
@@ -2181,7 +2181,7 @@ onUnmounted(() => {
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--ai-main), #7C3AED);
+  background: linear-gradient(90deg, var(--ai-main), var(--event-progress-end));
   border-radius: 2px;
   transition: width 0.3s ease;
 }

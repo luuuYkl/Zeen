@@ -260,10 +260,52 @@
       transparent 50%,
       rgba(61, 165, 121, 0.03) 100%);
   
-  --gradient-sidebar:
-    linear-gradient(180deg,
-      rgba(91, 139, 239, 0.03) 0%,
-      transparent 30%);
+   --gradient-sidebar:
+     linear-gradient(180deg,
+       rgba(91, 139, 239, 0.03) 0%,
+       transparent 30%);
+
+   /* 事件类型色 */
+   --event-task-border: #2563EB;
+   --event-task-bg: rgba(37, 99, 235, 0.12);
+   --event-work: #4F46E5;
+   --event-work-bg: rgba(79, 70, 229, 0.12);
+   --event-study: #06B6D4;
+   --event-study-bg: rgba(6, 182, 212, 0.12);
+   --event-exercise: #EC4899;
+   --event-exercise-bg: rgba(236, 72, 153, 0.12);
+   --event-meeting: #F59E0B;
+   --event-meeting-bg: rgba(245, 158, 11, 0.12);
+   --event-schedule: #A855F7;
+   --event-schedule-bg: rgba(168, 85, 247, 0.12);
+   --event-focus: #EF4444;
+   --event-focus-bg: rgba(239, 68, 68, 0.12);
+   --event-meal: #D97706;
+   --event-meal-bg: rgba(217, 119, 6, 0.12);
+   --event-break: #22C55E;
+   --event-break-bg: rgba(34, 197, 94, 0.12);
+   --event-progress-end: #7C3AED;
+
+   /* 悬浮助手 MiniAssistant 专用色 */
+   --assistant-focus-start: #dc2626;
+   --assistant-focus-end: #ea580c;
+   --assistant-break-start: #059669;
+   --assistant-break-end: #10b981;
+   --assistant-work-dot: #fca5a5;
+   --assistant-break-dot: #6ee7b7;
+
+   /* AI 建议组件专用色 */
+   --ai-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+   --ai-text: #667eea;
+   --ai-suggestion-warning: #ffc107;
+   --ai-suggestion-success: #4caf50;
+   --ai-suggestion-info: #2196f3;
+
+   /* 专注模式完成按钮 */
+   --focus-complete-text: #0f172a;
+
+   /* 标签色 */
+   --tag-schedule: #fbbf24;
 }
 
 /* ========================================

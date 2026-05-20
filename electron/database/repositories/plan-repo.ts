@@ -48,7 +48,12 @@ export function createPlan(plan: {
       plan.tags ? JSON.stringify(plan.tags) : null,
     ]
   );
-  return findById(id)!;
+  const created = findById(id);
+  if (!created) {
+    console.error(`[plan-repo] createPlan 插入后回查失败 | id=${id} | user_id=${plan.user_id} title="${plan.title}"`);
+    throw new Error(`创建计划失败：插入后无法回查 id=${id}`);
+  }
+  return created;
 }
 
 /**

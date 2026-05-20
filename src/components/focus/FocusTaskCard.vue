@@ -276,7 +276,7 @@ function getTaskIcon(event: TimelineEvent): string {
 
 .action-btn.complete {
   background: var(--focus-success, #34d399);
-  color: #0f172a;
+  color: var(--focus-complete-text);
   border-color: transparent;
 }
 

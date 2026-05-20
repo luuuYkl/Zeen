@@ -143,7 +143,8 @@ export const planAPI = {
         updated_at: new Date().toISOString(),
       } as unknown as Plan;
     }
-    return getDbAPI().plan.create(sanitizeIPCData(data));
+    const result = await getDbAPI().plan.create(sanitizeIPCData(data));
+    return sanitizeIPCData(result);
   },
 
   async list(userId: number): Promise<Plan[]> {
@@ -158,7 +159,8 @@ export const planAPI = {
 
   async update(id: number, data: Partial<Plan>): Promise<Plan | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().plan.update(id, sanitizeIPCData(data));
+    const result = await getDbAPI().plan.update(id, sanitizeIPCData(data));
+    return sanitizeIPCData(result);
   },
 
   async delete(id: number): Promise<boolean> {
@@ -279,7 +281,8 @@ export const scheduleAPI = {
         updated_at: new Date().toISOString(),
       } as unknown as Schedule;
     }
-    return getDbAPI().schedule.create(sanitizeIPCData(data));
+    const result = await getDbAPI().schedule.create(sanitizeIPCData(data));
+    return sanitizeIPCData(result);
   },
 
   async list(userId: number): Promise<Schedule[]> {
@@ -294,7 +297,8 @@ export const scheduleAPI = {
 
   async update(id: number, data: Partial<Schedule>): Promise<Schedule | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().schedule.update(id, sanitizeIPCData(data));
+    const result = await getDbAPI().schedule.update(id, sanitizeIPCData(data));
+    return sanitizeIPCData(result);
   },
 
   async delete(id: number): Promise<boolean> {
@@ -325,7 +329,8 @@ export const streakAPI = {
 
   async checkIn(userId: number): Promise<Streak | null> {
     if (USE_MOCK || !isElectron()) return null;
-    return getDbAPI().streak.checkIn(userId);
+    const result = await getDbAPI().streak.checkIn(userId);
+    return sanitizeIPCData(result);
   },
 };
 
@@ -363,7 +368,8 @@ export const logAPI = {
         updated_at: new Date().toISOString(),
       } as unknown as Log;
     }
-    return getDbAPI().log.upsert(sanitizeIPCData(data));
+    const result = await getDbAPI().log.upsert(sanitizeIPCData(data));
+    return sanitizeIPCData(result);
   },
 
   async list(userId: number): Promise<Log[]> {

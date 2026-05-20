@@ -37,8 +37,8 @@ function goToSchedule() {
 }
 
 .menu {
-  background: white;
-  border: 1px solid #ccc;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-main);
   padding: 10px;
   margin-bottom: 10px;
 }
@@ -47,8 +47,8 @@ button {
   display: block;
   margin: 5px 0;
   padding: 10px;
-  background: #007bff;
-  color: white;
+  background: var(--color-brand-500);
+  color: var(--text-inverse);
   border: none;
   border-radius: 4px;
   cursor: pointer;

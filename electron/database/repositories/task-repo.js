@@ -36,7 +36,11 @@ function createTask(input) {
         input.priority ?? 'medium',
         input.tags ?? null,
     ]);
-    return findById(id);
+    const row = findById(id);
+    if (!row) {
+        throw new Error(`创建任务后查询失败: id=${id}, title=${input.title}`);
+    }
+    return row;
 }
 /**
  * 获取用户的所有任务

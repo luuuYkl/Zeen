@@ -45,6 +45,10 @@ export const usePlanStore = defineStore("plans", () => {
   async function createPlan(planData: Partial<Plan>) {
     const newPlan = await planAPI.create(planData as any) as any;
 
+    if (!newPlan || newPlan.id == null) {
+      throw new Error('创建计划失败：服务端返回数据为空，请重试');
+    }
+
     // 检查是否已存在相同ID的计划
     const existingIndex = plans.value.findIndex((p) => p.id === newPlan.id);
 

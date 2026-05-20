@@ -44,9 +44,7 @@ body {
     radial-gradient(ellipse at 80% 20%, var(--bg-radial-accent, rgba(139,92,246,0.03)) 0%, transparent 50%),
     /* Layer 1: 最下层 — 纯色底 */
     var(--bg-main);
-  /* 全局微妙玻璃模糊 — 让页面自带柔光分离 */
-  -webkit-backdrop-filter: blur(1px);
-  backdrop-filter: blur(1px);
+  /* 注意：backdrop-filter 已移至 #app，避免影响 position:fixed 元素定位 */
   color: var(--text-main);
   transition:
     background-color var(--dur-slow) var(--ease-spring-gentle),
