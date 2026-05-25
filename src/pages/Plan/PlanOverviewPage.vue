@@ -177,7 +177,7 @@
 
             <!-- 操作按钮：下拉菜单 -->
             <div class="col-actions">
-              <a-dropdown trigger="click" @select="(key: string) => handleAction(key, plan.id)">
+              <a-dropdown trigger="click" @select="handleAction(String($event), plan.id)">
                 <button class="more-btn" @click.stop>
                   <span>⋮</span>
                 </button>
@@ -322,17 +322,21 @@
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { usePlanStore } from "@/store/plans";
+import { useTaskStore } from "@/store/tasks";
+import type { Task } from "@/services/api.types";
 import PageScaffold from "@/components/common/PageScaffold.vue";
 import Button from "@/components/common/Button.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 
+type PlanStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE";
+
 interface Plan {
-  id: string;
+  id: number;
   title: string;
   description: string;
   startDate: string;
   endDate: string;
-  status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+  status: PlanStatus;
   taskCount: number;
   completedTasks?: number;
   progress: number;
@@ -345,9 +349,13 @@ interface Plan {
 
 const router = useRouter();
 const plansStore = usePlanStore();
+const taskStore = useTaskStore();
 
-// 分析区域展开状态
-const isAnalysisExpanded = ref(false);
+// 按 plan_id 聚合的任务数据: { total, done }
+const taskAggregation = ref<Map<number, { total: number; done: number }>>(new Map());
+
+// 分析区域展开状态（默认展开）
+const isAnalysisExpanded = ref(true);
 
 // 高级筛选状态
 const activeStatusFilters = ref<string[]>(["all"]);
@@ -360,6 +368,7 @@ const statusFilters = [
   { key: "NOT_STARTED", label: "未开始" },
   { key: "IN_PROGRESS", label: "进行中" },
   { key: "COMPLETED", label: "已完成" },
+  { key: "OVERDUE", label: "已逾期" },
 ];
 
 const tagFilters = [
@@ -368,6 +377,20 @@ const tagFilters = [
   { key: "personal", label: "个人" },
   { key: "health", label: "健康" },
 ];
+
+function normalizeTags(raw: any): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
 
 const plans = computed<Plan[]>(() => {
   return plansStore.plans.map((plan: any) => {
@@ -395,17 +418,33 @@ const plans = computed<Plan[]>(() => {
       riskReason = `剩余${daysRemaining}天，进度需加快`;
     }
 
+    const taskCount = taskAggregation.value.get(plan.id)?.total ?? 0;
+    const completedTasks = taskAggregation.value.get(plan.id)?.done ?? 0;
+
+    // 计算有效状态（基于日期和任务完成数，不依赖静态 plan.status）
+    let effectiveStatus: PlanStatus;
+    const todayStr = today.toISOString().slice(0, 10);
+    if (isOverdue && completedTasks < Math.max(1, taskCount)) {
+      effectiveStatus = "OVERDUE";
+    } else if (taskCount > 0 && completedTasks >= taskCount) {
+      effectiveStatus = "COMPLETED";
+    } else if (todayStr < plan.start_date) {
+      effectiveStatus = "NOT_STARTED";
+    } else {
+      effectiveStatus = "IN_PROGRESS";
+    }
+
     return {
       id: plan.id,
       title: plan.title,
       description: plan.description,
       startDate: plan.start_date,
       endDate: plan.end_date,
-      status: plan.status || "NOT_STARTED",
-      taskCount: plan.tasks?.length || 0,
-      completedTasks: plan.tasks?.filter((t: any) => t.status === "done").length || 0,
+      status: effectiveStatus,
+      taskCount,
+      completedTasks,
       progress,
-      tags: plan.tags || [],
+      tags: normalizeTags(plan.tags),
       isOverdue,
       isAtRisk,
       riskReason,
@@ -455,12 +494,14 @@ const filteredPlans = computed(() => {
 
 const planStats = computed(() => {
   const inProgressPlans = plans.value.filter((p) => p.status === "IN_PROGRESS");
-  const riskCount = inProgressPlans.filter((p) => p.isAtRisk || p.isOverdue).length;
+  const overduePlans = plans.value.filter((p) => p.status === "OVERDUE");
+  const riskCount = overduePlans.length + inProgressPlans.filter((p) => p.isAtRisk).length;
 
   return {
     total: plans.value.length,
     inProgress: inProgressPlans.length,
     completed: plans.value.filter((p) => p.status === "COMPLETED").length,
+    overdue: overduePlans.length,
     riskCount,
   };
 });
@@ -513,12 +554,13 @@ const taskDensityDesc = computed(() => {
   return "任务安排较紧凑，注意合理分配精力";
 });
 
-// 风险趋势数据（模拟最近7天数据）
+// 风险趋势数据（基于当前风险计划数，无历史数据时展示稳定状态）
 const riskTrendData = computed(() => {
   const days = ["一", "二", "三", "四", "五", "六", "日"];
+  const currentRisk = planStats.value.riskCount;
   return days.map((day) => ({
     label: day,
-    value: Math.max(0, planStats.value.riskCount + Math.floor(Math.random() * 3) - 1),
+    value: currentRisk,
   }));
 });
 
@@ -559,6 +601,7 @@ function getStatusText(status: string) {
     NOT_STARTED: "未开始",
     IN_PROGRESS: "进行中",
     COMPLETED: "已完成",
+    OVERDUE: "已逾期",
   };
   return statusMap[status] || status;
 }
@@ -617,7 +660,7 @@ function getDaysRemainingClass(days: number): string {
 }
 
 // 处理下拉菜单操作
-function handleAction(action: string, planId: string) {
+function handleAction(action: string, planId: number) {
   switch (action) {
     case "tasks":
       goToPlanDetail(planId);
@@ -631,11 +674,11 @@ function handleAction(action: string, planId: string) {
   }
 }
 
-function editPlan(planId: string) {
-  router.push({ path: "/plan/create", query: { edit: planId } });
+function editPlan(planId: number) {
+  router.push({ path: "/plan/create", query: { edit: String(planId) } });
 }
 
-function deletePlan(planId: string) {
+function deletePlan(planId: number) {
   if (confirm("确定删除该计划吗？相关任务也会一并删除。")) {
     plansStore.removePlan(Number(planId));
   }
@@ -650,12 +693,30 @@ function goCreatePlan() {
   router.push("/plan/create");
 }
 
-function goToPlanDetail(planId: string) {
+function goToPlanDetail(planId: number) {
   router.push(`/plan/${planId}/tasks`);
 }
 
-onMounted(() => {
-  plansStore.loadPlans();
+async function loadTaskAggregation() {
+  const map = new Map<number, { total: number; done: number }>();
+  try {
+    await taskStore.loadTasks();
+    for (const t of taskStore.tasks) {
+      if (!t.plan_id) continue;
+      const entry = map.get(t.plan_id) || { total: 0, done: 0 };
+      entry.total++;
+      if (t.status === "done") entry.done++;
+      map.set(t.plan_id, entry);
+    }
+  } catch { /* ignore */ }
+  taskAggregation.value = map;
+}
+
+onMounted(async () => {
+  await Promise.all([
+    plansStore.loadPlans(),
+    loadTaskAggregation(),
+  ]);
 });
 </script>
 
@@ -958,6 +1019,11 @@ onMounted(() => {
 .status-completed {
   background: var(--bg-success);
   color: var(--text-success);
+}
+
+.status-overdue {
+  background: var(--bg-error, rgba(239, 68, 68, 0.1));
+  color: var(--error);
 }
 
 .risk-icon {

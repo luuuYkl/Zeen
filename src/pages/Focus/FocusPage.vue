@@ -106,9 +106,6 @@ const focusStore = useFocusStore();
 
 const todayStr = new Date().toISOString().slice(0, 10);
 
-// ========== 定时器 ==========
-let timerInterval: number | null = null;
-
 // ========== 今日任务 ==========
 const todayTasks = computed(() => {
   return taskStore.tasks.filter(
@@ -203,21 +200,6 @@ const currentPhaseTotalTime = computed(() => {
 // ========== 事件处理 ==========
 function startFocus() {
   focusStore.startPomodoro();
-  startTicking();
-}
-
-function startTicking() {
-  if (timerInterval) return;
-  timerInterval = window.setInterval(() => {
-    focusStore.tickTimer();
-  }, 1000);
-}
-
-function stopTicking() {
-  if (timerInterval) {
-    clearInterval(timerInterval);
-    timerInterval = null;
-  }
 }
 
 function handleSkipPhase() {
@@ -243,7 +225,6 @@ async function handleCompleteTask(taskId: string) {
 
   // 如果正在专注中，标记完成后自动退出专注
   if (focusStore.isInFocus) {
-    stopTicking();
     focusStore.endFocus();
     focusStore.clearSelectedTask();
     router.push("/home");
@@ -260,7 +241,6 @@ function handleTaskSelected(taskId: number) {
 }
 
 function handleExit() {
-  stopTicking();
   focusStore.endFocus();
   focusStore.clearSelectedTask();
   router.push("/home");
@@ -315,17 +295,11 @@ onMounted(async () => {
     focusStore.selectTask(Number(taskId));
   }
 
-  // 如果 store 中已有进行中状态（页面刷新恢复），继续计时
-  if (focusStore.isInFocus) {
-    startTicking();
-  }
-
   // 注册键盘快捷键
   window.addEventListener("keydown", handleKeydown);
 });
 
 onUnmounted(() => {
-  stopTicking();
   window.removeEventListener("keydown", handleKeydown);
 });
 </script>

@@ -186,8 +186,8 @@ onMounted(async () => {
 async function toggle(taskId: number) {
   await taskStore.toggleTaskStatus(taskId);
   // 勾选后生成日志（包含任务和日程）
-  if (isTodayManuallySummarized()) return;
   const userId = userStore.user?.id;
+  if (isTodayManuallySummarized(userId || 0)) return;
   if (userId) {
     const todayTasks = taskStore.tasks.filter((t) => t.start_date === todayStr);
     await logStore.generateTodayLog(userId, todayTasks, schedules.value, focusStore.todayFocusTime);
@@ -197,8 +197,8 @@ async function toggle(taskId: number) {
 async function toggleSchedule(scheduleId: number) {
   await scheduleStore.toggleComplete(scheduleId);
   // 勾选日程后也更新日志（包含任务和日程）
-  if (isTodayManuallySummarized()) return;
   const userId = userStore.user?.id;
+  if (isTodayManuallySummarized(userId || 0)) return;
   if (userId) {
     const todayTasks = taskStore.tasks.filter((t) => t.start_date === todayStr);
     await logStore.generateTodayLog(userId, todayTasks, schedules.value, focusStore.todayFocusTime);

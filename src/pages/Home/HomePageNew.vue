@@ -187,7 +187,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { usePlanStore } from "@/store/plans";
 import { useTaskStore } from "@/store/tasks";
@@ -393,6 +393,47 @@ onMounted(async () => {
   
   // 初始化AI洞察
   refreshAiInsight();
+
+  // === 跨窗口同步：悬浮球勾选后自动刷新首页任务 ===
+
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  const SYNC_KEY = "scheduleapp_tasks_updated_at";
+  let lastKnownTs = localStorage.getItem(SYNC_KEY);
+
+  const debouncedRefresh = () => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      taskStore.loadTasks();
+    }, 300);
+  };
+
+  // 监听其他窗口（悬浮球）写 localStorage 后触发的 storage 事件
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === SYNC_KEY) {
+      debouncedRefresh();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
+
+  // 监听窗口重新获得焦点/可见时刷新
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      const currentTs = localStorage.getItem(SYNC_KEY);
+      if (currentTs && currentTs !== lastKnownTs) {
+        lastKnownTs = currentTs;
+        debouncedRefresh();
+      }
+    }
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  window.addEventListener("focus", handleVisibilityChange);
+
+  onUnmounted(() => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    window.removeEventListener("storage", handleStorage);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    window.removeEventListener("focus", handleVisibilityChange);
+  });
 });
 </script>
 

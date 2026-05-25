@@ -301,10 +301,11 @@ const taskRankings = computed(() => {
 
 .trend-bar-fill {
   width: 100%;
-  background: linear-gradient(to top, var(--primary), var(--primary-light, #60a5fa));
+  background: linear-gradient(to top, var(--ai-main), var(--ai-light, #8FB9F5));
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   transition: height 0.5s ease;
   min-height: 4px;
+  opacity: 1;
 }
 
 .trend-bar-label {
@@ -467,9 +468,11 @@ const taskRankings = computed(() => {
 
 .ranking-fill {
   height: 100%;
-  background: var(--primary);
+  background: var(--ai-main);
   border-radius: 3px;
   transition: width 0.5s ease;
+  opacity: 1;
+  min-width: 2px;
 }
 
 .ranking-time {

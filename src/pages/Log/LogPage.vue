@@ -8,16 +8,6 @@
           <template #icon><IconDownload /></template>
           导出
         </a-button>
-        <a-button type="primary" size="small" @click="generateReport">
-          <template #icon><IconBarChart /></template>
-          生成报告
-        </a-button>
-      </div>
-      <div class="mobile-actions">
-        <a-button type="primary" size="small" @click="generateReport">
-          <template #icon><IconBarChart /></template>
-          报告
-        </a-button>
       </div>
     </template>
 
@@ -33,9 +23,6 @@
               <div class="card-content">
                 <span class="card-value">{{ todayStats.efficiencyScore }}</span>
                 <span class="card-label">效率评分</span>
-              </div>
-              <div class="card-trend" :class="todayStats.efficiencyTrend">
-                {{ todayStats.efficiencyTrend === 'up' ? '↗' : todayStats.efficiencyTrend === 'down' ? '↘' : '→' }}
               </div>
             </div>
             
@@ -85,7 +72,7 @@
                 </span>
               </div>
               <a-button
-                v-if="!isTodayManuallySummarized()"
+                v-if="!isTodayManuallySummarized(userStore.user?.id || 0)"
                 type="outline"
                 size="small"
                 :loading="summarizing"
@@ -363,7 +350,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, computed, ref, watch } from "vue";
+import { onMounted, onUnmounted, computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useLogStore } from "@/store/log";
 import { useUserStore } from "@/store/user";
@@ -391,7 +378,7 @@ import { scheduleAPI } from "@/services/data-layer";
 import PageScaffold from "@/components/common/PageScaffold.vue";
 import PullToRefresh from "@/components/common/PullToRefresh.vue";
 import { Message } from "@arco-design/web-vue";
-import { IconDownload, IconBarChart } from "@arco-design/web-vue/es/icon";
+import { IconDownload } from "@arco-design/web-vue/es/icon";
 import LogGroupSection from "@/components/log/LogGroupSection.vue";
 import LogCard from "@/components/log/LogCard.vue";
 import { 
@@ -537,10 +524,9 @@ function getTasksForDate(dateStr: string): any[] {
 // 今日统计数据
 const todayStats = computed(() => {
   const today = new Date().toISOString().slice(0, 10);
-  const todayLogs = logs.value.filter(log => log.date === today);
-  
-  const totalTasks = todayLogs.reduce((sum, log) => sum + log.tasks_total, 0);
-  const completedTasks = todayLogs.reduce((sum, log) => sum + log.tasks_done, 0);
+  const todayTasks = taskStore.tasks.filter(t => t.start_date === today);
+  const totalTasks = todayTasks.length;
+  const completedTasks = todayTasks.filter(t => t.status === 'done').length;
   const efficiencyScore = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
   
   // 计算拖延风险
@@ -554,16 +540,12 @@ const todayStats = computed(() => {
     procrastinationRiskLabel = '中';
   }
   
-  // 计算趋势（简化：基于最近数据）
-  const trend = efficiencyScore >= 70 ? 'up' : efficiencyScore >= 50 ? 'stable' : 'down';
-  
   return {
     efficiencyScore,
     completedTasks,
     totalTasks,
     procrastinationRisk,
     procrastinationRiskLabel,
-    efficiencyTrend: trend
   };
 });
 
@@ -1066,7 +1048,7 @@ async function handleManualSummary() {
     await scheduleStore.load(todayStr);
     const todayTasks = taskStore.tasks.filter((t) => t.start_date === todayStr);
     await logStore.generateTodayLog(userId, todayTasks, scheduleStore.schedules, focusStore.todayFocusTime);
-    markTodayAsManuallySummarized();
+    markTodayAsManuallySummarized(userId);
     Message.success("今日日志已生成，当日将不再自动更新");
     await logStore.loadLogs(userId);
   } catch (error) {
@@ -1112,10 +1094,21 @@ async function refreshData(userId: number) {
 
 // 检查是否应该自动执行AI分析（凌晨4点后首次打开页面）
 function shouldAutoAnalyze(): boolean {
+  const userId = userStore.user?.id;
+  if (!userId) return false;
   const now = new Date();
   const hour = now.getHours();
   const today = now.toISOString().slice(0, 10);
-  const lastDate = localStorage.getItem('last_analysis_date');
+  const key = `last_analysis_date_${userId}`;
+  const lastDate = localStorage.getItem(key);
+  // 兼容旧 key
+  if (!lastDate) {
+    const legacy = localStorage.getItem('last_analysis_date');
+    if (legacy) {
+      localStorage.setItem(key, legacy);
+      return legacy !== today && hour >= 4;
+    }
+  }
 
   // 只在凌晨4点之后、且今天还没有分析过时才自动触发
   if (hour >= 4 && lastDate !== today) {
@@ -1136,8 +1129,11 @@ async function performAIAnalysis() {
     const analysis = await analyzeLogsWithAI(filteredLogs.value, taskStore.tasks);
     aiAnalysis.value = analysis;
     // 记录今天已执行过分析
+    const userId = userStore.user?.id;
     const today = new Date().toISOString().slice(0, 10);
-    localStorage.setItem('last_analysis_date', today);
+    if (userId) {
+      localStorage.setItem(`last_analysis_date_${userId}`, today);
+    }
     Message.success('AI分析完成');
   } catch (error) {
     aiLogger.warn('AI分析失败，降级到本地分析', error);
@@ -1183,42 +1179,6 @@ function exportLogs() {
   Message.success('日志已导出');
 }
 
-// 生成报告
-function generateReport() {
-  if (!aiAnalysis.value) {
-    Message.warning('请先进行AI分析');
-    return;
-  }
-  
-  const report = `
-# 行为分析报告
-生成时间：${new Date().toLocaleString()}
-
-## 效率趋势
-${aiAnalysis.value.trend.label} - ${aiAnalysis.value.trend.detail}
-
-## 拖延风险
-${aiAnalysis.value.risk.label} - ${aiAnalysis.value.risk.detail}
-
-## 行为洞察
-${aiAnalysis.value.insights.map(i => `- ${i.title}: ${i.content}`).join('\n')}
-
-## 高效时段
-${aiAnalysis.value.efficiencyPeriods.join('、')}
-
-## 个性化建议
-${aiAnalysis.value.personalizedSuggestions.map(s => `- ${s.title}: ${s.advice}`).join('\n')}
-  `;
-  
-  const blob = new Blob([report], { type: 'text/plain;charset=utf-8;' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `行为分析报告_${new Date().toISOString().slice(0, 10)}.txt`;
-  link.click();
-  
-  Message.success('报告已生成');
-}
-
 // 下拉刷新（仅刷新数据，不重新触发AI分析）
 async function handleRefresh() {
   const userId = userStore.user?.id ?? Number(localStorage.getItem("user_id")) ?? 1;
@@ -1241,6 +1201,7 @@ onMounted(async () => {
     const userId = userStore.user?.id ?? Number(localStorage.getItem("user_id")) ?? 1;
     await logStore.loadLogs(userId);
     await taskStore.loadTasks();
+    console.log(`[LogPage] 初始加载完成 | userId=${userId} | logCount=${logs.value.length} | latestDate=${logs.value[0]?.date || "无"}`);
     
     // 凌晨4点后首次打开页面时自动执行AI分析（每天仅一次）
     if (filteredLogs.value.length >= 3 && shouldAutoAnalyze()) {
@@ -1251,6 +1212,31 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
+
+  // 监听复盘任务完成后派发的日志保存事件，自动刷新
+  const currentUserId = userStore.user?.id ?? Number(localStorage.getItem("user_id")) ?? 1;
+  const handleReviewLogSaved = (e: Event) => {
+    const { userId, date } = (e as CustomEvent).detail || {};
+    if (userId === currentUserId) {
+      console.log(`[LogPage] 检测到复盘日志保存事件 | userId=${userId} | date=${date}，自动刷新`);
+      logStore.loadLogs(currentUserId);
+    }
+  };
+  window.addEventListener("ai-review-log-saved", handleReviewLogSaved);
+
+  // 页面可见性变化时刷新（用户切回应用）
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      console.log("[LogPage] 页面变为可见，刷新日志");
+      logStore.loadLogs(currentUserId);
+    }
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+
+  onUnmounted(() => {
+    window.removeEventListener("ai-review-log-saved", handleReviewLogSaved);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+  });
 });
 </script>
 
@@ -1331,34 +1317,6 @@ onMounted(async () => {
   font-size: 13px;
   color: var(--text-muted);
   font-weight: 500;
-}
-
-.card-trend {
-  font-size: 20px;
-  font-weight: 700;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--bg-main);
-  box-shadow: var(--shadow-sm);
-}
-
-.card-trend.up { 
-  color: var(--success); 
-  background: rgba(34, 197, 94, 0.1);
-}
-
-.card-trend.down { 
-  color: var(--error); 
-  background: rgba(239, 68, 68, 0.1);
-}
-
-.card-trend.stable { 
-  color: var(--text-muted); 
-  background: rgba(156, 163, 175, 0.1);
 }
 
 /* 拖延风险卡片状态 */

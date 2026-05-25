@@ -1,823 +1,269 @@
 <template>
-  <PageScaffold
-    back-to="/plan"
-  >
-    <template #actions>
-      <Button variant="outline" @click="toggleViewMode">
-        {{ viewMode === 'calendar' ? '📊 列表视图' : '📅 日历视图' }}
-      </Button>
-      <Button variant="primary" @click="goSchedule">
-        📅 安排日程
-      </Button>
-    </template>
-    
-    <div class="plan-calendar-container">
-      <!-- 计划阶段条 -->
-      <div class="phase-bar card mb-4">
-        <div class="phase-header">
-          <h3>🚀 计划阶段</h3>
-          <div class="phase-progress">
-            <span class="progress-text">整体进度</span>
-            <span class="progress-value">{{ planProgress }}%</span>
-          </div>
-        </div>
-        
-        <div class="phases-container">
-          <div 
-            v-for="phase in planPhases" 
-            :key="phase.key"
-            class="phase-item"
-            :class="{
-              'active': isPhaseActive(phase),
-              'completed': isPhaseCompleted(phase),
-              'upcoming': isPhaseUpcoming(phase)
-            }"
-            @click="jumpToPhase(phase)"
-          >
-            <div class="phase-icon">{{ phase.icon }}</div>
-            <div class="phase-content">
-              <div class="phase-title">{{ phase.title }}</div>
-              <div class="phase-dates">{{ formatDateRange(phase.startDate, phase.endDate) }}</div>
-              <div class="phase-status">
-                <span class="status-dot" :class="getPhaseStatusClass(phase)"></span>
-                <span class="status-text">{{ getPhaseStatusText(phase) }}</span>
-              </div>
-            </div>
-            <div class="phase-progress-bar">
-              <div 
-                class="progress-fill" 
-                :style="{ width: phase.progress + '%' }"
-                :class="getProgressClass(phase.progress)">
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <!-- 视觉区分提示 -->
-      <div class="visual-guide card mb-4">
-        <h3>🎨 视觉指引</h3>
-        <div class="guide-grid">
-          <div class="guide-item">
-            <div class="color-sample high-priority"></div>
-            <span>高优先级任务</span>
-          </div>
-          <div class="guide-item">
-            <div class="color-sample medium-priority"></div>
-            <span>中等优先级</span>
-          </div>
-          <div class="guide-item">
-            <div class="color-sample low-priority"></div>
-            <span>低优先级任务</span>
-          </div>
-          <div class="guide-item">
-            <div class="color-sample completed"></div>
-            <span>已完成</span>
-          </div>
-          <div class="guide-item">
-            <div class="color-sample overdue"></div>
-            <span>逾期任务</span>
-          </div>
-          <div class="guide-item">
-            <div class="color-sample milestone"></div>
-            <span>里程碑</span>
-          </div>
-        </div>
-      </div>
-      
-      <!-- 日历视图 -->
-      <div v-if="viewMode === 'calendar'" class="calendar-section">
-        <CalendarView :planId="planId" />
-      </div>
-      
-      <!-- 列表视图 -->
-      <div v-else class="list-section">
-        <Card class="tasks-list-card">
-          <div class="list-header">
-            <h3>📋 任务清单</h3>
-            <div class="sort-controls">
-              <select v-model="sortBy" class="sort-select">
-                <option value="date">按日期排序</option>
-                <option value="priority">按优先级排序</option>
-                <option value="status">按状态排序</option>
-              </select>
-            </div>
-          </div>
-          
-          <div class="tasks-list">
-            <div 
-              v-for="task in sortedTasks" 
-              :key="task.id"
-              class="task-item"
-              :class="getTaskVisualClass(task)"
-            >
-              <div class="task-check">
-                <TaskCheckBox 
-                  :model-value="task.status === 'done'"
-                  @update:model-value="toggleTaskStatus(task.id)"
-                />
-              </div>
-              <div class="task-content">
-                <h4 class="task-title">{{ task.title }}</h4>
-                <div class="task-meta">
-                  <span class="task-date">📅 {{ formatDate(task.start_date) }}</span>
-                  <span class="task-priority" :class="'medium'">
-                    {{ getPriorityLabel('medium') }}
-                  </span>
-                  <span v-if="false" class="milestone-tag">🎯 里程碑</span>
-                </div>
-                <div v-if="task.note" class="task-note">📝 {{ task.note }}</div>
-              </div>
-              <div class="task-actions">
-                <Button variant="ghost" size="sm" @click="editTask(task.id)">
-                  编辑
-                </Button>
-              </div>
-            </div>
-            
-            <div v-if="sortedTasks.length === 0" class="empty-state">
-              <div class="empty-icon">📋</div>
-              <p>该计划暂无任务</p>
-              <Button variant="outline" @click="goSchedule">
-                添加任务
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </div>
+  <div class="plan-calendar-page">
+    <!-- Header -->
+    <header class="calendar-header-bar">
+      <button class="back-btn" @click="router.push('/plan')">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        返回计划
+      </button>
+      <h1 class="calendar-title">{{ planTitle }}</h1>
+      <button class="list-view-btn" @click="router.push(`/plan/${planId}/tasks`)">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M2 3.5h10M2 7h10M2 10.5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        列表视图
+      </button>
+    </header>
+
+    <!-- Loading -->
+    <div v-if="loading" class="calendar-loading">
+      <div class="spinner"></div>
+      <p>加载中...</p>
     </div>
-    
-    <!-- 悬浮按钮：创建日程 -->
-    <SimpleFAB 
-      icon="➕" 
-      label="日程" 
-      @click="goSchedule" 
-      position="bottom-right"
-    />
-  </PageScaffold>
+
+    <!-- Error -->
+    <div v-else-if="error" class="calendar-error">
+      <p>{{ error }}</p>
+      <button class="retry-btn" @click="loadData">重试</button>
+    </div>
+
+    <!-- Empty plan -->
+    <div v-else-if="!plan" class="calendar-empty">
+      <p>计划不存在</p>
+      <button class="retry-btn" @click="router.push('/plan')">返回计划列表</button>
+    </div>
+
+    <!-- Calendar content -->
+    <template v-else>
+      <!-- Toolbar -->
+      <CalendarToolbar
+        :view-type="viewType"
+        :header-label="headerLabel"
+        @prev="goPrev"
+        @next="goNext"
+        @today="goToday"
+        @change-view="setViewType"
+      />
+
+      <!-- Main grid + task panel -->
+      <div class="calendar-main" :class="{ 'has-panel': selectedDateTasks.length > 0 || true }">
+        <CalendarGrid
+          :view-type="viewType"
+          :grid="grid"
+          :task-map="taskMap"
+          :selected-date="selectedDate"
+          :today="today"
+          @select="selectDate"
+        />
+        <CalendarTaskPanel
+          :date="selectedDate"
+          :tasks="selectedDateTasks"
+          @toggle-task="handleToggleTask"
+        />
+      </div>
+    </template>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { usePlanStore } from "@/store/plans";
 import { useTaskStore } from "@/store/tasks";
-import PageScaffold from "@/components/common/PageScaffold.vue";
-import Button from "@/components/common/Button.vue";
-import Card from "@/components/common/Card.vue";
-import SimpleFAB from "@/components/common/SimpleFAB.vue";
-import TaskCheckBox from "@/components/task/TaskCheckBox.vue";
-import CalendarView from "@/components/calendar/CalendarView.vue";
+import { useCalendarViewState } from "@/composables/useCalendarViewState";
+import { buildDayGrid, buildWeekGrid, buildMonthGrid } from "@/utils/calendar-grid";
+import { mapTasksToDates } from "@/utils/calendar-task-map";
+import type { CalendarTask } from "@/utils/calendar-task-map";
+import CalendarToolbar from "@/components/calendar/CalendarToolbar.vue";
+import CalendarGrid from "@/components/calendar/CalendarGrid.vue";
+import CalendarTaskPanel from "@/components/calendar/CalendarTaskPanel.vue";
 
 const route = useRoute();
 const router = useRouter();
 const planStore = usePlanStore();
 const taskStore = useTaskStore();
 
-const planId = Number(route.params.id);
-const viewMode = ref<'calendar' | 'list'>('calendar');
-const sortBy = ref<'date' | 'priority' | 'status'>('date');
+const planId = computed(() => Number(route.params.id));
+const loading = ref(false);
+const error = ref("");
 
-// 页面标题数据
-const pageTitle = computed(() => {
-  const plan = planStore.plans.find((p: any) => p.id === planId);
-  return plan ? `📅 ${plan.title} - 计划日历` : '计划日历';
+const {
+  viewType,
+  anchorDate,
+  selectedDate,
+  today,
+  visibleRange,
+  headerLabel,
+  setViewType,
+  goPrev,
+  goNext,
+  goToday,
+  selectDate,
+} = useCalendarViewState();
+
+const plan = computed(() => {
+  return planStore.plans.find((p: any) => p.id === planId.value);
 });
 
-const pageSubtitle = computed(() => {
-  const plan = planStore.plans.find((p: any) => p.id === planId);
-  return plan ? `查看和管理 ${plan.title} 的任务安排` : '查看计划的时间安排';
-});
+const planTitle = computed(() => plan.value?.title || "计划日历");
 
-// 计划阶段数据
-const planPhases = computed(() => {
-  const plan = planStore.plans.find((p: any) => p.id === planId);
-  if (!plan) return [];
-  
-  const startDate = new Date(plan.start_date);
-  const endDate = new Date(plan.end_date);
-  const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-  
-  // 简化为三个阶段
-  return [
-    {
-      key: 'preparation',
-      title: '准备阶段',
-      icon: '📋',
-      startDate: plan.start_date,
-      endDate: addDays(plan.start_date, Math.floor(totalDays * 0.3)),
-      progress: 100, // 假设已完成
-      status: 'completed'
-    },
-    {
-      key: 'execution',
-      title: '执行阶段',
-      icon: '🚀',
-      startDate: addDays(plan.start_date, Math.floor(totalDays * 0.3)),
-      endDate: addDays(plan.start_date, Math.floor(totalDays * 0.8)),
-      progress: 65, // 示例进度
-      status: 'active'
-    },
-    {
-      key: 'closure',
-      title: '收尾阶段',
-      icon: '🏁',
-      startDate: addDays(plan.start_date, Math.floor(totalDays * 0.8)),
-      endDate: plan.end_date,
-      progress: 0, // 尚未开始
-      status: 'upcoming'
-    }
-  ];
-});
-
-// 计划整体进度
-const planProgress = computed(() => {
-  const phases = planPhases.value;
-  if (phases.length === 0) return 0;
-  
-  const totalProgress = phases.reduce((sum, phase) => sum + phase.progress, 0);
-  return Math.round(totalProgress / phases.length);
-});
-
-// 当前计划的任务
-const planTasks = computed(() => {
-  return taskStore.tasks.filter((t: any) => t.plan_id === planId);
-});
-
-// 排序后的任务
-const sortedTasks = computed(() => {
-  const tasks = [...planTasks.value];
-  
-  switch (sortBy.value) {
-    case 'priority':
-      return tasks.sort((a, b) => {
-        const priorityOrder: Record<string, number> = {
-          'high': 0,
-          'medium': 1,
-          'low': 2
-        };
-        // 临时使用固定优先级排序
-        return 0;
-      });
-    case 'status':
-      return tasks.sort((a, b) => {
-        const statusOrder: Record<string, number> = {
-          'pending': 0,
-          'in_progress': 1,
-          'done': 2
-        };
-        return statusOrder[a.status] - statusOrder[b.status];
-      });
-    case 'date':
-    default:
-      return tasks.sort((a, b) => a.start_date.localeCompare(b.start_date));
+// Grid generation
+const grid = computed(() => {
+  switch (viewType.value) {
+    case "day":
+      return buildDayGrid(anchorDate.value);
+    case "week":
+      return buildWeekGrid(anchorDate.value);
+    case "month":
+      return buildMonthGrid(anchorDate.value);
   }
 });
 
-// 方法函数
-function addDays(dateString: string, days: number): string {
-  const date = new Date(dateString);
-  date.setDate(date.getDate() + days);
-  return date.toISOString().split('T')[0];
-}
+// Task mapping
+const calendarTasks = computed<CalendarTask[]>(() => {
+  return (taskStore.tasks || []).map((t: any) => ({
+    id: t.id,
+    title: t.title,
+    start_date: t.start_date,
+    end_date: t.end_date,
+    status: t.status,
+    priority: t.priority,
+    note: t.note,
+    start_time: t.start_time,
+    end_time: t.end_time,
+    repeat_type: t.repeat_type,
+  }));
+});
 
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('zh-CN', {
-    month: 'short',
-    day: 'numeric'
-  });
-}
+const taskMap = computed(() => {
+  return mapTasksToDates(calendarTasks.value, visibleRange.value);
+});
 
-function formatDateRange(startDate: string, endDate: string): string {
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  return `${start.getMonth() + 1}.${start.getDate()} - ${end.getMonth() + 1}.${end.getDate()}`;
-}
+const selectedDateTasks = computed<CalendarTask[]>(() => {
+  return taskMap.value.get(selectedDate.value) || [];
+});
 
-function isPhaseActive(phase: any): boolean {
-  return phase.status === 'active';
-}
-
-function isPhaseCompleted(phase: any): boolean {
-  return phase.status === 'completed';
-}
-
-function isPhaseUpcoming(phase: any): boolean {
-  return phase.status === 'upcoming';
-}
-
-function getPhaseStatusClass(phase: any): string {
-  return `status-${phase.status}`;
-}
-
-function getPhaseStatusText(phase: any): string {
-  const statusTexts: Record<string, string> = {
-    'completed': '已完成',
-    'active': '进行中',
-    'upcoming': '即将到来'
-  };
-  return statusTexts[phase.status] || '未知';
-}
-
-function getProgressClass(progress: number): string {
-  if (progress >= 80) return 'good';
-  if (progress >= 60) return 'warning';
-  return 'danger';
-}
-
-function getPriorityLabel(priority: string): string {
-  const labels: Record<string, string> = {
-    'high': '高优',
-    'medium': '中等',
-    'low': '低优'
-  };
-  return labels[priority] || '中等';
-}
-
-function getTaskVisualClass(task: any): string {
-  const classes = [];
-  
-  // 临时使用固定优先级
-  classes.push('priority-medium');
-  
-  // 状态类
-  if (task.status === 'done') {
-    classes.push('completed');
-  } else if (new Date(task.start_date) < new Date() && task.status !== 'done') {
-    classes.push('overdue');
+async function loadData() {
+  loading.value = true;
+  error.value = "";
+  try {
+    await planStore.loadPlans();
+    await taskStore.loadTasks(planId.value);
+  } catch (e: any) {
+    error.value = e?.message || "加载失败，请重试";
+  } finally {
+    loading.value = false;
   }
-  
-  // 里程碑类
-  if (task.isMilestone) {
-    classes.push('milestone');
-  }
-  
-  return classes.join(' ');
 }
 
-// 操作函数
-function goBack() {
-  router.back();
-}
-
-function goSchedule() {
-  router.push({
-    path: '/schedule',
-    query: { planId: String(planId) }
-  });
-}
-
-function toggleViewMode() {
-  viewMode.value = viewMode.value === 'calendar' ? 'list' : 'calendar';
-}
-
-function jumpToPhase(phase: any) {
-  // 跳转到指定阶段的日期
-  // 跳转到阶段
-}
-
-async function toggleTaskStatus(taskId: number) {
+async function handleToggleTask(taskId: number) {
   await taskStore.toggleTaskStatus(taskId);
+  await taskStore.loadTasks(planId.value);
 }
 
-function editTask(taskId: number) {
-  router.push(`/task/${taskId}`);
-}
+watch(planId, () => {
+  loadData();
+});
 
-// 初始化
-onMounted(async () => {
-  await Promise.all([
-    planStore.loadPlans(),
-    taskStore.loadTasks()
-  ]);
+onMounted(() => {
+  loadData();
 });
 </script>
 
 <style scoped>
-.plan-calendar-container {
-  max-width: 1200px;
+.plan-calendar-page {
+  max-width: 960px;
   margin: 0 auto;
+  padding: 24px 20px 60px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #F5F3EF 0%, #EDEAE4 40%, #E8E5DE 100%);
 }
 
-/* 计划阶段条 */
-.phase-bar {
-  background: linear-gradient(135deg, var(--ai-bg) 0%, var(--bg-card) 100%);
-  border-left: 4px solid var(--ai-main);
-  padding: var(--space-5);
-}
-
-.phase-header {
+.calendar-header-bar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.back-btn, .list-view-btn {
+  display: flex;
   align-items: center;
-  margin-bottom: var(--space-4);
-}
-
-.phase-header h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-main);
-}
-
-.phase-progress {
-  text-align: right;
-}
-
-.progress-text {
-  display: block;
-  font-size: 12px;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.42);
   color: var(--text-secondary);
-}
-
-.progress-value {
-  display: block;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ai-main);
-  font-variant-numeric: tabular-nums;
-}
-
-.phases-container {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.phase-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  background: var(--bg-main);
-  border-radius: var(--radius-md);
-  border: 2px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 180ms ease;
 }
-
-.phase-item:hover {
-  background: var(--bg-card-hover);
-  transform: translateX(4px);
+.back-btn:hover, .list-view-btn:hover {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.8);
 }
-
-.phase-item.active {
-  border-color: var(--ai-main);
-  background: var(--ai-bg);
-}
-
-.phase-item.completed {
-  border-color: var(--success);
-  background: var(--success-bg);
-}
-
-.phase-item.upcoming {
-  border-color: var(--text-secondary);
-  opacity: 0.7;
-}
-
-.phase-icon {
-  font-size: 24px;
-  flex-shrink: 0;
-}
-
-.phase-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.phase-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-main);
-}
-
-.phase-dates {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.phase-status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.status-dot.status-completed {
-  background: var(--success);
-}
-
-.status-dot.status-active {
-  background: var(--ai-main);
-}
-
-.status-dot.status-upcoming {
-  background: var(--text-secondary);
-}
-
-.status-text {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.phase-progress-bar {
-  width: 100px;
-  height: 6px;
-  background: var(--bg-card);
-  border-radius: 3px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 3px;
-  transition: width 0.5s ease;
-}
-
-.progress-fill.good {
-  background: var(--success);
-}
-
-.progress-fill.warning {
-  background: var(--warning);
-}
-
-.progress-fill.danger {
-  background: var(--error);
-}
-
-/* 视觉指引 */
-.visual-guide {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-}
-
-.visual-guide h3 {
-  margin: 0 0 var(--space-4) 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-main);
-}
-
-.guide-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
-}
-
-.guide-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.color-sample {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.color-sample.high-priority {
-  background: var(--error);
-}
-
-.color-sample.medium-priority {
-  background: var(--warning);
-}
-
-.color-sample.low-priority {
-  background: var(--success);
-}
-
-.color-sample.completed {
-  background: var(--success);
-}
-
-.color-sample.overdue {
-  background: var(--error);
-}
-
-.color-sample.milestone {
-  background: var(--ai-main);
-}
-
-/* 列表视图 */
-.list-section {
-  margin-top: var(--space-4);
-}
-
-.tasks-list-card {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-}
-
-.list-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.list-header h3 {
+.calendar-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-main);
+  letter-spacing: -0.5px;
+  flex: 1;
+  text-align: center;
 }
 
-.sort-select {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-md);
-  background: var(--bg-main);
-  color: var(--text-main);
-  font-size: 14px;
+.calendar-main {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 16px;
 }
 
-.tasks-list {
+@media (min-width: 860px) {
+  .calendar-main.has-panel {
+    grid-template-columns: 1fr 320px;
+  }
+}
+
+.calendar-loading,
+.calendar-error,
+.calendar-empty {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-
-.task-item {
-  display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--bg-main);
-  border-radius: var(--radius-md);
-  border-left: 4px solid transparent;
-  transition: all 0.2s;
-}
-
-.task-item:hover {
-  background: var(--bg-card-hover);
-  transform: translateX(2px);
-}
-
-.task-item.priority-high {
-  border-left-color: var(--error);
-}
-
-.task-item.priority-medium {
-  border-left-color: var(--warning);
-}
-
-.task-item.priority-low {
-  border-left-color: var(--success);
-}
-
-.task-item.completed {
-  opacity: 0.7;
-  border-left-color: var(--success);
-}
-
-.task-item.overdue {
-  border-left-color: var(--error);
-  background: var(--error-bg);
-}
-
-.task-item.milestone {
-  border-left-color: var(--ai-main);
-  background: var(--ai-bg);
-}
-
-.task-check {
-  flex-shrink: 0;
-}
-
-.task-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.task-title {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-main);
-  margin: 0 0 var(--space-2) 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.task-meta {
-  display: flex;
-  gap: var(--space-3);
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin-bottom: var(--space-2);
-}
-
-.task-priority {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  font-weight: 500;
-}
-
-.task-priority.high {
-  background: var(--error-bg);
-  color: var(--error);
-}
-
-.task-priority.medium {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-
-.task-priority.low {
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.milestone-tag {
-  background: var(--ai-bg);
-  color: var(--ai-main);
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.task-note {
-  font-size: 13px;
-  color: var(--text-secondary);
-  font-style: italic;
-}
-
-.task-actions {
-  flex-shrink: 0;
-}
-
-.empty-state {
+  justify-content: center;
+  padding: 80px 20px;
+  gap: 16px;
   text-align: center;
-  padding: var(--space-8) var(--space-4);
+  color: var(--text-muted);
 }
-
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: var(--space-3);
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--border-main);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
 }
-
-.empty-state p {
-  margin: 0 0 var(--space-4) 0;
-  color: var(--text-secondary);
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .phase-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-  
-  .phase-progress {
-    text-align: left;
-  }
-  
-  .phase-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-  
-  .guide-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  
-  .list-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
-  }
-  
-  .task-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-  
-  .task-meta {
-    flex-wrap: wrap;
-    width: 100%;
-  }
+.retry-btn {
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+.retry-btn:hover {
+  filter: brightness(1.05);
 }
 </style>

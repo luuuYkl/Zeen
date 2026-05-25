@@ -1,0 +1,136 @@
+================================================================================
+                    AI 功能相关文件清单 —— 智远日程（ScheduleApp）
+================================================================================
+
+【1. 全局配置】
+
+  src/config.ts:56-63
+    说明：AI 开关(AI_ENABLED)、API Key(AI_API_KEY)、Base URL(AI_API_BASE_URL)、
+          模型(AI_MODEL) 等全局配置项
+
+
+【2. AI 核心服务层（src/services/）】
+
+  src/services/ai-utils.ts
+    说明：AI 工具库 —— JSON 解析器(parseAIJSON/parseAIJSONResult)、
+          非流式请求(sendAIRequest)、流式请求(streamAIRequest)、
+          请求去重(deduplicatedAICall)、可用性检测(isAIAvailable)、
+          日志(aiLogger) 等通用能力
+
+  src/services/ai.ts
+    说明：AI 计划优化服务 —— 非流式优化(optimizePlanWithAI)、
+          流式优化(optimizePlanWithAIStream)、
+          一句话生成计划(generatePlanFromTextStream)、
+          快速本地校验(quickValidatePlan)
+
+  src/services/ai-review.ts
+    说明：AI 复盘服务 —— 每日 AI 复盘生成(generateAIReview)、
+          定时调度器(initAIReviewScheduler，凌晨 4 点自动执行)、
+          手动触发复盘(triggerManualReview)、
+          复盘缓存管理
+
+  src/services/ai-coach.ts
+    说明：AI 辅导服务 —— 对话式辅导(getAICoachHelp)、
+          流式辅导响应(streamAICoachHelp)、
+          快捷操作建议
+
+  src/services/ai-log-analysis.ts
+    说明：AI 日志分析 —— 对历史日志进行 AI 趋势分析(analyzeLogsWithAI)、
+          流式分析(analyzeLogsWithAIStream)
+
+  src/services/generate-log.ts
+    说明：AI 日志生成 —— 调用 AI 生成每日日志内容(generateDailyLog)，
+          包含情绪推断、效率评分、任务完成统计、改进建议等
+
+
+【3. AI 相关 Store（src/store/）】
+
+  src/store/ai-review.ts
+    说明：AI 复盘状态缓存 Store(useAIReviewStore)，
+          管理复盘请求与响应状态
+
+  src/store/ai-coach.ts
+    说明：AI 辅导对话历史状态 Store(useAICoachStore)，
+          管理对话消息列表、持久化到 localStorage
+
+  src/store/log.ts
+    说明：日志 Store(useLogStore)，通过调用 generateDailyLog 触发 AI 生成日志
+
+
+【4. AI 相关页面（src/pages/）】
+
+  src/pages/Plan/PlanCreatePage.vue
+    说明：计划创建页 —— 集成"AI 一句话生成计划"和"AI 优化计划建议"功能，
+          调用 optimizePlanWithAIStream / generatePlanFromTextStream，
+          通过 AISuggestionsStream 组件展示结果
+
+  src/pages/Log/LogPage.vue
+    说明：日志页 —— 展示 AI 日志分析结果(analyzeLogsWithAI)，
+          监听 ai-review-log-saved 事件刷新数据
+
+
+【5. AI 相关组件（src/components/）】
+
+  src/components/plan/AISuggestions.vue
+    说明：AI 计划建议展示组件（非流式模式），展示优化建议列表
+
+  src/components/plan/AISuggestionsStream.vue
+    说明：AI 计划建议流式展示组件，实时逐字显示 AI 生成内容，
+          调用 parseAIJSONResult 解析响应
+
+  src/components/log/AIReviewPanel.vue
+    说明：AI 复盘面板组件 —— 触发复盘请求(generateAIReview)，
+          展示复盘总结、洞察、建议、指标等
+
+
+【6. AI 相关测试（src/services/__tests__/）】
+
+  src/services/__tests__/ai.spec.ts
+    说明：AI 工具函数单元测试 —— 测试 parseAIJSON、parseAIJSONResult、
+          quickValidatePlan 等函数
+
+  src/services/__tests__/generate-log.spec.ts
+    说明：日志生成单元测试 —— 测试 generateDailyLog 函数
+
+  src/services/__tests__/log-trigger.spec.ts
+    说明：日志触发逻辑测试 —— 测试日志生成触发流程
+
+
+【7. 应用入口】
+
+  src/main.ts:19,48,50
+    说明：应用启动时通过 requestIdleCallback / setTimeout 初始化
+          AI 复盘定时调度器(initAIReviewScheduler)
+
+
+【8. API 类型定义】
+
+  src/services/api.types.ts:249
+    说明：optimizePlanWithAI 接口类型声明
+
+
+================================================================================
+                          汇总：共 18 个文件
+================================================================================
+
+核心调用链路：
+
+  config.ts (全局配置)
+       │
+       ▼
+  ai-utils.ts (AI 工具库：请求、解析、日志)
+       │
+       ├──→ ai.ts (计划优化/生成)
+       ├──→ ai-review.ts (复盘)
+       ├──→ ai-coach.ts (辅导)
+       ├──→ ai-log-analysis.ts (日志分析)
+       └──→ generate-log.ts (日志生成)
+               │
+               ▼
+  Store 层: ai-review.ts / ai-coach.ts / log.ts
+               │
+               ▼
+  组件层: AISuggestions.vue / AISuggestionsStream.vue / AIReviewPanel.vue
+               │
+               ▼
+  页面层: PlanCreatePage.vue / LogPage.vue

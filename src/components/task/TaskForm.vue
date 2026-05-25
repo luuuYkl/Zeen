@@ -21,6 +21,9 @@
           v-model="form.start_date"
           type="date"
           required
+          :min="dateBounds.startMin"
+          :max="dateBounds.startMax"
+          @change="dateTouched = true"
         />
         <span class="date-separator">-</span>
         <input
@@ -28,6 +31,9 @@
           v-model="form.end_date"
           type="date"
           required
+          :min="dateBounds.endMin"
+          :max="dateBounds.endMax"
+          @change="dateTouched = true"
         />
       </div>
       <div class="date-presets">
@@ -153,11 +159,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, watch } from "vue";
 import { useTaskStore } from "@/store/tasks";
 import { useUserStore } from "@/store/user";
 import { usePlanStore } from "@/store/plans";
 import { generateRepeatTaskPayloads } from "@/services/repeat-task";
+
+const props = defineProps<{
+  initialPlanId?: number;
+}>();
 
 const emit = defineEmits<{
   (e: "created", task: any): void;
@@ -212,6 +222,33 @@ const form = reactive({
   repeat_end_date: "",
 });
 
+// 标记用户是否手动修改过日期，用于避免计划回填覆盖用户手改
+const dateTouched = ref(false);
+
+// 初始化：若有传入计划 ID，自动选中并回填日期
+onMounted(() => {
+  if (props.initialPlanId && props.initialPlanId > 0) {
+    form.plan_id = props.initialPlanId;
+    const plan = planStore.plans.find((p: any) => p.id === props.initialPlanId);
+    if (plan) {
+      form.start_date = plan.start_date;
+      form.end_date = plan.end_date;
+    }
+  }
+});
+
+// 监听计划变化：用户未手改日期时，自动跟随计划区间
+watch(() => form.plan_id, (newId, oldId) => {
+  if (dateTouched.value) return;
+  if (newId && newId > 0) {
+    const plan = planStore.plans.find((p: any) => p.id === newId);
+    if (plan) {
+      form.start_date = plan.start_date;
+      form.end_date = plan.end_date;
+    }
+  }
+});
+
 // 切换标签
 function toggleTag(tag: string) {
   const index = form.tags.indexOf(tag);
@@ -227,6 +264,17 @@ function setDatePreset(date: string) {
   form.start_date = date;
   form.end_date = date;
 }
+
+// 日期边界约束（关联计划时受限）
+const dateBounds = computed(() => {
+  const plan = planStore.plans.find((p: any) => p.id === form.plan_id);
+  return {
+    startMin: plan ? plan.start_date : undefined,
+    startMax: form.end_date || undefined,
+    endMin: form.start_date || undefined,
+    endMax: plan ? plan.end_date : undefined,
+  };
+});
 
 // 计算属性用于预览
 const previewData = computed(() => ({
@@ -257,18 +305,26 @@ async function handleSubmit() {
     return;
   }
 
+  // 关联计划时校验任务日期是否在计划范围内
+  if (form.plan_id > 0) {
+    const plan = planStore.plans.find((p: any) => p.id === form.plan_id);
+    if (plan) {
+      if (form.start_date < plan.start_date || form.end_date > plan.end_date) {
+        alert("任务日期必须在计划时间范围内");
+        return;
+      }
+    }
+  }
+
   loading.value = true;
   let newTask: any = null;
 
   // 第 1 阶段：创建任务
   try {
     const user = userStore.user;
-    const planId = form.plan_id || 0;
-    const plans = planStore.plans;
-    const actualPlanId = planId > 0 ? planId : (plans.length > 0 ? plans[0].id : 1);
 
     const basePayload = {
-      plan_id: actualPlanId,
+      plan_id: form.plan_id || 0,
       user_id: user?.id || 1,
       title: form.title.trim(),
       start_date: form.start_date,

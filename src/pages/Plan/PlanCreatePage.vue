@@ -573,6 +573,7 @@ function clearAISuggestions() {
 
 // AI 一句话生成计划（流式实时预览 + 计时 + 可取消）
 async function handleAIGenerate() {
+  if (aiGenerateLoading.value) return;
   if (!aiGenerateText.value.trim()) return;
   aiGenerateLoading.value = true;
   aiGenerateDone.value = false;
@@ -605,8 +606,18 @@ async function handleAIGenerate() {
       streamContent.value += chunk;
     }
 
-    // 流式完成后解析
-    const parsed = parseAIJSON<AIOptimizePlanResponse>(streamContent.value);
+    // 流式完成后解析（标准解析 → 截断尾部不完整内容后重试）
+    let parsed = parseAIJSON<AIOptimizePlanResponse>(streamContent.value);
+    if (!parsed && streamContent.value) {
+      // 尝试截断到最后一个完整结构符号后重解析
+      const text = streamContent.value;
+      const lastBrace = text.lastIndexOf("}");
+      const lastBracket = text.lastIndexOf("]");
+      const cutAt = Math.max(lastBrace, lastBracket);
+      if (cutAt > 0) {
+        parsed = parseAIJSON<AIOptimizePlanResponse>(text.slice(0, cutAt + 1));
+      }
+    }
     if (parsed?.optimized_plan) {
       const plan = parsed.optimized_plan;
       if (plan.title) form.title = plan.title;
@@ -626,6 +637,10 @@ async function handleAIGenerate() {
       aiGenerateDone.value = true;
       aiResponse.value = parsed; // 让 AISuggestionsStream 展示完整结果
       Message.success("AI 已生成计划方案！");
+    } else if (streamContent.value) {
+      // 两次解析都失败，设置明确失败态
+      aiResponse.value = { error: "parse_failed", reasoning: "生成结果不完整，请重试" } as any;
+      Message.error("AI 生成结果解析失败，请重试");
     }
   } catch (error: any) {
     if (error?.name === "AbortError") {
@@ -1049,11 +1064,11 @@ onUnmounted(() => {
 .preview-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-3);
   position: sticky;
   top: calc(var(--header-height) + var(--space-4));
-  max-height: calc(100vh - var(--header-height) - var(--space-8));
-  overflow: hidden;
+  max-height: calc(100vh - var(--header-height) - var(--space-4));
+  overflow-y: auto;
   min-width: 0;
 }
 
@@ -1064,7 +1079,7 @@ onUnmounted(() => {
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
   flex: 1;
-  min-height: 0;
+  min-height: 200px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

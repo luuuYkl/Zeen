@@ -70,6 +70,10 @@ const progressPercent = computed(() => {
 async function toggleTask(id: number) {
   try {
     await taskStore.toggleTaskStatus(id);
+    // 跨窗口同步通知：写入心跳键，首页监听到后自动刷新
+    try {
+      localStorage.setItem("scheduleapp_tasks_updated_at", String(Date.now()));
+    } catch { /* ignore */ }
   } catch (e) {
     // 静默处理，store 中已记录错误
   }

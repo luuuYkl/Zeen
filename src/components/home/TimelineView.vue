@@ -75,7 +75,7 @@
       </div>
       
       <!-- 右侧：天气信息 -->
-      <div class="weather-info-compact" v-if="weather">
+      <div class="weather-info-compact" v-if="false">
         <div class="weather-main">
           <span class="weather-icon">{{ weatherIcon }}</span>
           <span class="weather-temp">{{ weather.temp }}°</span>
@@ -861,7 +861,6 @@ const weatherIcon = computed(() => {
 async function fetchWeather() {
   weatherLoading.value = true;
   
-  // 尝试从缓存读取（1小时有效期）
   const cacheKey = 'weather_cache';
   const cachedData = localStorage.getItem(cacheKey);
   
@@ -869,70 +868,70 @@ async function fetchWeather() {
     try {
       const cache = JSON.parse(cachedData);
       const cacheTime = cache.timestamp || 0;
-      const now = Date.now();
-      
-      // 缓存1小时内有效
-      if (now - cacheTime < 60 * 60 * 1000) {
+      if (Date.now() - cacheTime < 60 * 60 * 1000) {
         weather.value = cache.data;
         weatherLoading.value = false;
         return;
       }
-    } catch (e) {
-      // 缓存解析失败，继续获取新数据
-    }
+    } catch { /* ignore */ }
   }
   
-  // 尝试获取用户位置
+  // 定位：优先 GPS → 回退 IP
   let location = '';
+  let geoLat: number | null = null;
+  let geoLon: number | null = null;
+
+  // 步骤1: 尝试浏览器 GPS
   try {
-    // 尝试通过IP定位
-    const ipResponse = await fetch('https://ipapi.co/json/', { 
-      signal: AbortSignal.timeout(3000) 
+    const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000, maximumAge: 600000 });
     });
-    if (ipResponse.ok) {
-      const ipData = await ipResponse.json();
-      location = ipData.city || '';
-    }
-  } catch (e) {
-    // IP定位失败，使用默认位置
+    geoLat = pos.coords.latitude;
+    geoLon = pos.coords.longitude;
+    // 反向地理编码获取城市名
+    try {
+      const revRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${geoLat}&lon=${geoLon}&zoom=10`, {
+        signal: AbortSignal.timeout(3000)
+      });
+      if (revRes.ok) {
+        const revData = await revRes.json();
+        location = revData.address?.city || revData.address?.town || revData.address?.county || '';
+      }
+    } catch { /* ignore */ }
+  } catch {
+    // GPS 不可用，回退 IP 定位
+    try {
+      const ipResponse = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(3000) });
+      if (ipResponse.ok) {
+        const ipData = await ipResponse.json();
+        location = ipData.city || '';
+        geoLat = ipData.latitude;
+        geoLon = ipData.longitude;
+      }
+    } catch { /* ignore */ }
   }
   
-  // 主要数据源: wttr.in
+  // 步骤2: 主数据源 wttr.in
   try {
-    const weatherUrl = location 
+    const weatherUrl = location
       ? `https://wttr.in/${encodeURIComponent(location)}?format=j1&lang=zh`
       : 'https://wttr.in/?format=j1&lang=zh';
       
-    const response = await fetch(weatherUrl, {
-      signal: AbortSignal.timeout(5000)
-    });
+    const response = await fetch(weatherUrl, { signal: AbortSignal.timeout(5000) });
     
     if (response.ok) {
       const data = await response.json();
       const currentCondition = data.current_condition?.[0];
-      const area = data.nearest_area?.[0];
       
       if (currentCondition) {
-        // 优先使用中文描述
         let description = currentCondition.lang_zh?.[0]?.value || '';
         if (!description) {
           description = currentCondition.weatherDesc?.[0]?.value || '';
-          // 尝试翻译常见英文描述
           const translations: Record<string, string> = {
-            'Sunny': '晴',
-            'Clear': '晴',
-            'Partly cloudy': '多云',
-            'Cloudy': '多云',
-            'Overcast': '阴',
-            'Mist': '薄雾',
-            'Fog': '雾',
-            'Light rain': '小雨',
-            'Rain': '雨',
-            'Heavy rain': '大雨',
-            'Light snow': '小雪',
-            'Snow': '雪',
-            'Heavy snow': '大雪',
-            'Thunderstorm': '雷阵雨',
+            'Sunny': '晴', 'Clear': '晴', 'Partly cloudy': '多云', 'Cloudy': '多云',
+            'Overcast': '阴', 'Mist': '薄雾', 'Fog': '雾',
+            'Light rain': '小雨', 'Rain': '雨', 'Heavy rain': '大雨',
+            'Light snow': '小雪', 'Snow': '雪', 'Heavy snow': '大雪', 'Thunderstorm': '雷阵雨',
           };
           description = translations[description] || description;
         }
@@ -943,29 +942,21 @@ async function fetchWeather() {
           icon: currentCondition.weatherCode || '113',
           humidity: parseInt(currentCondition.humidity) || 0,
           windSpeed: parseInt(currentCondition.windspeedKmph) || 0,
-          location: area?.areaName?.[0]?.value || area?.region?.[0]?.value || ''
+          location: location || ''
         };
         
-        // 缓存天气数据
-        localStorage.setItem(cacheKey, JSON.stringify({
-          timestamp: Date.now(),
-          data: weatherData
-        }));
-        
+        localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: weatherData }));
         weather.value = weatherData;
         weatherLoading.value = false;
         return;
       }
     }
-  } catch (error) {
-    // wttr.in 获取失败，尝试备用源
-  }
+  } catch { /* wttr.in failed, try fallback */ }
   
-  // 备用数据源: Open-Meteo (完全免费，无需API Key)
+  // 步骤3: 备用 Open-Meteo（使用实际坐标或 IP 定位坐标，不再硬编码北京）
   try {
-    // 使用北京作为默认位置
-    const lat = 39.9042;
-    const lon = 116.4074;
+    const lat = geoLat ?? 39.9042;
+    const lon = geoLon ?? 116.4074;
     
     const response = await fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=Asia/Shanghai`,
@@ -977,46 +968,30 @@ async function fetchWeather() {
       const current = data.current;
       
       if (current) {
-        // Open-Meteo 天气代码映射
         const wmoCodeToDesc: Record<number, string> = {
-          0: '晴', 1: '晴', 2: '多云', 3: '阴',
-          45: '雾', 48: '雾',
-          51: '小雨', 53: '小雨', 55: '中雨',
-          61: '小雨', 63: '中雨', 65: '大雨',
-          71: '小雪', 73: '中雪', 75: '大雪',
-          80: '阵雨', 81: '阵雨', 82: '暴雨',
+          0: '晴', 1: '晴', 2: '多云', 3: '阴', 45: '雾', 48: '雾',
+          51: '小雨', 53: '小雨', 55: '中雨', 61: '小雨', 63: '中雨', 65: '大雨',
+          71: '小雪', 73: '中雪', 75: '大雪', 80: '阵雨', 81: '阵雨', 82: '暴雨',
           95: '雷阵雨', 96: '雷阵雨', 99: '雷阵雨'
         };
         
         const weatherData: WeatherData = {
           temp: Math.round(current.temperature_2m) || 0,
           description: wmoCodeToDesc[current.weather_code] || '晴',
-          icon: String(current.weather_code) || '0'
+          icon: String(current.weather_code) || '0',
+          location: location || (geoLat ? '' : '')
         };
         
-        // 缓存天气数据
-        localStorage.setItem(cacheKey, JSON.stringify({
-          timestamp: Date.now(),
-          data: weatherData
-        }));
-        
+        localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: weatherData }));
         weather.value = weatherData;
         weatherLoading.value = false;
         return;
       }
     }
-  } catch (error) {
-    // Open-Meteo 获取失败
-  }
+  } catch { /* Open-Meteo failed */ }
   
-  // 所有数据源都失败，使用默认值
-  weather.value = {
-    temp: 20,
-    description: '晴',
-    icon: '113',
-    humidity: 50,
-    windSpeed: 10
-  };
+  // 最终兜底
+  weather.value = { temp: 20, description: '晴', icon: '113', humidity: 50, windSpeed: 10, location: location || '' };
   weatherLoading.value = false;
 }
 

@@ -92,6 +92,11 @@ async function submit() {
 
     await taskStore.createTask(payload);
 
+    // 跨窗口同步通知：写入心跳键，首页监听到后自动刷新
+    try {
+      localStorage.setItem("scheduleapp_tasks_updated_at", String(Date.now()));
+    } catch { /* ignore */ }
+
     // 重置表单
     form.title = "";
     form.planId = undefined;

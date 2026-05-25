@@ -15,7 +15,10 @@
     class="mini-assistant"
     :class="[`phase-${syncState.phase}`, { paused: syncState.isPaused, dragging: isDragging }]"
     @pointerdown="handlePointerDown"
+    @pointermove="handlePointerMove"
     @pointerup="handlePointerUp"
+    @pointercancel="handlePointerCancelOrLostCapture"
+    @lostpointercapture="handlePointerCancelOrLostCapture"
     :title="tooltipText"
   >
     <!-- idle 状态：默认闪电图标 -->
@@ -51,9 +54,43 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import type { FocusSyncState } from "@/store/focus";
 
-const SYNC_STORAGE_KEY = "scheduleapp_focus_sync";
-const SYNC_TIMEOUT = 5000;
-const DRAG_THRESHOLD = 4; // 超过此距离视为拖拽
+const LEGACY_SYNC_KEY = "scheduleapp_focus_sync";
+const SYNC_TIMEOUT = 20000;
+const DRAG_THRESHOLD = 4;
+
+function loadSyncState() {
+  try {
+    let best: FocusSyncState | null = null;
+
+    // 扫描所有 scheduleapp_focus_sync_* 键，取 updatedAt 最新的一条
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key === LEGACY_SYNC_KEY || key.startsWith("scheduleapp_focus_sync_"))) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsed = JSON.parse(raw) as FocusSyncState;
+            if (!best || parsed.updatedAt > best.updatedAt) {
+              best = parsed;
+            }
+          }
+        } catch { /* skip corrupted entry */ }
+      }
+    }
+
+    if (best) {
+      if (Date.now() - best.updatedAt > SYNC_TIMEOUT) {
+        syncState.value = { ...best, phase: "idle" as const };
+        return;
+      }
+      syncState.value = best;
+    } else {
+      syncState.value.phase = "idle";
+    }
+  } catch {
+    syncState.value.phase = "idle";
+  }
+}
 
 const syncState = ref<FocusSyncState>({
   phase: "idle",
@@ -72,76 +109,74 @@ let dragStartX = 0;
 let dragStartY = 0;
 let hasMoved = false;
 let isMouseDown = false;
-
-// ========== 专注状态同步 ==========
-function loadSyncState() {
-  try {
-    const raw = localStorage.getItem(SYNC_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as FocusSyncState;
-      if (Date.now() - parsed.updatedAt > SYNC_TIMEOUT) {
-        syncState.value = { ...parsed, phase: "idle" };
-        return;
-      }
-      syncState.value = parsed;
-    } else {
-      syncState.value.phase = "idle";
-    }
-  } catch {
-    syncState.value.phase = "idle";
-  }
-}
+let dragStarted = false; // 是否已触发主进程 dragStart
 
 // ========== 点击/拖拽处理 ==========
 function handlePointerDown(e: PointerEvent) {
   if (e.button !== 0) return;
-
-  // 阻止默认行为，避免 Electron/Windows 拦截为系统窗口拖拽
   e.preventDefault();
 
   isMouseDown = true;
   isDragging.value = false;
   hasMoved = false;
+  dragStarted = false;
   dragStartX = e.screenX;
   dragStartY = e.screenY;
 
-  // 强制捕获该 pointer，确保鼠标移出 64×64 窗口后 pointerup 仍然可靠送达
-  // Pointer Capture 是 Web 标准，会覆盖浏览器的默认边界限制
   try {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  } catch {
-    // 忽略不支持的情况
-  }
+  } catch { /* ignore */ }
+}
 
-  // 通知主进程开始拖拽（主进程会轮询全局鼠标位置来移动窗口）
-  window.electronAPI?.miniAssistant?.dragStart(e.screenX, e.screenY);
+function handlePointerMove(e: PointerEvent) {
+  if (!isMouseDown) return;
+  const dx = e.screenX - dragStartX;
+  const dy = e.screenY - dragStartY;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance > DRAG_THRESHOLD && !dragStarted) {
+    dragStarted = true;
+    hasMoved = true;
+    isDragging.value = true;
+    window.electronAPI?.miniAssistant?.dragStart(dragStartX, dragStartY);
+  }
 }
 
 function handlePointerUp(e: PointerEvent) {
   if (!isMouseDown) return;
   isMouseDown = false;
+  dragStarted = false;
 
-  // 释放 pointer capture（可选，浏览器通常会自动处理）
   try {
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-  } catch {
-    // 忽略
-  }
+  } catch { /* ignore */ }
 
-  // 通知主进程结束拖拽（触发边缘吸附）
-  window.electronAPI?.miniAssistant?.dragEnd();
-
-  // 判断是点击还是拖拽
   const dx = e.screenX - dragStartX;
   const dy = e.screenY - dragStartY;
   const distance = Math.sqrt(dx * dx + dy * dy);
 
-  if (distance <= DRAG_THRESHOLD) {
-    // 视为点击，打开助手面板
+  if (hasMoved) {
+    window.electronAPI?.miniAssistant?.dragEnd();
+  }
+
+  if (distance <= DRAG_THRESHOLD && !hasMoved) {
     window.electronAPI?.assistant?.toggle();
   }
 
-  // 延迟重置拖拽视觉状态
+  hasMoved = false;
+  setTimeout(() => {
+    isDragging.value = false;
+  }, 100);
+}
+
+function handlePointerCancelOrLostCapture(e: PointerEvent) {
+  if (!isMouseDown) return;
+  isMouseDown = false;
+  if (dragStarted) {
+    dragStarted = false;
+    window.electronAPI?.miniAssistant?.dragEnd();
+  }
+  hasMoved = false;
   setTimeout(() => {
     isDragging.value = false;
   }, 100);

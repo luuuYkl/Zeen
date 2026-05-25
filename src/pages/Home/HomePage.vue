@@ -85,7 +85,7 @@
               </div>
               <span class="progress-text">{{ planProgress }}%</span>
             </div>
-            <span class="summary-label">计划进度</span>
+            <span class="summary-label">今日任务进度</span>
           </div>
         </div>
       </div>
@@ -122,7 +122,7 @@
 // ═══════════════════════════════════════════════════════════════
 // 依赖导入
 // ═══════════════════════════════════════════════════════════════
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 
 // 状态管理
@@ -233,6 +233,45 @@ onMounted(() => {
       onboarding.startTour();
     }, 800);
   }
+
+  // === 跨窗口同步：悬浮球勾选后自动刷新首页任务 ===
+
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  const SYNC_KEY = "scheduleapp_tasks_updated_at";
+  let lastKnownTs = localStorage.getItem(SYNC_KEY);
+
+  const debouncedRefresh = () => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      taskStore.loadTasks();
+    }, 300);
+  };
+
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === SYNC_KEY) {
+      debouncedRefresh();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
+
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      const currentTs = localStorage.getItem(SYNC_KEY);
+      if (currentTs && currentTs !== lastKnownTs) {
+        lastKnownTs = currentTs;
+        debouncedRefresh();
+      }
+    }
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  window.addEventListener("focus", handleVisibilityChange);
+
+  onUnmounted(() => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    window.removeEventListener("storage", handleStorage);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    window.removeEventListener("focus", handleVisibilityChange);
+  });
 });
 </script>
 

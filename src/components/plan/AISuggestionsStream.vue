@@ -143,8 +143,19 @@
         </div>
       </TransitionGroup>
 
+      <!-- 流式原始文本预览（中间态：loading 或解析失败时展示） -->
+      <div v-if="displayRawText && !finalParsedData && !props.response" class="raw-text-block">
+        <pre>{{ displayRawText }}</pre>
+      </div>
+
+      <!-- 解析失败提示 -->
+      <div v-if="parseErrorMsg && !loading" class="parse-error-block">
+        <p class="parse-error-msg">{{ parseErrorMsg }}</p>
+        <button type="button" class="btn-retry" @click="retryParse">🔄 重新解析</button>
+      </div>
+
       <!-- 流式输出状态提示 -->
-      <div v-if="loading && streamContent.length > 0" class="stream-indicator">
+      <div v-if="loading" class="stream-indicator">
         <span class="typing-dots"></span>
         <span>AI 正在生成...</span>
       </div>
@@ -167,7 +178,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted } from "vue";
-import { parseAIJSON } from "@/services/ai-utils";
+import { parseAIJSONResult } from "@/services/ai-utils";
 import type {
   AISuggestion,
   AIOptimizePlanResponse,
@@ -204,6 +215,11 @@ const contentContainer = ref<HTMLElement>();
 const reasoningExpanded = ref(false);
 const showReasoning = ref(true);
 
+// 流式最终解析状态（避免流中连续 parse 导致闪烁和日志刷屏）
+const streamFinalized = ref(false);
+const finalParsedData = ref<AIOptimizePlanResponse | null>(null);
+const parseErrorMsg = ref("");
+
 // 空结构常量
 const EMPTY_PARSED: AIOptimizePlanResponse = {
   suggestions: [],
@@ -224,20 +240,73 @@ const parsedData = computed(() => {
     return props.response;
   }
 
-  // 否则使用统一 JSON 解析器解析流式内容
-  if (props.streamContent) {
-    const parsed = parseAIJSON<AIOptimizePlanResponse>(props.streamContent);
-    if (parsed) return parsed;
-
-    // 流式传输中尚未形成完整 JSON 时
-    return {
-      ...EMPTY_PARSED,
-      reasoning: "正在分析中...",
-    };
+  // 流结束后最终解析结果
+  if (finalParsedData.value) {
+    return finalParsedData.value;
   }
 
   return EMPTY_PARSED;
 });
+
+// 流式原始文本（中间态展示用）
+const displayRawText = computed(() => {
+  // 解析成功后有结构化数据，不再展示原始文本
+  if (finalParsedData.value) return "";
+  // 有 response 时也不展示
+  if (props.response) return "";
+  // 流式过程中或解析失败时展示原始文本
+  return props.streamContent || "";
+});
+
+// 流结束后的最终解析
+function finalizeStream() {
+  if (!props.streamContent || streamFinalized.value) return;
+
+  streamFinalized.value = true;
+  const raw = props.streamContent.trim();
+
+  // 完整性判定：检查基本闭合特征
+  const endsWithBrace = raw.endsWith("}");
+  const openBraces = (raw.match(/\{/g) || []).length;
+  const closeBraces = (raw.match(/\}/g) || []).length;
+  const balanced = endsWithBrace && openBraces === closeBraces && openBraces > 0;
+
+  if (!balanced) {
+    parseErrorMsg.value = "AI 返回内容未完整，已保留原文，请重试";
+    return;
+  }
+
+  // 调用两段式解析
+  const result = parseAIJSONResult<AIOptimizePlanResponse>(raw);
+  if (result.ok) {
+    finalParsedData.value = result.data;
+  } else {
+    parseErrorMsg.value = result.reason || "AI 返回内容未完整，已保留原文，请重试";
+  }
+}
+
+// 监听 loading：从 true → false 表示流结束，触发最终解析
+watch(
+  () => props.loading,
+  (newVal, oldVal) => {
+    if (oldVal && !newVal && props.streamContent) {
+      finalizeStream();
+    }
+  }
+);
+
+// 监听 streamContent：新流开始时重置状态
+watch(
+  () => props.streamContent,
+  (newVal, oldVal) => {
+    if (!oldVal && newVal) {
+      // 新的流开始
+      streamFinalized.value = false;
+      finalParsedData.value = null;
+      parseErrorMsg.value = "";
+    }
+  }
+);
 
 const hasOptimization = computed(() => {
   const plan = parsedData.value.optimized_plan;
@@ -274,6 +343,13 @@ function handleAddTask(task: AIRecommendedTask) {
 
 function toggleReasoning() {
   reasoningExpanded.value = !reasoningExpanded.value;
+}
+
+function retryParse() {
+  streamFinalized.value = false;
+  finalParsedData.value = null;
+  parseErrorMsg.value = "";
+  finalizeStream();
 }
 
 // 自动滚动到底部
@@ -333,7 +409,6 @@ onMounted(() => {
   margin: 0;
   color: var(--text-main);
   box-shadow: var(--shadow-sm);
-  max-height: 80vh;
   overflow-y: auto;
 }
 
@@ -706,6 +781,58 @@ onMounted(() => {
 
 .btn-apply-optimization:active {
   transform: translateY(0);
+}
+
+/* 原始文本预览（流式中间态） */
+.raw-text-block {
+  background: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 16px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.raw-text-block pre {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 解析失败提示 */
+.parse-error-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background: rgba(255, 193, 7, 0.06);
+  border: 1px solid rgba(255, 193, 7, 0.2);
+  border-radius: 8px;
+  text-align: center;
+}
+.parse-error-msg {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  line-height: 1.5;
+}
+.btn-retry {
+  background: var(--ai-main);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-retry:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
 }
 
 /* 模块淡入动画 */

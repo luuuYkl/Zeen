@@ -54,140 +54,217 @@ function findLastCompleteSeparator(json: string): number {
 }
 
 /**
- * 从 AI 响应文本中提取 JSON 对象
- * 依次尝试：直接解析 → 清理 Markdown → 提取大括号 → 修复常见问题 → 修复截断
+ * 阶段 1：严格 JSON.parse
  */
-export function parseAIJSON<T = Record<string, any>>(
-  content: string,
-): T | null {
-  aiLogger.log("解析开始，原始长度:", content.length);
+function tryParseStrict<T>(text: string): { ok: true; data: T } | null {
+  try {
+    const data = JSON.parse(text) as T;
+    return { ok: true, data };
+  } catch {
+    return null;
+  }
+}
 
-  const tryParse = (text: string, label: string): T | null => {
-    try {
-      const result = JSON.parse(text) as T;
-      aiLogger.log(`✅ ${label} 解析成功`);
-      return result;
-    } catch (e: any) {
-      aiLogger.log(`❌ ${label} 解析失败:`, e?.message);
-      return null;
-    }
-  };
-
-  // 步骤 1：直接解析
-  let parsed = tryParse(content, "步骤1-直接解析");
-  if (parsed) return parsed;
-
-  // 步骤 2：清理 Markdown 代码块标记
-  let cleaned = content
+/**
+ * 阶段 2：提取并解析（清理 Markdown → 提取 JSON → 修复常见问题）
+ */
+function tryExtractAndParse<T>(text: string): { ok: true; data: T } | null {
+  const cleaned = text
     .trim()
     .replace(/^```(?:json)?\s*/gm, "")
     .replace(/```$/gm, "")
     .replace(/```/g, "")
     .trim();
 
-  parsed = tryParse(cleaned, "步骤2-清理Markdown");
-  if (parsed) return parsed;
-
-  // 步骤 3：提取首尾大括号之间的 JSON
   const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-  if (jsonMatch) {
-    parsed = tryParse(jsonMatch[0], "步骤3-提取JSON");
-    if (parsed) return parsed;
-  }
+  if (!jsonMatch) return null;
 
-  // 步骤 4：修复常见 JSON 问题
-  if (jsonMatch) {
-    const fixed = jsonMatch[0]
-      .replace(/,\s*}/g, "}")
-      .replace(/,\s*]/g, "]")
-      .replace(/:\s*undefined/g, ": null");
-    parsed = tryParse(fixed, "步骤4-修复常见问题");
-    if (parsed) return parsed;
-  }
+  // 直接解析提取的 JSON
+  const strict = tryParseStrict<T>(jsonMatch[0]);
+  if (strict) return strict;
 
-  // 步骤 5：修复截断的 JSON（补全未闭合的结构）
-  if (jsonMatch) {
-    try {
-      let toFix = jsonMatch[0];
+  // 修复常见问题后再试
+  const fixed = jsonMatch[0]
+    .replace(/,\s*}/g, "}")
+    .replace(/,\s*]/g, "]")
+    .replace(/:\s*undefined/g, ": null");
 
-      // 先尝试统计括号状态，判断 JSON 是否截断
-      let openBraces = 0;
-      let openBrackets = 0;
-      let inString = false;
-      let escapeNext = false;
+  return tryParseStrict<T>(fixed);
+}
 
-      for (let i = 0; i < toFix.length; i++) {
-        const ch = toFix[i];
-        if (escapeNext) { escapeNext = false; continue; }
-        if (ch === "\\") { escapeNext = true; continue; }
-        if (ch === '"') { inString = !inString; continue; }
-        if (inString) continue;
-        if (ch === "{") openBraces++;
-        if (ch === "}") openBraces--;
-        if (ch === "[") openBrackets++;
-        if (ch === "]") openBrackets--;
-      }
+/**
+ * 阶段 3：修复截断的 JSON
+ */
+function tryFixTruncatedJSON<T>(text: string): T | null {
+  const cleaned = text
+    .trim()
+    .replace(/^```(?:json)?\s*/gm, "")
+    .replace(/```$/gm, "")
+    .replace(/```/g, "")
+    .trim();
 
-      // 如果正在字符串内，说明 JSON 在字符串值中间截断
-      if (inString) {
-        // 策略 A：直接关闭字符串，然后补全括号
-        const fixA = toFix + '"';
-        let obA = 0, obrA = 0, inSA = false, escA = false;
-        for (let i = 0; i < fixA.length; i++) {
-          const ch = fixA[i];
-          if (escA) { escA = false; continue; }
-          if (ch === "\\") { escA = true; continue; }
-          if (ch === '"') { inSA = !inSA; continue; }
-          if (inSA) continue;
-          if (ch === "{") obA++;
-          if (ch === "}") obA--;
-          if (ch === "[") obrA++;
-          if (ch === "]") obrA--;
-        }
-        let resultA = fixA;
-        if (obrA > 0) resultA += "]".repeat(obrA);
-        if (obA > 0) resultA += "}".repeat(obA);
-        resultA = resultA.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
-        parsed = tryParse(resultA, "步骤5a-关闭截断字符串");
-        if (parsed) return parsed;
+  const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) return null;
 
-        // 策略 B：移除最后一个不完整的 key:value 对（更激进）
-        // 找到最后一个完整的逗号或左花括号/方括号（不在字符串内的）
-        const lastCompleteIdx = findLastCompleteSeparator(toFix);
-        if (lastCompleteIdx > 0) {
-          let fixB = toFix.substring(0, lastCompleteIdx);
-          let obB = 0, obrB = 0, inSB = false, escB = false;
-          for (let i = 0; i < fixB.length; i++) {
-            const ch = fixB[i];
-            if (escB) { escB = false; continue; }
-            if (ch === "\\") { escB = true; continue; }
-            if (ch === '"') { inSB = !inSB; continue; }
-            if (inSB) continue;
-            if (ch === "{") obB++;
-            if (ch === "}") obB--;
-            if (ch === "[") obrB++;
-            if (ch === "]") obrB--;
-          }
-          if (obrB > 0) fixB += "]".repeat(obrB);
-          if (obB > 0) fixB += "}".repeat(obB);
-          fixB = fixB.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
-          parsed = tryParse(fixB, "步骤5b-移除不完整键值");
-          if (parsed) return parsed;
-        }
-      }
+  try {
+    let toFix = jsonMatch[0];
 
-      // 非字符串内截断：直接补全括号
-      if (openBrackets > 0) toFix += "]".repeat(openBrackets);
-      if (openBraces > 0) toFix += "}".repeat(openBraces);
-      toFix = toFix.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
-      parsed = tryParse(toFix, "步骤5c-补全括号");
-      if (parsed) return parsed;
-    } catch {
-      // 忽略修复异常
+    let openBraces = 0;
+    let openBrackets = 0;
+    let inString = false;
+    let escapeNext = false;
+
+    for (let i = 0; i < toFix.length; i++) {
+      const ch = toFix[i];
+      if (escapeNext) { escapeNext = false; continue; }
+      if (ch === "\\") { escapeNext = true; continue; }
+      if (ch === '"') { inString = !inString; continue; }
+      if (inString) continue;
+      if (ch === "{") openBraces++;
+      if (ch === "}") openBraces--;
+      if (ch === "[") openBrackets++;
+      if (ch === "]") openBrackets--;
     }
+
+    if (inString) {
+      // 策略 A：关闭字符串后补全括号
+      const fixA = toFix + '"';
+      let obA = 0, obrA = 0, inSA = false, escA = false;
+      for (let i = 0; i < fixA.length; i++) {
+        const ch = fixA[i];
+        if (escA) { escA = false; continue; }
+        if (ch === "\\") { escA = true; continue; }
+        if (ch === '"') { inSA = !inSA; continue; }
+        if (inSA) continue;
+        if (ch === "{") obA++;
+        if (ch === "}") obA--;
+        if (ch === "[") obrA++;
+        if (ch === "]") obrA--;
+      }
+      let resultA = fixA;
+      if (obrA > 0) resultA += "]".repeat(obrA);
+      if (obA > 0) resultA += "}".repeat(obA);
+      resultA = resultA.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
+      const parsedA = tryParseStrict<T>(resultA);
+      if (parsedA) return parsedA.data;
+
+      // 策略 B：移除最后一个不完整的键值对
+      const lastCompleteIdx = findLastCompleteSeparator(toFix);
+      if (lastCompleteIdx > 0) {
+        let fixB = toFix.substring(0, lastCompleteIdx);
+        let obB = 0, obrB = 0, inSB = false, escB = false;
+        for (let i = 0; i < fixB.length; i++) {
+          const ch = fixB[i];
+          if (escB) { escB = false; continue; }
+          if (ch === "\\") { escB = true; continue; }
+          if (ch === '"') { inSB = !inSB; continue; }
+          if (inSB) continue;
+          if (ch === "{") obB++;
+          if (ch === "}") obB--;
+          if (ch === "[") obrB++;
+          if (ch === "]") obrB--;
+        }
+        if (obrB > 0) fixB += "]".repeat(obrB);
+        if (obB > 0) fixB += "}".repeat(obB);
+        fixB = fixB.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
+        const parsedB = tryParseStrict<T>(fixB);
+        if (parsedB) return parsedB.data;
+      }
+    }
+
+    // 非字符串内截断：直接补全括号
+    if (openBrackets > 0) toFix += "]".repeat(openBrackets);
+    if (openBraces > 0) toFix += "}".repeat(openBraces);
+    toFix = toFix.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
+    const parsedC = tryParseStrict<T>(toFix);
+    if (parsedC) return parsedC.data;
+  } catch {
+    // 忽略修复异常
   }
 
-  aiLogger.error("JSON 解析完全失败，内容前 200 字符:", content.substring(0, 200));
+  return null;
+}
+
+/**
+ * 可恢复解析结果
+ */
+export type ParseResult<T> =
+  | { ok: true; data: T; rawText: string }
+  | { ok: false; reason: string; rawText: string; partial?: any };
+
+/**
+ * 两段式解析，返回可恢复结果（适用于流式最终解析）
+ */
+export function parseAIJSONResult<T = Record<string, any>>(
+  content: string,
+): ParseResult<T> {
+  const rawText = content;
+
+  // 阶段 1：严格解析
+  const strict = tryParseStrict<T>(content);
+  if (strict) {
+    aiLogger.log("✅ 严格解析成功");
+    return { ok: true, data: strict.data, rawText };
+  }
+
+  // 阶段 2：提取并解析
+  const extracted = tryExtractAndParse<T>(content);
+  if (extracted) {
+    aiLogger.log("✅ 提取解析成功");
+    return { ok: true, data: extracted.data, rawText };
+  }
+
+  // 阶段 3：修复截断
+  const truncated = tryFixTruncatedJSON<T>(content);
+  if (truncated) {
+    aiLogger.log("✅ 截断修复成功");
+    return { ok: true, data: truncated, rawText };
+  }
+
+  const reason = "AI 返回内容格式异常或截断，无法解析为有效 JSON";
+  aiLogger.error("JSON 解析完全失败，rawLength:", rawText.length, "endsWithBrace:", rawText.trim().endsWith("}"), "内容前 200 字符:", rawText.substring(0, 200));
+  return { ok: false, reason, rawText };
+}
+
+/**
+ * 从 AI 响应文本中提取 JSON 对象（兼容旧接口，返回 T | null）
+ * 内部使用两段式：严格解析 → 提取并解析 → 修复截断
+ */
+export function parseAIJSON<T = Record<string, any>>(
+  content: string,
+  silent?: boolean,
+): T | null {
+  aiLogger.log("解析开始，原始长度:", content.length);
+
+  // 阶段 1：严格解析
+  const strict = tryParseStrict<T>(content);
+  if (strict) {
+    aiLogger.log("✅ 严格解析成功");
+    return strict.data;
+  }
+
+  // 阶段 2：提取并解析
+  const extracted = tryExtractAndParse<T>(content);
+  if (extracted) {
+    aiLogger.log("✅ 提取解析成功");
+    return extracted.data;
+  }
+
+  // 阶段 3：修复截断
+  const truncated = tryFixTruncatedJSON<T>(content);
+  if (truncated) {
+    aiLogger.log("✅ 截断修复成功");
+    return truncated;
+  }
+
+  const rawLength = content.length;
+  const endsWithBrace = content.trim().endsWith("}");
+
+  if (silent) {
+    aiLogger.log("JSON 解析完全失败（静默模式），rawLength:", rawLength, "endsWithBrace:", endsWithBrace, "内容前 200 字符:", content.substring(0, 200));
+  } else {
+    aiLogger.error("JSON 解析完全失败，rawLength:", rawLength, "endsWithBrace:", endsWithBrace, "内容前 200 字符:", content.substring(0, 200));
+  }
   return null;
 }
 
@@ -379,6 +456,7 @@ export async function* streamAIRequest(
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    let buffer = "";
 
     while (true) {
       const { done, value } = await reader.read();
@@ -388,7 +466,9 @@ export async function* streamAIRequest(
       resetIdleTimer();
 
       const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split("\n");
+      buffer += chunk;
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
 
       for (const line of lines) {
         const trimmed = line.trim();

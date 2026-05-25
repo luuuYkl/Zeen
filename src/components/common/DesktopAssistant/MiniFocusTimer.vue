@@ -49,10 +49,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onUnmounted } from "vue";
+import { computed, ref } from "vue";
 import { useTaskStore } from "@/store/tasks";
+import { useFocusStore } from "@/store/focus";
 
 const taskStore = useTaskStore();
+const focusStore = useFocusStore();
 
 const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -63,58 +65,48 @@ const pendingTasks = computed(() =>
 );
 
 const selectedTaskId = ref<number | undefined>(undefined);
-const isFocusing = ref(false);
-const isPaused = ref(false);
-const elapsedSeconds = ref(0);
-let timerInterval: ReturnType<typeof setInterval> | null = null;
+
+const isFocusing = computed(() => focusStore.isInFocus);
+const isPaused = computed(() => focusStore.isPaused);
 
 const currentTaskTitle = computed(() => {
-  if (!selectedTaskId.value) return "";
-  const task = taskStore.tasks.find((t) => t.id === selectedTaskId.value);
-  return task?.title ?? "";
+  if (focusStore.selectedTaskId != null) {
+    const task = taskStore.tasks.find((t) => t.id === focusStore.selectedTaskId);
+    return task?.title ?? "";
+  }
+  return "";
 });
 
 const formattedTime = computed(() => {
-  const h = Math.floor(elapsedSeconds.value / 3600);
-  const m = Math.floor((elapsedSeconds.value % 3600) / 60);
-  const s = elapsedSeconds.value % 60;
+  const s = focusStore.timeRemaining;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
   if (h > 0) {
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
   }
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 });
 
 function startFocus() {
   if (!selectedTaskId.value) return;
-  isFocusing.value = true;
-  isPaused.value = false;
-  elapsedSeconds.value = 0;
-  timerInterval = setInterval(() => {
-    if (!isPaused.value) {
-      elapsedSeconds.value++;
-    }
-  }, 1000);
+  focusStore.selectTask(selectedTaskId.value);
+  focusStore.startPomodoro();
 }
 
 function togglePause() {
-  isPaused.value = !isPaused.value;
+  if (focusStore.isPaused) {
+    focusStore.resumeTimer();
+  } else {
+    focusStore.pauseTimer();
+  }
 }
 
 function stopFocus() {
-  isFocusing.value = false;
-  isPaused.value = false;
-  if (timerInterval) {
-    clearInterval(timerInterval);
-    timerInterval = null;
-  }
+  focusStore.endFocus();
+  focusStore.clearSelectedTask();
   selectedTaskId.value = undefined;
 }
-
-onUnmounted(() => {
-  if (timerInterval) {
-    clearInterval(timerInterval);
-  }
-});
 </script>
 
 <style scoped>

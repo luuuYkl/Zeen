@@ -33,7 +33,7 @@
           
           <!-- 任务表单 -->
           <Card class="task-form-card">
-            <TaskForm @created="handleCreated" ref="taskFormRef" />
+            <TaskForm @created="handleCreated" ref="taskFormRef" :initial-plan-id="initialPlanId" />
           </Card>
         </div>
         
@@ -137,6 +137,10 @@ const taskFormRef = ref<any>(null);
 
 // 上下文信息
 const relatedPlan = ref<any>(null);
+const initialPlanId = computed(() => {
+  const pid = route.query.planId;
+  return pid ? Number(pid) : 0;
+});
 
 const showPreview = ref(true);
 

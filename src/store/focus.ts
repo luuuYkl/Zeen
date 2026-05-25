@@ -1,7 +1,8 @@
 import { defineStore } from "pinia";
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import type { Task } from "@/services/api.types";
 import { useTaskStore } from "./tasks";
+import { useUserStore } from "./user";
 
 /**
  * 专注阶段类型
@@ -34,9 +35,20 @@ export interface PomodoroConfig {
   cyclesBeforeLongBreak: number; // 几个周期后长休息，默认 4
 }
 
-const SESSIONS_STORAGE_KEY = "scheduleapp_focus_sessions";
-const CONFIG_STORAGE_KEY = "scheduleapp_focus_config";
-const SYNC_STORAGE_KEY = "scheduleapp_focus_sync";
+function getConfigKey(userId: number): string {
+  return `scheduleapp_focus_config_${userId}`;
+}
+function getSessionsKey(userId: number): string {
+  return `scheduleapp_focus_sessions_${userId}`;
+}
+function getSyncKey(userId: number): string {
+  return `scheduleapp_focus_sync_${userId}`;
+}
+
+// 旧版全局 key（兼容迁移用）
+const LEGACY_CONFIG_KEY = "scheduleapp_focus_config";
+const LEGACY_SESSIONS_KEY = "scheduleapp_focus_sessions";
+const LEGACY_SYNC_KEY = "scheduleapp_focus_sync";
 
 /**
  * 跨窗口同步的专注状态
@@ -57,9 +69,12 @@ const DEFAULT_CONFIG: PomodoroConfig = {
   cyclesBeforeLongBreak: 4,
 };
 
-function loadConfig(): PomodoroConfig {
+function loadConfig(userId: number): PomodoroConfig {
+  if (!userId) return { ...DEFAULT_CONFIG };
   try {
-    const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+    let raw = localStorage.getItem(getConfigKey(userId));
+    // 兼容旧数据：新 key 不存在时读旧 key
+    if (!raw) raw = localStorage.getItem(LEGACY_CONFIG_KEY);
     if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
   } catch {
     // ignore
@@ -67,13 +82,17 @@ function loadConfig(): PomodoroConfig {
   return { ...DEFAULT_CONFIG };
 }
 
-function saveConfig(config: PomodoroConfig) {
-  localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
+function saveConfig(config: PomodoroConfig, userId: number) {
+  if (!userId) return;
+  localStorage.setItem(getConfigKey(userId), JSON.stringify(config));
 }
 
-function loadSessions(): FocusSession[] {
+function loadSessions(userId: number): FocusSession[] {
+  if (!userId) return [];
   try {
-    const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+    let raw = localStorage.getItem(getSessionsKey(userId));
+    // 兼容旧数据
+    if (!raw) raw = localStorage.getItem(LEGACY_SESSIONS_KEY);
     if (raw) return JSON.parse(raw);
   } catch {
     // ignore
@@ -81,8 +100,9 @@ function loadSessions(): FocusSession[] {
   return [];
 }
 
-function saveSessions(sessions: FocusSession[]) {
-  localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+function saveSessions(sessions: FocusSession[], userId: number) {
+  if (!userId) return;
+  localStorage.setItem(getSessionsKey(userId), JSON.stringify(sessions));
 }
 
 /**
@@ -91,6 +111,8 @@ function saveSessions(sessions: FocusSession[]) {
  */
 export const useFocusStore = defineStore("focus", () => {
   const taskStore = useTaskStore();
+  const userStore = useUserStore();
+  const currentUserId = computed(() => userStore.user?.id || 0);
 
   // ========== 基础状态 ==========
 
@@ -105,16 +127,99 @@ export const useFocusStore = defineStore("focus", () => {
 
   // ========== 番茄钟状态 ==========
 
-  const config = ref<PomodoroConfig>(loadConfig());
+  const config = ref<PomodoroConfig>(loadConfig(currentUserId.value));
   const currentPhase = ref<FocusPhase>("idle");
   const timeRemaining = ref(0); // 当前阶段剩余秒数
   const isPaused = ref(false);
   const currentCycle = ref(0); // 当前周期数（从0开始）
   const sessionStartTime = ref<number>(0); // 当前session开始时间戳
 
+  // ========== 内部 tick 定时器（store 内统一驱动，不依赖页面组件） ==========
+  let tickInterval: ReturnType<typeof setInterval> | null = null;
+  const GLOBAL_FOCUS_TIMEOUT = 20_000; // 20s 无心跳视为过期
+
+  /** 从 localStorage 扫描所有窗口的专注同步状态，检查是否有活跃会话 */
+  function readGlobalSyncState(): FocusSyncState | null {
+    let best: FocusSyncState | null = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith("scheduleapp_focus_sync"))) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsed = JSON.parse(raw) as FocusSyncState;
+            if (!best || parsed.updatedAt > best.updatedAt) {
+              best = parsed;
+            }
+          }
+        } catch { /* skip */ }
+      }
+    }
+    if (best && best.phase !== "idle" && Date.now() - best.updatedAt < GLOBAL_FOCUS_TIMEOUT) {
+      return best;
+    }
+    return null;
+  }
+
+  /** 检查是否有其他窗口正在专注中（本窗口除外） */
+  const isGloballyActive = computed(() => {
+    const state = readGlobalSyncState();
+    return state !== null;
+  });
+
+  /** 从 sync key 回填本窗口的专注状态（跨窗口初始化同步） */
+  function hydrateFromSyncState() {
+    const state = readGlobalSyncState();
+    if (state && state.phase !== "idle") {
+      currentPhase.value = state.phase;
+      timeRemaining.value = state.timeRemaining;
+      isPaused.value = state.isPaused;
+      if (state.taskTitle && !selectedTaskId.value) {
+        const matched = taskStore.tasks.find((t) => t.title === state.taskTitle);
+        if (matched) selectedTaskId.value = matched.id;
+      }
+      startTickInterval();
+    }
+  }
+
+  // 初始化时回填状态
+  hydrateFromSyncState();
+
+  // 监听其他窗口的 sync 变化
+  window.addEventListener("storage", (e) => {
+    if (e.key && e.key.startsWith("scheduleapp_focus_sync")) {
+      hydrateFromSyncState();
+    }
+  });
+
+  function startTickInterval() {
+    if (tickInterval) return;
+    tickInterval = setInterval(() => {
+      tickTimer();
+      if (timeRemaining.value <= 0 && currentPhase.value !== "idle") {
+        nextPhase("");
+      }
+    }, 1000);
+  }
+
+  function clearTickInterval() {
+    if (tickInterval) {
+      clearInterval(tickInterval);
+      tickInterval = null;
+    }
+  }
+
   // ========== 专注记录 ==========
 
-  const sessions = ref<FocusSession[]>(loadSessions());
+  const sessions = ref<FocusSession[]>(loadSessions(currentUserId.value));
+
+  // 用户切换时重新加载数据
+  watch(currentUserId, (newId) => {
+    if (newId) {
+      config.value = loadConfig(newId);
+      sessions.value = loadSessions(newId);
+    }
+  });
 
   // ========== 操作方法 ==========
 
@@ -142,6 +247,7 @@ export const useFocusStore = defineStore("focus", () => {
   // ========== 番茄钟控制 ==========
 
   function syncFocusState() {
+    const uid = currentUserId.value;
     const taskTitle = taskStore.tasks.find(
       (t) => t.id === selectedTaskId.value
     )?.title || "";
@@ -163,7 +269,10 @@ export const useFocusStore = defineStore("focus", () => {
     };
 
     try {
-      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(syncState));
+      if (uid) {
+        localStorage.setItem(getSyncKey(uid), JSON.stringify(syncState));
+      }
+      localStorage.setItem(LEGACY_SYNC_KEY, JSON.stringify(syncState));
     } catch {
       // ignore
     }
@@ -171,18 +280,29 @@ export const useFocusStore = defineStore("focus", () => {
 
   function clearSyncState() {
     try {
-      localStorage.removeItem(SYNC_STORAGE_KEY);
+      const uid = currentUserId.value;
+      if (uid) {
+        localStorage.removeItem(getSyncKey(uid));
+      }
+      // 同时清理旧版 key
+      localStorage.removeItem(LEGACY_SYNC_KEY);
     } catch {
       // ignore
     }
   }
 
   function startPomodoro() {
+    // 全局互斥：已有窗口在专注中则拒绝
+    if (currentPhase.value === "idle" && isGloballyActive.value) {
+      console.warn("[focusStore] 已有专注进行中，拒绝启动新会话");
+      return;
+    }
     currentPhase.value = "work";
     timeRemaining.value = config.value.workDuration;
     isPaused.value = false;
     sessionStartTime.value = Date.now();
     syncFocusState();
+    startTickInterval();
   }
 
   function pauseTimer() {
@@ -247,13 +367,14 @@ export const useFocusStore = defineStore("focus", () => {
 
     // 持久化
     sessions.value.unshift(session);
-    saveSessions(sessions.value);
+    saveSessions(sessions.value, currentUserId.value);
 
     syncFocusState();
     return session;
   }
 
   function endFocus() {
+    clearTickInterval();
     const now = Date.now();
     const plannedDuration =
       currentPhase.value === "work"
@@ -280,7 +401,7 @@ export const useFocusStore = defineStore("focus", () => {
         date: new Date().toISOString().slice(0, 10),
       };
       sessions.value.unshift(session);
-      saveSessions(sessions.value);
+      saveSessions(sessions.value, currentUserId.value);
     }
 
     currentPhase.value = "idle";
@@ -293,7 +414,7 @@ export const useFocusStore = defineStore("focus", () => {
 
   function updateConfig(newConfig: Partial<PomodoroConfig>) {
     config.value = { ...config.value, ...newConfig };
-    saveConfig(config.value);
+    saveConfig(config.value, currentUserId.value);
   }
 
   // ========== 计算属性 ==========
@@ -486,6 +607,7 @@ export const useFocusStore = defineStore("focus", () => {
     isInFocus,
     isWorkPhase,
     isBreakPhase,
+    isGloballyActive,
 
     // 数据统计
     filteredSessions,

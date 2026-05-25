@@ -182,10 +182,10 @@ function createMiniAssistantWindow() {
         resizable: false,
         transparent: true,
         hasShadow: false,
-        thickFrame: false, // 禁用 Windows 默认厚边框拖拽行为
-        focusable: false, // 避免抢占焦点
-        backgroundColor: '#00000000', // 强制默认背景完全透明，帮助 DWM 正确初始化 hit-test
-        useContentSize: true, // 让窗口大小严格跟随内容，避免边框引入额外 hit-test 区域
+        thickFrame: false,
+        focusable: false,
+        backgroundColor: '#00000000',
+        useContentSize: true,
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
@@ -276,9 +276,6 @@ function handleMiniAssistantDragStart(startX, startY) {
             width: ww,
             height: wh,
         });
-        // 强制刷新窗口层级，触发 Windows DWM 重新计算 hit-test region
-        // 解决透明窗口高频位移后 hit-test 区域异常扩张的问题
-        miniAssistantWindow.moveTop();
     }, 33); // ~30fps，降低合成器压力，减少透明窗口拖影
     // 兜底：如果 dragEnd IPC 丢失（如渲染进程崩溃、事件未送达），
     // 超过最大拖拽时间后自动停止，避免窗口无限跟随鼠标
@@ -301,6 +298,12 @@ function handleMiniAssistantDragEnd() {
         dragTimeout = null;
     }
     snapMiniAssistantToEdge();
+    // 拖拽结束后做一次层级刷新，替代拖拽中每帧 moveTop
+    if (miniAssistantWindow && !miniAssistantWindow.isDestroyed()) {
+        miniAssistantWindow.moveTop();
+    }
+    // 拖拽结束时若助手面板可见，重新贴边
+    repositionAssistantNearMini();
 }
 /**
  * 迷你悬浮球边缘吸附
@@ -348,6 +351,44 @@ function snapMiniAssistantToEdge() {
     }
 }
 // ────────────────────────────────────────────
+// 助手面板跟随悬浮球定位
+// ────────────────────────────────────────────
+function getAssistantPositionNearMini() {
+    const defaultX = electron_1.screen.getPrimaryDisplay().workAreaSize.width - 400;
+    const defaultY = electron_1.screen.getPrimaryDisplay().workAreaSize.height - 560;
+    if (!miniAssistantWindow || miniAssistantWindow.isDestroyed()) {
+        return { x: defaultX, y: defaultY };
+    }
+    const [bx, by] = miniAssistantWindow.getPosition();
+    const [bw, bh] = miniAssistantWindow.getSize();
+    const { width: sw, height: sh } = electron_1.screen.getPrimaryDisplay().workAreaSize;
+    const panelW = 380;
+    const panelH = 520;
+    const gap = 8;
+    // 默认放右边
+    let x = bx + bw + gap;
+    // 右边超出则放左边
+    if (x + panelW > sw) {
+        x = bx - panelW - gap;
+    }
+    // 左边也不够就贴边
+    if (x < 0)
+        x = Math.max(0, sw - panelW);
+    // y 对齐悬浮球顶部，上下夹紧
+    let y = by;
+    if (y + panelH > sh)
+        y = sh - panelH;
+    if (y < 0)
+        y = 0;
+    return { x: Math.round(x), y: Math.round(y) };
+}
+function repositionAssistantNearMini() {
+    if (assistantWindow && !assistantWindow.isDestroyed()) {
+        const { x, y } = getAssistantPositionNearMini();
+        assistantWindow.setBounds({ ...assistantWindow.getBounds(), x, y });
+    }
+}
+// ────────────────────────────────────────────
 // AI助手独立窗口（面板）
 // ────────────────────────────────────────────
 function showMainWindowAndRequireLogin() {
@@ -369,18 +410,19 @@ function createAssistantWindow() {
         return null;
     }
     if (assistantWindow) {
+        repositionAssistantNearMini();
         assistantWindow.show();
         assistantWindow.focus();
         return assistantWindow;
     }
-    const { width: sw, height: sh } = electron_1.screen.getPrimaryDisplay().workAreaSize;
+    const { x, y } = getAssistantPositionNearMini();
     assistantWindow = new electron_1.BrowserWindow({
         width: 380,
         height: 520,
         minWidth: 320,
         minHeight: 480,
-        x: sw - 400,
-        y: sh - 560,
+        x,
+        y,
         title: '快捷助手',
         icon: path.join(__dirname, '../public/vite.svg'),
         webPreferences: {
@@ -431,6 +473,7 @@ function toggleAssistantWindow() {
     }
     else {
         createAssistantWindow();
+        repositionAssistantNearMini();
     }
 }
 // ────────────────────────────────────────────
@@ -580,6 +623,7 @@ function setupIPC() {
     // 显示AI助手窗口
     electron_1.ipcMain.handle('assistant:show', async () => {
         const win = createAssistantWindow();
+        repositionAssistantNearMini();
         return win?.isVisible() ?? false;
     });
     // 隐藏AI助手窗口

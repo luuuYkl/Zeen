@@ -125,7 +125,7 @@ defineExpose({
   height: 32px;
   border: none;
   background: var(--bg-card-hover);
-  color: var(--text-secondary);
+  color: var(--text-main);
   border-radius: 50%;
   cursor: pointer;
   flex-shrink: 0;
@@ -134,6 +134,11 @@ defineExpose({
     background-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard),
     box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.page__back-btn :deep(svg) {
+  color: currentColor;
+  opacity: 1;
 }
 
 .page__back-btn:hover {
