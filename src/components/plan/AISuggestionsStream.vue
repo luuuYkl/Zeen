@@ -476,13 +476,6 @@ onMounted(() => {
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .modules-container {
   display: flex;
   flex-direction: column;

@@ -319,17 +319,6 @@ onMounted(() => {
   font-weight: 600;
   color: var(--text-secondary);
 }
-
-.expand-icon {
-  font-size: 10px;
-  color: var(--text-muted);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.expand-icon.expanded {
-  transform: rotate(180deg);
-}
-
 /* ========== 重新生成按钮 ========== */
 .regenerate-btn {
   display: inline-flex;

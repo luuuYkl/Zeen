@@ -10,6 +10,8 @@ import type {
 
 export const useScheduleStore = defineStore("schedules", () => {
   const schedules = ref<ScheduleItem[]>([]);
+  const schedulesByDate = ref<Record<string, ScheduleItem[]>>({});
+  const rangeLoaded = ref(false);
   const loading = ref(false);
   const error = ref<string | null>(null);
 
@@ -32,6 +34,32 @@ export const useScheduleStore = defineStore("schedules", () => {
     } finally {
       loading.value = false;
     }
+  }
+
+  async function loadRange(startDate: string, endDate: string) {
+    loading.value = true;
+    error.value = null;
+    try {
+      const userId = await getUserId();
+      if (userId) {
+        const items = await scheduleAPI.getByDateRange(userId, startDate, endDate) as ScheduleItem[];
+        const map: Record<string, ScheduleItem[]> = {};
+        for (const item of items) {
+          if (!map[item.date]) map[item.date] = [];
+          map[item.date].push(item);
+        }
+        schedulesByDate.value = map;
+        rangeLoaded.value = true;
+      }
+    } catch (e: any) {
+      error.value = e.message || "加载失败";
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  function getByDate(dateStr: string): ScheduleItem[] {
+    return schedulesByDate.value[dateStr] || [];
   }
 
   async function create(payload: CreateSchedulePayload) {
@@ -62,9 +90,13 @@ export const useScheduleStore = defineStore("schedules", () => {
 
   return {
     schedules,
+    schedulesByDate,
+    rangeLoaded,
     loading,
     error,
     load,
+    loadRange,
+    getByDate,
     create,
     update,
     remove,

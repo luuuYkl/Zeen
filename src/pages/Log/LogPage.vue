@@ -17,39 +17,31 @@
         <!-- 第一部分：今日概览 -->
         <section class="today-overview">
           <div class="overview-cards">
-            <!-- 效率评分 -->
-            <div class="overview-card efficiency">
-              <div class="card-icon">⚡</div>
-              <div class="card-content">
-                <span class="card-value">{{ todayStats.efficiencyScore }}</span>
-                <span class="card-label">效率评分</span>
-              </div>
-            </div>
-            
-            <!-- 完成任务 -->
-            <div class="overview-card tasks">
-              <div class="card-icon">✅</div>
-              <div class="card-content">
-                <span class="card-value">{{ todayStats.completedTasks }}/{{ todayStats.totalTasks }}</span>
-                <span class="card-label">完成任务</span>
-              </div>
-            </div>
-            
-            <!-- 拖延风险 -->
-            <div class="overview-card risk" :class="todayStats.procrastinationRisk">
-              <div class="card-icon">⚠️</div>
-              <div class="card-content">
-                <span class="card-value">{{ todayStats.procrastinationRiskLabel }}</span>
-                <span class="card-label">拖延风险</span>
-              </div>
-            </div>
-            
-            <!-- AI建议 -->
-            <div class="overview-card suggestions">
-              <div class="card-icon">💡</div>
-              <div class="card-content">
-                <span class="card-value">{{ aiSuggestionsCount }}</span>
-                <span class="card-label">AI建议</span>
+            <div class="overview-card--primary">
+              <div class="card-row">
+                <span class="card-metric">
+                  <span class="card-metric__icon">✅</span>
+                  <span class="card-metric__value">{{ todayStats.completedTasks }}/{{ todayStats.totalTasks }}</span>
+                  <span class="card-metric__label">完成任务</span>
+                </span>
+                <span class="card-divider"></span>
+                <span class="card-metric">
+                  <span class="card-metric__icon">⚡</span>
+                  <span class="card-metric__value">{{ todayStats.efficiencyScore }}%</span>
+                  <span class="card-metric__label">效率评分</span>
+                </span>
+                <span class="card-divider"></span>
+                <span class="card-metric">
+                  <span class="card-metric__icon">⚠️</span>
+                  <span class="card-metric__value" :class="'risk-' + todayStats.procrastinationRisk">{{ todayStats.procrastinationRiskLabel }}</span>
+                  <span class="card-metric__label">拖延风险</span>
+                </span>
+                <span class="card-divider"></span>
+                <span class="card-metric">
+                  <span class="card-metric__icon">💡</span>
+                  <span class="card-metric__value">{{ aiSuggestionsCount }}</span>
+                  <span class="card-metric__label">AI建议</span>
+                </span>
               </div>
             </div>
           </div>
@@ -1243,12 +1235,7 @@ onMounted(async () => {
 <style scoped>
 /* ============ 页面布局 ============ */
 .page-wrapper {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
   max-width: 1250px;
-  margin: 0 auto;
 }
 
 .log-content {
@@ -1264,65 +1251,62 @@ onMounted(async () => {
 }
 
 .overview-cards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
 }
 
-.overview-card {
+.overview-card--primary {
   background: var(--bg-card);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5) var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  transition: all var(--dur-fast) var(--ease-standard);
-  position: relative;
+  justify-content: space-around;
+  gap: var(--space-2);
 }
 
-.overview-card:hover {
-  border-color: var(--ai-main);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
-}
-
-.card-icon {
-  font-size: 28px;
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--bg-elevated), var(--bg-card-hover));
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.card-content {
-  flex: 1;
+.card-metric {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
+  text-align: center;
 }
 
-.card-value {
-  font-size: 24px;
+.card-metric__icon {
+  font-size: 18px;
+}
+
+.card-metric__value {
+  font-size: 22px;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.2;
 }
 
-.card-label {
-  font-size: 13px;
+.card-metric__label {
+  font-size: 12px;
   color: var(--text-muted);
   font-weight: 500;
 }
 
+.card-divider {
+  width: 1px;
+  height: 40px;
+  background: var(--border-subtle);
+}
+
+.card-metric__value.risk-high { color: var(--error); }
+.card-metric__value.risk-medium { color: var(--warning); }
+.card-metric__value.risk-low { color: var(--success); }
+
 /* 拖延风险卡片状态 */
-.overview-card.risk.low .card-value { color: var(--success); }
-.overview-card.risk.medium .card-value { color: var(--warning); }
-.overview-card.risk.high .card-value { color: var(--error); }
 
 /* ============ 通用 Section 样式 ============ */
 .section-header {
@@ -1439,17 +1423,6 @@ onMounted(async () => {
 .summary-value.low { color: var(--success); }
 .summary-value.medium { color: var(--warning); }
 .summary-value.high { color: var(--error); }
-
-.expand-icon {
-  font-size: 10px;
-  color: var(--text-muted);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.expand-icon.expanded {
-  transform: rotate(180deg);
-}
-
 /* ============ 第二部分：日志记录区域 ============ */
 .log-records-section {
   background: var(--bg-card);
@@ -2002,16 +1975,10 @@ onMounted(async () => {
 .animate-spin {
   animation: spin 1s linear infinite;
 }
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
 /* ============ 响应式 ============ */
 @media (max-width: 1024px) {
-  .overview-cards {
-    grid-template-columns: repeat(2, 1fr);
+  .overview-card--primary {
+    padding: var(--space-4);
   }
 }
 
@@ -2020,24 +1987,23 @@ onMounted(async () => {
     padding: var(--space-3);
   }
 
-  .overview-cards {
-    grid-template-columns: repeat(2, 1fr);
+  .card-row {
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
   
-  .overview-card {
-    padding: var(--space-2) var(--space-3);
+  .card-divider {
+    display: none;
   }
   
-  .card-icon {
-    font-size: 20px;
-    width: 36px;
-    height: 36px;
-  }
-  
-  .card-value {
+  .card-metric__value {
     font-size: 18px;
   }
+  
+  .card-metric__label {
+    font-size: 11px;
+  }
+  
   
   .section-summary {
     display: none;

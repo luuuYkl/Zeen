@@ -178,7 +178,11 @@ export const useFocusStore = defineStore("focus", () => {
         const matched = taskStore.tasks.find((t) => t.title === state.taskTitle);
         if (matched) selectedTaskId.value = matched.id;
       }
-      startTickInterval();
+    } else {
+      clearTickInterval();
+      currentPhase.value = "idle";
+      timeRemaining.value = 0;
+      isPaused.value = false;
     }
   }
 
@@ -279,13 +283,20 @@ export const useFocusStore = defineStore("focus", () => {
   }
 
   function clearSyncState() {
+    const idleState: FocusSyncState = {
+      phase: "idle",
+      timeRemaining: 0,
+      isPaused: false,
+      taskTitle: "",
+      plannedDuration: 0,
+      updatedAt: Date.now(),
+    };
     try {
       const uid = currentUserId.value;
       if (uid) {
-        localStorage.removeItem(getSyncKey(uid));
+        localStorage.setItem(getSyncKey(uid), JSON.stringify(idleState));
       }
-      // 同时清理旧版 key
-      localStorage.removeItem(LEGACY_SYNC_KEY);
+      localStorage.setItem(LEGACY_SYNC_KEY, JSON.stringify(idleState));
     } catch {
       // ignore
     }
@@ -430,15 +441,15 @@ export const useFocusStore = defineStore("focus", () => {
   );
 
   const totalCycles = computed(() =>
-    sessions.value.filter(
+    filteredSessions.value.filter(
       (s) => s.date === new Date().toISOString().slice(0, 10) && s.phase === "work"
     ).length
   );
 
   const todayFocusTime = computed(() => {
     const today = new Date().toISOString().slice(0, 10);
-    return sessions.value
-      .filter((s) => s.date === today && s.phase === "work")
+    return filteredSessions.value
+      .filter((s) => s.date === today && s.phase === "work" && s.duration > 0)
       .reduce((sum, s) => sum + s.duration, 0);
   });
 

@@ -969,27 +969,29 @@ onUnmounted(() => {
 
 .tag-option {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-main);
-  background: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  background: var(--glass-bg);
   color: var(--text-secondary);
   border-radius: var(--radius-full);
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all var(--dur-fast) var(--ease-standard);
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
 .tag-option:hover {
-  background: var(--bg-card-hover);
+  background: var(--bg-elevated);
   color: var(--text-main);
+  border-color: var(--border-emphasis);
 }
 
 .tag-option.active {
-  background: var(--ai-main);
-  color: white;
-  border-color: var(--ai-main);
+  background: var(--ai-bg);
+  color: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+  font-weight: 500;
 }
 
 /* AI 优化区域 */
@@ -1041,23 +1043,26 @@ onUnmounted(() => {
 }
 
 .btn.primary {
-  background: var(--ai-main);
-  color: white;
+  background: var(--color-brand-500);
+  color: #fff;
+  box-shadow: var(--shadow-xs);
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: var(--ai-main-dark);
+  background: var(--color-brand-600);
   transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn.secondary {
-  background: var(--bg-card);
-  color: var(--text-main);
-  border: 1px solid var(--border-main);
+  background: var(--glass-bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
 }
 
 .btn.secondary:hover:not(:disabled) {
-  background: var(--bg-card-hover);
+  background: var(--bg-elevated);
+  color: var(--text-main);
 }
 
 /* 右侧预览区域 - sticky 粘滞，内部子元素独立滚动 */
@@ -1077,7 +1082,7 @@ onUnmounted(() => {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   flex: 1;
   min-height: 200px;
   overflow-y: auto;
@@ -1318,14 +1323,14 @@ onUnmounted(() => {
 }
 
 .ai-result-divider {
-  color: var(--border-main, #e5e7eb);
+  color: var(--border-main, var(--border-subtle));
 }
 
 .ai-result-clear {
   margin-left: auto;
   background: none;
   border: none;
-  color: var(--error, #ef4444);
+  color: var(--error, var(--color-error));
   font-size: 13px;
   cursor: pointer;
   padding: 2px 8px;
@@ -1343,7 +1348,7 @@ onUnmounted(() => {
   border-radius: var(--radius-lg);
   padding: var(--space-8, 32px) var(--space-6, 24px);
   box-shadow: var(--shadow-sm);
-  border: 2px dashed var(--border-main, #e5e7eb);
+  border: 2px dashed var(--border-main, var(--border-subtle));
   overflow-y: auto;
 }
 
@@ -1378,7 +1383,7 @@ onUnmounted(() => {
   gap: var(--space-3, 12px);
   width: 100%;
   padding: var(--space-4, 16px);
-  background: var(--bg-main, #f9fafb);
+  background: var(--bg-main, var(--color-bg-page));
   border-radius: var(--radius-md, 8px);
   margin-top: var(--space-2, 8px);
 }
@@ -1393,7 +1398,7 @@ onUnmounted(() => {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--ai-main, #2563EB);
+  background: var(--ai-main, var(--color-brand-500));
   color: white;
   font-size: 13px;
   font-weight: 700;

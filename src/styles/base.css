@@ -17,7 +17,7 @@
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: var(--line-height-base);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-normal);
   letter-spacing: 0.2px;
 
   /* Raycast: OpenType features for Inter */

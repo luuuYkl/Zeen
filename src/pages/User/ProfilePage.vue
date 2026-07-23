@@ -814,12 +814,7 @@ onMounted(async () => {
 <style scoped>
 /* 主容器 */
 .page-wrapper {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
   max-width: 1450px;
-  margin: 0 auto;
 }
 
 .profile-container {
@@ -854,13 +849,6 @@ onMounted(async () => {
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .loading-text {
   font-size: 14px;
   color: var(--text-secondary);
@@ -868,16 +856,15 @@ onMounted(async () => {
 
 /* 1. 用户信息卡片 */
 .user-profile-card {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
-  transition: all 0.2s ease;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  border: none;
 }
 
 .user-profile-card:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+  box-shadow: none;
+  transform: none;
 }
 
 .user-main-info {

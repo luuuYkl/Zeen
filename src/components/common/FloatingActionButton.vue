@@ -226,8 +226,8 @@ onUnmounted(() => {
   border: 1px solid var(--border-glass, rgba(255, 255, 255, 0.15));
   min-width: 120px;
   z-index: var(--z-base);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-blur-medium));
+  -webkit-backdrop-filter: blur(var(--glass-blur-medium));
 }
 
 .fab-menu-item {

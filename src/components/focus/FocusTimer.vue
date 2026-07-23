@@ -299,7 +299,7 @@ function togglePause() {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-blur-medium));
   background: var(--focus-button-bg);
   user-select: none;
   -webkit-tap-highlight-color: transparent;

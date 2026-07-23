@@ -651,9 +651,10 @@ onMounted(async () => {
 
 /* ========== 操作卡片 ========== */
 .actions-card {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
 }
 
 .main-actions {
@@ -760,13 +761,6 @@ onMounted(async () => {
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* ========== 响应式 ========== */
 @media (max-width: 768px) {
   .task-detail-container {

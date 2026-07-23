@@ -206,17 +206,6 @@ watch(() => props.group.expanded, () => {
   font-size: 12px;
   color: var(--text-muted) !important;
 }
-
-.expand-icon {
-  font-size: 10px;
-  color: var(--text-muted);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.expand-icon.expanded {
-  transform: rotate(180deg);
-}
-
 /* ========== 日志列表 ========== */
 .group-logs {
   display: flex;

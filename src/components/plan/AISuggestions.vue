@@ -224,13 +224,6 @@ function handleAddTask(task: AIRecommendedTask) {
   animation: spin 1s linear infinite;
   margin: 0 auto 1rem;
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .suggestions-list {
   display: flex;
   flex-direction: column;
@@ -243,7 +236,7 @@ function handleAddTask(task: AIRecommendedTask) {
   padding: 0.75rem;
   background: rgba(255, 255, 255, 0.15);
   border-radius: 8px;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-blur-medium));
 }
 
 .suggestion-item.type-warning {

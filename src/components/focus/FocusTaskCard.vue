@@ -347,7 +347,7 @@ function getTaskIcon(event: TimelineEvent): string {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-blur-medium));
 }
 
 .no-task-actions .action-btn:hover {

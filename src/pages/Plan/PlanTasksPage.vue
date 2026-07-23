@@ -3,7 +3,7 @@
     <!-- Workspace Header -->
     <header class="workspace-header">
       <div class="plan-meta">
-        <span class="plan-badge">学习计划</span>
+        <span class="plan-badge">{{ planCategory }}</span>
         <h1 class="plan-title">{{ currentPlan?.title || "任务管理" }}</h1>
         <p v-if="currentPlan?.description" class="plan-desc">{{ currentPlan.description }}</p>
         <div class="plan-meta-footer">
@@ -52,10 +52,6 @@
 
     <!-- TODAY Hero -->
     <section class="today-section">
-      <div class="hero-glow">
-        <div class="hero-glow-orb orb-1"></div>
-        <div class="hero-glow-orb orb-2"></div>
-      </div>
       <div class="hero-content">
         <h2 class="section-title">
           Today
@@ -305,9 +301,9 @@ const editForm = reactive({
 });
 
 const priorityOptions = [
-  { value: "high" as const, label: "高", color: "#D9903D" },
-  { value: "medium" as const, label: "中", color: "#5E8CE6" },
-  { value: "low" as const, label: "低", color: "#9E9BA8" },
+  { value: "high" as const, label: "高", color: "var(--color-warning)" },
+  { value: "medium" as const, label: "中", color: "var(--color-brand-500)" },
+  { value: "low" as const, label: "低", color: "var(--color-disabled-text)" },
 ];
 
 const tagPresets = ["工作", "学习", "运动", "生活", "其他"];
@@ -315,6 +311,17 @@ const tagPresets = ["工作", "学习", "运动", "生活", "其他"];
 const currentPlan = computed(() => planStore.plans.find((p: any) => p.id === planId));
 const planStartDate = computed(() => currentPlan.value?.start_date || "");
 const planEndDate = computed(() => currentPlan.value?.end_date || "");
+
+const TAG_LABELS: Record<string, string> = {
+  work: "工作", study: "学习", personal: "个人", health: "健康", finance: "财务", creative: "创意",
+};
+const planCategory = computed(() => {
+  const tags: string[] = currentPlan.value?.tags || [];
+  if (Array.isArray(tags) && tags.length > 0) {
+    return TAG_LABELS[tags[0]] || tags[0];
+  }
+  return "计划";
+});
 
 const OVERDUE_HERO_LIMIT = 2;
 const showAllOverdueInHero = ref(false);
@@ -575,32 +582,7 @@ onMounted(async () => {
    Inspired by Things3 · Linear · Apple
    ═══════════════════════════════════════════ */
 
-/* ===== Design Tokens ===== */
-:root {
-  --surface-0: #F5F3EF;
-  --surface-1: #EDEAE4;
-  --surface-2: rgba(255, 255, 255, 0.55);
-  --surface-3: rgba(255, 255, 255, 0.80);
-  --text-primary: #1A1A2E;
-  --text-secondary: #6B6B7B;
-  --text-tertiary: #A0A0B0;
-  --text-muted: #B8B8C4;
-  --accent: #5B7FE6;
-  --accent-soft: rgba(91, 127, 230, 0.08);
-  --accent-hover: #4A6DD4;
-  --success: #4CAF7A;
-  --success-soft: rgba(76, 175, 122, 0.10);
-  --warning: #D9903D;
-  --error: #C95A64;
-  --shadow-xs: 0 0.5px 1.5px rgba(0,0,0,0.03), 0 1px 3px rgba(0,0,0,0.02);
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.03);
-  --shadow-lg: 0 8px 24px rgba(0,0,0,0.06), 0 2px 6px rgba(0,0,0,0.03);
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
-}
+/* ===== Design Tokens — 全部映射到全局 tokens ===== */
 
 /* ===== Root Layout ===== */
 .plan-flow-page {
@@ -611,7 +593,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: 48px;
   min-height: 100vh;
-  background: linear-gradient(180deg, #F5F3EF 0%, #EDEAE4 40%, #E8E5DE 100%);
+  background: #F5F3EF;
 }
 
 /* ===== Workspace Header ===== */
@@ -630,18 +612,18 @@ onMounted(async () => {
 .plan-badge {
   align-self: flex-start;
   font-size: 11px;
-  font-weight: 650;
-  color: var(--accent);
+  font-weight: 600;
+  color: var(--color-brand-500);
   text-transform: uppercase;
   letter-spacing: 1.2px;
-  background: var(--accent-soft);
+  background: var(--ai-bg);
   padding: 5px 14px;
   border-radius: 999px;
 }
 .plan-title {
   font-size: 28px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.6px;
   line-height: 1.15;
@@ -680,7 +662,7 @@ onMounted(async () => {
   border-radius: 8px;
   border: 1px solid rgba(91, 127, 230, 0.18);
   background: rgba(91, 127, 230, 0.06);
-  color: var(--accent);
+  color: var(--color-brand-500);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -715,10 +697,10 @@ onMounted(async () => {
 }
 .mini-progress-fill {
   fill: none;
-  stroke: var(--accent, #4f46e5);
-  stroke-width: 4;
+  stroke: var(--color-brand-500);
+  stroke-width: 3;
   stroke-linecap: round;
-  transition: stroke-dasharray 1s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: stroke-dasharray 1s var(--ease-spring-gentle);
 }
 .mini-progress-text {
   position: absolute;
@@ -728,7 +710,7 @@ onMounted(async () => {
   justify-content: center;
   font-size: 13px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   letter-spacing: -0.3px;
 }
 
@@ -742,18 +724,9 @@ onMounted(async () => {
 }
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent, #4f46e5), #60a5fa);
+  background: var(--color-brand-500);
   border-radius: 999px;
-  transition: width 0.8s cubic-bezier(0.25, 0.1, 0.25, 1);
-  position: relative;
-}
-.progress-fill::after {
-  content: "";
-  position: absolute;
-  top: 0; right: 0; bottom: 0;
-  width: 20px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18));
-  border-radius: 0 999px 999px 0;
+  transition: width 0.8s var(--ease-spring-gentle);
 }
 .progress-caption {
   display: flex;
@@ -762,20 +735,16 @@ onMounted(async () => {
   margin-top: 10px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
 }
 
 /* ===== Section Title ===== */
 .section-title {
-  font-size: 72px;
-  font-weight: 800;
-  background: linear-gradient(135deg, #1f2937 0%, #374151 45%, #4f46e5 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  color: var(--text-primary);
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--color-text-primary);
   margin: 0;
-  letter-spacing: -2.5px;
+  letter-spacing: -1.5px;
   line-height: 1;
 }
 .section-title-count {
@@ -790,7 +759,7 @@ onMounted(async () => {
 .section-subtitle {
   font-size: 16px;
   font-weight: 600;
-  color: #4b5563;
+  color: var(--color-text-secondary);
   margin: 10px 0 0 0;
   letter-spacing: 0.3px;
 }
@@ -800,42 +769,13 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   position: relative;
-  padding: 48px 32px 40px;
+  padding: 32px 24px 32px;
   margin: 0 -32px;
-  border-radius: 32px;
+  border-radius: 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
   overflow: visible;
-}
-.hero-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 0;
-}
-.hero-glow-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  opacity: 0.35;
-}
-.hero-glow-orb.orb-1 {
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, rgba(91, 127, 230, 0.20), transparent 70%);
-  top: -120px;
-  right: -80px;
-}
-.hero-glow-orb.orb-2 {
-  width: 300px;
-  height: 300px;
-  background: radial-gradient(circle, rgba(76, 175, 122, 0.12), transparent 70%);
-  bottom: -60px;
-  left: -40px;
-}
-.hero-content {
-  position: relative;
-  z-index: 1;
-  margin-bottom: 32px;
 }
 
 /* Task Cards (Interactive Productivity Objects) */
@@ -847,40 +787,36 @@ onMounted(async () => {
 .today-card {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 22px 28px;
-  border-radius: 18px;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 14px;
   position: relative;
-  background: rgba(255, 255, 255, 0.50);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.03), 0 12px 40px rgba(0,0,0,0.02);
-  border: 1px solid rgba(255,255,255,0.65);
-  transition: transform 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
-              box-shadow 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
-              background-color 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
-              opacity 180ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  background: #FAFAF8;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+  transition: transform 180ms var(--ease-spring-smooth),
+              box-shadow 180ms var(--ease-spring-smooth),
+              background-color 180ms var(--ease-spring-smooth);
   cursor: default;
 }
 .today-card:hover {
-  background: rgba(255, 255, 255, 0.78);
-  transform: translateY(-5px);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.06), 0 12px 40px rgba(0,0,0,0.05), 0 24px 64px rgba(91, 127, 230, 0.06);
-  border-color: rgba(255,255,255,0.9);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--border-main);
 }
 .today-card:focus-within {
   outline: none;
   box-shadow: 0 0 0 3px rgba(91, 127, 230, 0.10), 0 8px 24px rgba(0,0,0,0.06);
 }
 .today-card.completed {
-  opacity: 0.65;
-  transform: scale(0.985);
-  background: rgba(255, 255, 255, 0.38);
-  box-shadow: 0 0.5px 2px rgba(0,0,0,0.02);
+  opacity: 0.55;
+  background: var(--bg-card);
+  box-shadow: none;
 }
 .today-card.completed:hover {
-  opacity: 0.75;
-  transform: scale(0.99);
+  opacity: 0.7;
+  transform: none;
+  box-shadow: none;
 }
 .today-card.completed .today-card-title {
   text-decoration: line-through;
@@ -958,13 +894,13 @@ onMounted(async () => {
   height: 12px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--accent);
+  background: var(--color-brand-500);
   box-shadow: 0 0 0 4px rgba(91, 127, 230, 0.08);
   transition: opacity 0.18s;
 }
 .today-card.priority-high .today-priority-dot { background: var(--warning); box-shadow: 0 0 0 3px rgba(217, 144, 61, 0.08); }
-.today-card.priority-medium .today-priority-dot { background: var(--accent); box-shadow: 0 0 0 3px rgba(91, 127, 230, 0.08); }
-.today-card.priority-low .today-priority-dot { background: var(--text-tertiary); box-shadow: 0 0 0 3px rgba(160, 160, 176, 0.08); }
+.today-card.priority-medium .today-priority-dot { background: var(--color-brand-500); box-shadow: 0 0 0 3px rgba(91, 127, 230, 0.08); }
+.today-card.priority-low .today-priority-dot { background: var(--text-muted); box-shadow: 0 0 0 3px rgba(160, 160, 176, 0.08); }
 
 /* Card Body */
 .today-card-body {
@@ -977,7 +913,7 @@ onMounted(async () => {
 .today-card-title {
   font-size: 17px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   line-height: 1.45;
   word-break: break-word;
   margin: 0;
@@ -986,7 +922,7 @@ onMounted(async () => {
 }
 .today-card-subtitle {
   font-size: 14px;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
   line-height: 1.5;
   margin: 0;
   font-weight: 400;
@@ -1011,7 +947,7 @@ onMounted(async () => {
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1034,7 +970,7 @@ onMounted(async () => {
 .subgroup-label {
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.9px;
   padding: 20px 16px 8px;
@@ -1067,7 +1003,7 @@ onMounted(async () => {
 }
 .today-empty span {
   font-size: 13px;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
 }
 
 /* ===== Quick Add ===== */
@@ -1075,50 +1011,47 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 0;
-  background: linear-gradient(180deg, rgba(255,255,255,0.60) 0%, rgba(255,255,255,0.50) 100%);
-  border: 1px solid rgba(255,255,255,0.48);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-  border-radius: 16px;
+  background: var(--glass-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
   overflow: hidden;
 }
 .quick-add-bar {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.56);
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
-  border-radius: 16px;
+  background: var(--glass-bg);
+  border-radius: 14px;
   padding: 10px 14px;
-  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
-  box-shadow: var(--shadow-xs);
-  border: 1px solid rgba(255,255,255,0.52);
+  transition: all var(--dur-fast) var(--ease-standard);
+  border: 1px solid var(--border-subtle);
 }
 .quick-add-bar:focus-within {
-  background: var(--surface-3);
+  background: var(--glass-bg);
   box-shadow: var(--shadow-md);
   border-color: rgba(91, 127, 230, 0.15);
 }
 .quick-add-btn {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  border: 1px solid rgba(255,255,255,0.50);
-  background: rgba(255,255,255,0.36);
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--glass-bg);
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.2s;
+  transition: all var(--dur-fast);
 }
 .quick-add-btn svg {
   stroke: currentColor;
 }
 .quick-add-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: scale(1.05);
+  background: var(--ai-bg);
+  color: var(--color-brand-500);
+  border-color: var(--color-brand-500);
 }
 .quick-add-btn:disabled {
   opacity: 0.4;
@@ -1129,7 +1062,7 @@ onMounted(async () => {
   background: rgba(255,255,255,0.42);
   border: 1px solid rgba(17, 24, 39, 0.08);
   font-size: 15px;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   outline: none;
   min-width: 0;
   padding: 0;
@@ -1147,7 +1080,7 @@ onMounted(async () => {
   height: 30px;
   border-radius: 9px;
   border: none;
-  background: linear-gradient(135deg, #5b7fe6 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, var(--color-brand-500) 0%, var(--color-brand-600) 100%);
   box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
   color: white;
   font-size: 12px;
@@ -1173,7 +1106,7 @@ onMounted(async () => {
   border-radius: 9px;
   border: 1px solid rgba(255,255,255,0.50);
   background: rgba(255,255,255,0.36);
-  color: var(--text-tertiary);
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1184,12 +1117,12 @@ onMounted(async () => {
 .quick-expand-btn:hover {
   border-color: rgba(91, 127, 230, 0.2);
   color: var(--text-secondary);
-  background: var(--accent-soft);
+  background: var(--ai-bg);
 }
 .quick-expand-btn.active {
-  background: var(--accent-soft);
+  background: var(--ai-bg);
   border-color: rgba(91, 127, 230, 0.15);
-  color: var(--accent);
+  color: var(--color-brand-500);
 }
 .quick-expand-btn svg {
   transition: transform 0.25s;
@@ -1201,7 +1134,7 @@ onMounted(async () => {
 
 /* Advanced Panel */
 .advanced-panel {
-  background: var(--surface-2);
+  background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.3);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   border-radius: 0 0 16px 16px;
@@ -1221,7 +1154,7 @@ onMounted(async () => {
 .advanced-label {
   font-size: 12px;
   font-weight: 550;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
   min-width: 48px;
   flex-shrink: 0;
 }
@@ -1237,7 +1170,7 @@ onMounted(async () => {
   border: 1px solid rgba(0,0,0,0.06);
   border-radius: 8px;
   background: rgba(255,255,255,0.4);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   font-size: 13px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -1281,9 +1214,9 @@ onMounted(async () => {
 }
 .priority-pill.active,
 .tag-pill.active {
-  background: var(--accent-soft);
+  background: var(--ai-bg);
   border-color: rgba(91, 127, 230, 0.18);
-  color: var(--accent);
+  color: var(--color-brand-500);
 }
 .priority-dot {
   width: 7px;
@@ -1305,7 +1238,7 @@ onMounted(async () => {
   border: 1px solid rgba(0,0,0,0.08);
   border-radius: 10px;
   background: rgba(255,255,255,0.6);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   font-size: 15px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -1329,11 +1262,11 @@ onMounted(async () => {
   transition: all 0.2s;
 }
 .edit-btn.save {
-  background: var(--accent);
+  background: var(--color-brand-500);
   color: white;
 }
 .edit-btn.save:hover {
-  background: var(--accent-hover);
+  background: var(--color-brand-600);
 }
 .edit-btn.cancel {
   background: rgba(0,0,0,0.04);
@@ -1353,6 +1286,10 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: var(--space-4);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
 }
 .stream-header {
   display: flex;
@@ -1363,11 +1300,9 @@ onMounted(async () => {
 }
 .stream-title {
   font-size: 13px;
-  font-weight: 700;
-  color: rgba(55, 65, 81, 0.88);
+  font-weight: 500;
+  color: var(--text-secondary);
   margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
 }
 .stream-subtitle {
   font-size: 12px;
@@ -1385,19 +1320,15 @@ onMounted(async () => {
   gap: 12px;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(17, 24, 39, 0.06);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+  background: #FAFAF8;
+  transition: background var(--dur-fast) ease;
   cursor: default;
 }
 .stream-task:hover {
-  background: rgba(255, 255, 255, 0.86);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10);
+  background: var(--bg-elevated);
 }
 .stream-task.completed {
-  background: rgba(248, 250, 252, 0.72);
+  opacity: 0.5;
 }
 .stream-task.completed .stream-task-title {
   text-decoration: line-through;
@@ -1412,7 +1343,7 @@ onMounted(async () => {
 }
 .stream-task-dot.done { background: var(--success); }
 .stream-task-dot.partial { background: linear-gradient(135deg, var(--success), var(--warning)); }
-.stream-task-dot.pending { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18); }
+.stream-task-dot.pending { background: var(--color-warning); box-shadow: 0 0 0 3px var(--color-warning-bg); }
 .stream-task-content {
   flex: 1;
   min-width: 0;
@@ -1423,7 +1354,7 @@ onMounted(async () => {
 .stream-task-title {
   font-size: 14px;
   font-weight: 450;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

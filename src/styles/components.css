@@ -24,7 +24,6 @@
 }
 
 .card:hover {
-  background: var(--bg-card-hover);
   border-color: var(--border-main);
   transform: translateY(-3px);
   box-shadow: var(--shadow-float);
@@ -509,4 +508,48 @@ textarea:read-only {
   position: sticky;
   top: calc(var(--header-height) + var(--space-4));
   align-self: start;
+}
+
+/* ========================================
+   共享动画关键帧 (Shared Keyframes)
+   避免各组件重复定义
+   ======================================== */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
+   共享工具类 (Shared Utility Classes)
+   避免各组件重复定义
+   ======================================== */
+
+/* 展开/折叠图标 */
+.expand-icon {
+  font-size: 10px;
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+
+.expand-icon.expanded {
+  transform: rotate(180deg);
+}
+
+/* 页面容器包装器 - 各页面可通过 style 或 scoped 样式覆盖 max-width */
+.page-wrapper {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  margin: 0 auto;
 }

@@ -28,9 +28,9 @@ defineEmits<{
 
 // 类型映射：自定义 variant/type -> Arco type
 const arcoType = computed(() => {
-  // 优先使用 variant
   const v = props.variant || props.type;
-  if (v === "secondary" || v === "outline" || v === "ghost") return "outline";
+  if (v === "ghost") return "text";
+  if (v === "secondary" || v === "outline") return "outline";
   return "primary";
 });
 

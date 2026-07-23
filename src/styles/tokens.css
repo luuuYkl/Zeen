@@ -64,16 +64,16 @@
   --footer-height: 64px;
   --bottom-nav-height: 64px;
   
-  /* 📏 间距系统 — airy & calm（中大幅间距上调 ~25%） */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 20px;
-  --space-5: 24px;
-  --space-6: 28px;
-  --space-8: 36px;
-  --space-10: 48px;
-  --space-12: 56px;
+   /* 📏 间距系统 — airy & calm (8pt grid) */
+   --space-1: 4px;
+   --space-2: 8px;
+   --space-3: 12px;
+   --space-4: 16px;
+   --space-5: 20px;
+   --space-6: 24px;
+   --space-8: 32px;
+   --space-10: 40px;
+   --space-12: 48px;
   --spacing-section: 40px;
   --page-gap: 24px;   /* 页面级卡片/区块之间的呼吸间距 */
   
@@ -81,19 +81,18 @@
   --max-content-width: 1200px;
   
    /* 🔘 圆角系统 */
-   --radius-2xs: 6px;      /* 小组件内部元素、事件块、badge */
    --radius-xs: 4px;       /* 极小元素 */
-   --radius-sm: 8px;       /* 小型元素 */
+   --radius-sm: 8px;       /* 小型元素 (原 2xs 改名) */
    --radius-md: 12px;      /* 中等卡片 */
    --radius-lg: 16px;      /* 大卡片 */
    --radius-xl: 24px;      /* 模态/弹窗 */
    --radius-2xl: 32px;     /* 页面级容器 */
    --radius-full: 9999px;  /* 全圆 */
    
-   /* 🍎 macOS 按钮圆角 (12-16px) */
-   --radius-btn: 12px;       /* 标准按钮 */
-   --radius-btn-sm: 10px;    /* 小按钮 */
-   --radius-btn-lg: 14px;    /* 大按钮 */
+   /* 🍎 macOS 按钮圆角 */
+   --radius-btn: 10px;       /* 标准按钮 */
+   --radius-btn-sm: 8px;    /* 小按钮 */
+   --radius-btn-lg: 12px;    /* 大按钮 */
   
   
    /* 🎭 动效系统 — macOS spring 风格 */
@@ -111,6 +110,7 @@
 
    /* 动画时长 — 慢下来，smooth and slow */
    --dur-instant: 80ms;    /* 极微交互：hover 进入的颜色过渡 */
+   --dur-micro: 150ms;     /* 微交互：action fade、tooltip */
    --dur-fast: 200ms;      /* 微交互：icon hover、badge */
    --dur-normal: 350ms;    /* 标准过渡：卡片、按钮、导航 */
    --dur-slow: 500ms;      /* 页面过渡、模态、面板 */
@@ -152,40 +152,14 @@
    --glass-bg: rgba(250, 249, 247, 0.55);
    --glass-border: rgba(29, 27, 36, 0.05);
    --glass-blur: 12px;
+   --glass-blur-medium: 10px;
    --glass-saturate: 1.6;
   
-  /* 🍎 macOS 按钮专用阴影 — 立体投影 + 底部柔和扩散 */
-  --btn-shadow-primary: 0 1px 3px rgba(74, 122, 219, 0.3), 0 2px 8px rgba(74, 122, 219, 0.15);
-  --btn-shadow-primary-hover: 0 2px 6px rgba(74, 122, 219, 0.35), 0 4px 12px rgba(74, 122, 219, 0.2);
-  --btn-shadow-primary-active: 0 1px 2px rgba(74, 122, 219, 0.25), 0 1px 4px rgba(74, 122, 219, 0.1);
-  --btn-shadow-secondary: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
-  --btn-shadow-secondary-hover: 0 2px 4px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --btn-shadow-secondary-active: 0 0 1px rgba(0, 0, 0, 0.06);
-  
-  /* 🍎 macOS 按钮渐变 — soft gradient fill (top-lighter → bottom-slightly-darker) */
-  --btn-gradient-primary: linear-gradient(180deg, #6DA3EB 0%, #5B8DEF 45%, #4A7ADB 100%);
-  --btn-gradient-primary-hover: linear-gradient(180deg, #7FB2F0 0%, #6B9AF0 45%, #5A88E6 100%);
-  --btn-gradient-primary-active: linear-gradient(180deg, #4A7ADB 0%, #3E6CC7 45%, #3260B3 100%);
-  --btn-gradient-secondary: linear-gradient(180deg, #FAF9F7 0%, #F0EFF3 50%, #E8E7ED 100%);
-  --btn-gradient-secondary-hover: linear-gradient(180deg, #F5F4F7 0%, #EBEAF0 50%, #E3E2E8 100%);
-  --btn-gradient-secondary-active: linear-gradient(180deg, #E0DFE5 0%, #D8D7DD 50%, #D0CFD5 100%);
-  --btn-gradient-danger: linear-gradient(180deg, #E0646E 0%, #D4525D 45%, #C8404B 100%);
-  --btn-gradient-danger-hover: linear-gradient(180deg, #E87079 0%, #DC626C 45%, #D0505B 100%);
-  --btn-gradient-danger-active: linear-gradient(180deg, #C8404B 0%, #B83641 45%, #A82C37 100%);
-  --btn-gradient-tint: linear-gradient(180deg, #F0F5FD 0%, #E8EFFB 50%, #DFE8F9 100%);
-  --btn-gradient-tint-hover: linear-gradient(180deg, #E8EFFB 0%, #DFE8F9 50%, #D6E2F7 100%);
-  --btn-gradient-tint-active: linear-gradient(180deg, #D6E2F7 0%, #CBD9F3 50%, #C0D0EF 100%);
-  
-  /* 🍎 macOS 按钮内高光 — subtle inner highlight (顶部亮线) */
-  --btn-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --btn-highlight-hover: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  --btn-highlight-active: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --btn-inner-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.06);
-  --btn-inner-shadow-active: inset 0 1px 2px rgba(0, 0, 0, 0.1);
-  
-  /* 🍎 macOS 按钮光泽表面 — slightly glossy overlay via pseudo-element */
-  --btn-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, transparent 50%, rgba(0, 0, 0, 0.02) 100%);
-  --btn-gloss-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 50%, rgba(0, 0, 0, 0.03) 100%);
+  /* Button — quiet premium */
+  --btn-radius: var(--radius-md);
+  --btn-shadow-primary: 0 1px 2px rgba(74, 122, 219, 0.18);
+  --btn-shadow-primary-hover: 0 2px 6px rgba(74, 122, 219, 0.18);
+  --btn-shadow-primary-active: 0 1px 2px rgba(74, 122, 219, 0.14);
   
   /* 🎯 Z轴层级 */
   --z-base: 1;
@@ -221,14 +195,7 @@
   --color-brand-alpha-35: rgba(91, 139, 239, 0.35);  /* 禁用背景 */
   
   /* 禁用状态色 */
-  --color-disabled-surface: rgba(91, 139, 239, 0.35);  /* 禁用按钮背景 */
   --color-disabled-text: #9E9BA8;  /* 禁用文字 */
-  --color-disabled-border: transparent;  /* 禁用边框 */
-  
-  /* 白底悬浮色 */
-  --color-brand-hover-light-bg: #EEF3FC;  /* 白底悬浮背景 */
-  --color-brand-hover-light-text: #3A67C7;  /* 白底悬浮文字 */
-  --color-brand-hover-light-border: #CCDBF7;  /* 白底悬浮边框 */
   
   /* 🎨 Semantic 语义色 - 柔和粉彩（subtle pastel） */
   --color-success: #3DA579;
@@ -265,25 +232,25 @@
        rgba(91, 139, 239, 0.03) 0%,
        transparent 30%);
 
-   /* 事件类型色 */
-   --event-task-border: #2563EB;
-   --event-task-bg: rgba(37, 99, 235, 0.12);
-   --event-work: #4F46E5;
-   --event-work-bg: rgba(79, 70, 229, 0.12);
-   --event-study: #06B6D4;
-   --event-study-bg: rgba(6, 182, 212, 0.12);
-   --event-exercise: #EC4899;
-   --event-exercise-bg: rgba(236, 72, 153, 0.12);
-   --event-meeting: #F59E0B;
-   --event-meeting-bg: rgba(245, 158, 11, 0.12);
-   --event-schedule: #A855F7;
-   --event-schedule-bg: rgba(168, 85, 247, 0.12);
-   --event-focus: #EF4444;
-   --event-focus-bg: rgba(239, 68, 68, 0.12);
-   --event-meal: #D97706;
-   --event-meal-bg: rgba(217, 119, 6, 0.12);
-   --event-break: #22C55E;
-   --event-break-bg: rgba(34, 197, 94, 0.12);
+   /* 事件类型色 — 柔和粉彩，避免长时间注视的视觉疲劳 */
+   --event-task: #5E8CE6;
+   --event-task-bg: rgba(94, 140, 230, 0.15);
+   --event-work: #6B7BD4;
+   --event-work-bg: rgba(107, 123, 212, 0.15);
+   --event-study: #3BB5C9;
+   --event-study-bg: rgba(59, 181, 201, 0.15);
+   --event-exercise: #D97AA5;
+   --event-exercise-bg: rgba(217, 122, 165, 0.15);
+   --event-meeting: #D4A043;
+   --event-meeting-bg: rgba(212, 160, 67, 0.15);
+   --event-schedule: #B085E6;
+   --event-schedule-bg: rgba(176, 133, 230, 0.15);
+   --event-focus: #E0707A;
+   --event-focus-bg: rgba(224, 112, 122, 0.15);
+   --event-meal: #C4893D;
+   --event-meal-bg: rgba(196, 137, 61, 0.15);
+   --event-break: #55B57A;
+   --event-break-bg: rgba(85, 181, 122, 0.15);
    --event-progress-end: #7C3AED;
 
    /* 悬浮助手 MiniAssistant 专用色 */
@@ -451,8 +418,8 @@ html:not([data-theme]) {
 html[data-theme='light'] {
   /* 🎨 Neutral 中性色系统（warm white + blue-gray surfaces） */
   --color-bg-page: #FAF9F7;     /* 页面背景 - 暖白（非纯白） */
-  --color-bg-card: #F0EFF3;     /* 卡片背景 - 极浅蓝灰表面 */
-  --color-bg-elevated: #E8E7ED; /* 浮层/抬升层 */
+   --color-bg-card: #F3F2EE;     /* 卡片背景 - 暖灰白表面 */
+   --color-bg-elevated: #EDEBE6; /* 浮层/抬升层 */
   --color-bg-input: #FAF9F7;    /* 输入框背景 */
   --color-bg-overlay: rgba(250, 249, 247, 0.9); /* 遮罩层 */
   
@@ -462,7 +429,7 @@ html[data-theme='light'] {
   --color-text-emphasis: #14121A;  /* 强调文本 - 非纯黑 */
   --color-text-inverse: #F5F4F7;   /* 反色文本 */
   
-  --color-border-primary: rgba(29, 27, 36, 0.08); /* 主边框 - 低对比 */
+   --color-border-primary: rgba(29, 27, 36, 0.10); /* 主边框 - 低对比 */
   --color-border-subtle: rgba(29, 27, 36, 0.04);  /* 细边框 - 更低对比 */
   --color-border-emphasis: rgba(29, 27, 36, 0.12); /* 强调边框 */
   

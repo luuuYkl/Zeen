@@ -292,8 +292,10 @@ watch(
 
 /* 左侧导航 — 始终折叠（仅图标） */
 .app-sidebar {
-  background: var(--bg-card);
-  border-right: 1px solid var(--border-main);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-right: 1px solid var(--glass-border);
   width: 64px;
   display: flex;
   flex-direction: column;
@@ -342,7 +344,7 @@ watch(
 
 .sidebar-nav .nav-item:hover,
 .sidebar-nav .nav-item:focus {
-  background: var(--bg-card-hover);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text-main);
   outline: none;
 }
@@ -354,7 +356,7 @@ watch(
 .sidebar-nav .nav-item.router-link-active {
   background: var(--ai-bg);
   color: var(--ai-main);
-  box-shadow: inset 3px 0 0 var(--ai-main);
+  box-shadow: none;
 }
 
 .nav-icon {
@@ -419,8 +421,8 @@ watch(
   height: var(--bottom-nav-height);
   background: var(--bg-card);
   border-top: 1px solid var(--border-main);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-blur-medium));
+  -webkit-backdrop-filter: blur(var(--glass-blur-medium));
   z-index: var(--z-fixed);
   display: flex;
   align-items: center;

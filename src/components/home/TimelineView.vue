@@ -75,19 +75,17 @@
       </div>
       
       <!-- 右侧：天气信息 -->
-      <div class="weather-info-compact" v-if="false">
+      <div class="weather-info-compact" v-if="weather">
+        <span class="weather-icon">{{ weatherIcon }}</span>
         <div class="weather-main">
-          <span class="weather-icon">{{ weatherIcon }}</span>
           <span class="weather-temp">{{ weather.temp }}°</span>
-        </div>
-        <div class="weather-details">
           <span class="weather-desc">{{ weather.description }}</span>
-          <span class="weather-location" v-if="weather.location">{{ weather.location }}</span>
+          <span class="weather-location" v-if="weather.location">· {{ weather.location }}</span>
         </div>
       </div>
     </div>
 
-    <!-- ========== 时间轴主体区域 ========== -->
+    <!-- ========== 管理模式（单日/三日/一周） ========== -->
     <div class="timeline-wrapper" :class="{ 'three-day-mode': viewMode === 'three-day' }">
       <!-- 左侧: 时间刻度列 (00:00 - 24:00) -->
       <div class="time-axis">
@@ -163,10 +161,16 @@
               </div>
             </div>
           </div>
-          <!-- 调整大小手柄 -->
+          <!-- 顶部拉伸手柄 -->
           <div 
-            class="resize-handle" 
-            @mousedown.stop="startResize($event, event)"
+            class="resize-handle resize-handle-top" 
+            @mousedown.stop="startResize($event, event, 'top')"
+            @click.stop
+          ></div>
+          <!-- 底部拉伸手柄 -->
+          <div 
+            class="resize-handle resize-handle-bottom" 
+            @mousedown.stop="startResize($event, event, 'bottom')"
             @click.stop
           ></div>
           <!-- 溢出指示器 -->
@@ -415,66 +419,103 @@ interface TimelineEvent {
   endHour: number;
   completed: boolean;
   originalData: any;
-  columnIndex?: number; // 所在列索引
-  totalColumns?: number;  // 总列数
+  columnIndex?: number; // 贪心分配到的列号
+  totalColumns?: number; // 所在重叠组的总列数
+  columnSpan?: number;   // 右侧扩展后占用的列数
+  groupId?: number;      // 重叠组ID
 }
 
-// 最大同时显示的列数
 const MAX_VISIBLE_COLUMNS = 4;
 
-// ========== 重叠检测和分组函数 ==========
+// ========== Google Calendar 风格重叠布局 ==========
 
-// 检测两个事件是否重叠
+// 统一分钟精度，消除浮点误差（如 14:00 ≠ 14.00000001）
+const rh = (h: number) => Math.round(h * 60) / 60;
+
 function eventsOverlap(e1: TimelineEvent, e2: TimelineEvent): boolean {
-  return e1.startHour < e2.endHour && e2.startHour < e1.endHour;
+  return rh(e1.startHour) < rh(e2.endHour) && rh(e2.startHour) < rh(e1.endHour);
 }
 
-// 为事件分配列索引，处理重叠情况
-function assignColumnsToEvents(events: TimelineEvent[], maxColumns: number = MAX_VISIBLE_COLUMNS): TimelineEvent[] {
-  if (events.length === 0) return events;
-  
-  // 按开始时间排序
-  const sorted = [...events].sort((a, b) => a.startHour - b.startHour);
-  
-  // 每一列的最后一个结束时间
-  const columnEndTimes: number[] = [];
-  
-  const result = sorted.map(event => {
-    // 找到第一个不重叠的列
-    let columnIndex = 0;
-    while (columnIndex < columnEndTimes.length && columnEndTimes[columnIndex] > event.startHour) {
-      columnIndex++;
-    }
-    
-    // 更新该列的结束时间
-    if (columnIndex >= columnEndTimes.length) {
-      columnEndTimes.push(event.endHour);
+// 按 startHour 升序、endHour 降序排序（长事件优先）
+function sortEvents(events: TimelineEvent[]): TimelineEvent[] {
+  return [...events].sort((a, b) => a.startHour - b.startHour || b.endHour - a.endHour);
+}
+
+// 将重叠事件分组（任何时间交集都算同组）
+function groupOverlappingEvents(events: TimelineEvent[]): TimelineEvent[][] {
+  if (events.length === 0) return [];
+  const sorted = sortEvents(events);
+  const groups: TimelineEvent[][] = [];
+  let current: TimelineEvent[] = [sorted[0]];
+  let groupMaxEnd = sorted[0].endHour;
+
+  for (let i = 1; i < sorted.length; i++) {
+    if (rh(sorted[i].startHour) < rh(groupMaxEnd)) {
+      current.push(sorted[i]);
+      groupMaxEnd = Math.max(groupMaxEnd, sorted[i].endHour);
     } else {
-      columnEndTimes[columnIndex] = event.endHour;
+      groups.push(current);
+      current = [sorted[i]];
+      groupMaxEnd = sorted[i].endHour;
     }
-    
-    return {
-      ...event,
-      columnIndex,
-      totalColumns: 1 // 临时值，稍后计算
-    };
-  });
-  
-  // 计算每个事件重叠组的正确总列数
-  for (let i = 0; i < result.length; i++) {
-    let groupMaxCol = result[i].columnIndex + 1;
-    for (let j = 0; j < result.length; j++) {
-      if (i !== j && eventsOverlap(result[i], result[j])) {
-        groupMaxCol = Math.max(groupMaxCol, result[j].columnIndex + 1);
-      }
-    }
-    result[i].totalColumns = Math.min(groupMaxCol, maxColumns);
   }
-  
+  groups.push(current);
+  return groups;
+}
+
+// 组内贪心分列：找第一个可用列，start == end 时复用列
+function assignWithinGroup(group: TimelineEvent[]): TimelineEvent[] {
+  const sorted = sortEvents(group);
+  const colEnds: number[] = [];
+
+  const result = sorted.map(evt => {
+    let col = 0;
+    while (col < colEnds.length && rh(colEnds[col]) > rh(evt.startHour)) col++;
+    if (col >= colEnds.length) colEnds.push(evt.endHour);
+    else colEnds[col] = evt.endHour;
+    return { ...evt, columnIndex: col, totalColumns: 0, columnSpan: 1 };
+  });
+
+  const totalCols = colEnds.length;
+  for (const evt of result) evt.totalColumns = totalCols;
   return result;
 }
 
-// 计算同一时间段内的事件总数（用于显示溢出）
+// 右侧扩展：检查右侧列是否有冲突事件，无冲突则扩占领列
+function expandRight(group: TimelineEvent[]): TimelineEvent[] {
+  for (const evt of group) {
+    for (let c = evt.columnIndex! + 1; c < evt.totalColumns!; c++) {
+      const conflict = group.some(
+        other => other.columnIndex === c && eventsOverlap(evt, other)
+      );
+      if (conflict) break;
+      evt.columnSpan!++;
+    }
+  }
+  return group;
+}
+
+// 主入口
+function assignColumnsToEvents(events: TimelineEvent[], maxColumns: number = MAX_VISIBLE_COLUMNS): TimelineEvent[] {
+  if (events.length === 0) return events;
+
+  const groups = groupOverlappingEvents(events);
+  const result: TimelineEvent[] = [];
+
+  groups.forEach((group, gid) => {
+    const assigned = assignWithinGroup(group);
+    const expanded = expandRight(assigned);
+    for (const evt of expanded) {
+      evt.groupId = gid;
+      evt.totalColumns = Math.min(evt.totalColumns!, maxColumns);
+      evt.columnSpan = Math.min(evt.columnSpan!, maxColumns - evt.columnIndex!);
+    }
+    result.push(...expanded);
+  });
+
+  return result;
+}
+
 function getOverlapGroup(events: TimelineEvent[], targetEvent: TimelineEvent): TimelineEvent[] {
   return events.filter(e => eventsOverlap(e, targetEvent));
 }
@@ -486,6 +527,7 @@ const scheduleStore = useScheduleStore();
 const router = useRouter();
 
 const todayStr = new Date().toISOString().slice(0, 10);
+
 const hours = Array.from({ length: 25 }, (_, i) => i); // 0:00 - 24:00
 
 // 当前时间相关
@@ -561,6 +603,7 @@ watchEffect(() => {
 
 // 调整大小状态
 const resizingEvent = ref<TimelineEvent | null>(null);
+const resizeEdge = ref<'top' | 'bottom'>('bottom');
 const resizeDeltaHour = ref(0);
 
 // 三日视图的事件区域引用
@@ -641,7 +684,6 @@ function closePopover() {
 // ========== 视图模式（单日/三日/一周） ==========
 const viewMode = ref<'single' | 'three-day' | 'week'>('single');
 
-// 三日数据
 const threeDays = computed(() => {
   const today = new Date();
   return [0, 1, 2].map(offset => {
@@ -658,16 +700,12 @@ const threeDays = computed(() => {
   });
 });
 
-// 一周数据（从周一开始）
 const weekDays = computed(() => {
   const today = new Date();
-  const dayOfWeek = today.getDay(); // 0=周日, 1=周一, ..., 6=周六
-  // 计算到周一的偏移（周日需要回退6天）
+  const dayOfWeek = today.getDay();
   const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  
   const monday = new Date(today);
   monday.setDate(today.getDate() + mondayOffset);
-  
   return [0, 1, 2, 3, 4, 5, 6].map(offset => {
     const date = new Date(monday);
     date.setDate(monday.getDate() + offset);
@@ -683,51 +721,43 @@ const weekDays = computed(() => {
   });
 });
 
-// ========== 日期标题区域（扁平化布局） ==========
+const viewModes: { value: 'single' | 'three-day' | 'week'; label: string }[] = [
+  { value: 'single', label: '单日' },
+  { value: 'three-day', label: '三日' },
+  { value: 'week', label: '一周' }
+];
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
-// 主日期（星期 + 日）
 const primaryDate = computed(() => {
   if (viewMode.value === 'single') {
     return `${weekdayText.value} ${todayDate.value}`;
-  } else if (viewMode.value === 'three-day') {
-    const start = threeDays.value[0].shortDate;
-    const end = threeDays.value[2].shortDate;
-    return `${start}-${end}`;
   } else {
-    // 一周视图
-    const start = weekDays.value[0].shortDate;
-    const end = weekDays.value[6].shortDate;
-    return `${start}-${end}`;
+    const days = viewMode.value === 'three-day' ? threeDays.value : weekDays.value;
+    return `${days[0].shortDate}-${days[days.length - 1].shortDate}`;
   }
 });
 
-// 次要日期（年月）
 const yearMonth = computed(() => {
   const today = new Date();
   return `${today.getFullYear()}年${today.getMonth() + 1}月`;
 });
 
-// 今天的日期号
 const todayDate = computed(() => {
   const today = new Date();
   return today.getDate();
 });
 
-// 视图模式配置
-const viewModes: { value: 'single' | 'three-day' | 'week'; label: string }[] = [
-  { value: 'single', label: '今日' },
-  { value: 'three-day', label: '三日' },
-  { value: 'week', label: '一周' }
-];
+const weekdayText = computed(() => WEEKDAYS[new Date().getDay()]);
 
-// 星期文字
-const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-const weekdayText = computed(() => {
-  const today = new Date();
-  return weekdays[today.getDay()];
-});
 
-// 天气相关
+function handleGlobalKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    activeTooltip.value = null;
+    activeEvent.value = null;
+    closePopover();
+  }
+}
+
 interface WeatherData {
   temp: number;
   description: string;
@@ -1037,9 +1067,9 @@ const sortedEvents = computed<TimelineEvent[]>(() => {
       startHour = 9;
       endHour = 10;
     } else {
-      // 确保时间有效
+      // 确保时间有效，最短 15 分钟可见
       startHour = Math.max(START_HOUR, startHour);
-      endHour = Math.min(END_HOUR, Math.max(startHour + 1, endHour));
+      endHour = Math.min(END_HOUR, Math.max(startHour + 0.25, endHour));
     }
     
     events.push({
@@ -1071,8 +1101,7 @@ function getEventsForDay(dateStr: string | null, maxColumns: number = MAX_VISIBL
   if (!dateStr) return events;
 
   // 处理日程
-  scheduleStore.schedules
-    .filter(s => s.date === dateStr)
+  scheduleStore.getByDate(dateStr)
     .forEach(s => {
       const startHour = parseTimeToHour(s.start_time);
       const endHour = parseTimeToHour(s.end_time);
@@ -1109,7 +1138,7 @@ function getEventsForDay(dateStr: string | null, maxColumns: number = MAX_VISIBL
       occupiedSlots.push(defaultHour);
     } else {
       startHour = Math.max(START_HOUR, startHour);
-      endHour = Math.min(END_HOUR, Math.max(startHour + 1, endHour));
+      endHour = Math.min(END_HOUR, Math.max(startHour + 0.25, endHour));
       for (let h = Math.floor(startHour); h < Math.floor(endHour); h++) {
         occupiedSlots.push(h);
       }
@@ -1202,26 +1231,32 @@ function getEventStyle(event: TimelineEvent): Record<string, string> {
   
   // 如果正在调整这个事件的大小，动态更新高度
   if (resizingEvent.value?.id === event.id && resizeDeltaHour.value !== 0) {
-    const newEndHour = event.endHour + resizeDeltaHour.value;
-    height = ((newEndHour - event.startHour) / TOTAL_HOURS) * 100;
+    if (resizeEdge.value === 'top') {
+      const newStartHour = event.startHour + resizeDeltaHour.value;
+      top = ((newStartHour - START_HOUR) / TOTAL_HOURS) * 100;
+      height = ((event.endHour - newStartHour) / TOTAL_HOURS) * 100;
+    } else {
+      const newEndHour = event.endHour + resizeDeltaHour.value;
+      height = ((newEndHour - event.startHour) / TOTAL_HOURS) * 100;
+    }
+    if (isNaN(top)) top = 0;
     if (isNaN(height)) height = 4;
   }
   
-  // 处理重叠事件的并排显示
-  const columnIndex = event.columnIndex ?? 0;
-  const totalColumns = event.totalColumns ?? 1;
-  const visibleColumns = Math.min(totalColumns, MAX_VISIBLE_COLUMNS);
-  
-  // 计算宽度百分比（留出小间隙）
-  const gap = 2; // 百分比间隙（约0.67%）
-  const widthPercent = (100 - (gap * (visibleColumns - 1)) / 3) / visibleColumns;
-  const leftPercent = columnIndex * (widthPercent + gap / 3);
-  
+  // 处理重叠事件的列布局 — columnIndex / columnSpan / totalColumns
+  const col = event.columnIndex ?? 0;
+  const span = event.columnSpan ?? 1;
+  const total = event.totalColumns ?? 1;
+
+  const leftPct = (col / total) * 100;
+  const widthPct = (span / total) * 100;
+
   return {
     top: `${top}%`,
-    height: `${Math.max(height, 4)}%`, // 最小高度
-    left: `calc(var(--space-2) + ${leftPercent}%)`,
-    width: `calc(${widthPercent}% - var(--space-2))`
+    height: `${Math.max(height, 4)}%`,
+    left: `calc(var(--space-2) + ${leftPct}%)`,
+    width: `calc(${widthPct}% - var(--space-2))`,
+    zIndex: String(col + 1),
   };
 }
 
@@ -1506,11 +1541,12 @@ let resizeLastTime = 0;
 let resizeLastY = 0;
 const resizeIsHighPrecision = ref(false);
 
-function startResize(event: MouseEvent, timelineEvent: TimelineEvent) {
+function startResize(event: MouseEvent, timelineEvent: TimelineEvent, edge: 'top' | 'bottom' = 'bottom') {
   event.preventDefault();
   event.stopPropagation();
   
   resizingEvent.value = timelineEvent;
+  resizeEdge.value = edge;
   resizeDeltaHour.value = 0;
   resizeLastTime = 0;
   resizeLastY = 0;
@@ -1545,12 +1581,18 @@ function handleResize(event: MouseEvent) {
   
   // 根据速度选择吸附精度
   const resizeInterval = resizeIsHighPrecision.value ? HIGH_PRECISION_INTERVAL : 0.5;
-  const newEndHour = Math.round(targetHour / resizeInterval) * resizeInterval;
-  const delta = newEndHour - resizingEvent.value.endHour;
-  
-  // 确保最小时长为0.5小时，且不超过结束时间
-  if (newEndHour > resizingEvent.value.startHour + 0.5 && newEndHour <= END_HOUR) {
-    resizeDeltaHour.value = delta;
+  const snapHour = Math.round(targetHour / resizeInterval) * resizeInterval;
+
+  if (resizeEdge.value === 'top') {
+    // 顶部拖拽：调整 startHour，保持 endHour 不变
+    if (snapHour >= START_HOUR && snapHour < resizingEvent.value.endHour - 0.5) {
+      resizeDeltaHour.value = snapHour - resizingEvent.value.startHour;
+    }
+  } else {
+    // 底部拖拽：调整 endHour，保持 startHour 不变
+    if (snapHour > resizingEvent.value.startHour + 0.5 && snapHour <= END_HOUR) {
+      resizeDeltaHour.value = snapHour - resizingEvent.value.endHour;
+    }
   }
 }
 
@@ -1617,30 +1659,78 @@ function updateCurrentTime() {
 
 onMounted(async () => {
   await taskStore.loadTasks(props.planId);
+
+  const endDate = new Date(todayStr);
+  endDate.setDate(endDate.getDate() + 14);
+  await scheduleStore.loadRange(todayStr, endDate.toISOString().slice(0, 10));
+
   await scheduleStore.load(todayStr);
-  
-  // 获取天气
+
   fetchWeather();
-  
-  // 每分钟更新当前时间
+
   timeUpdateInterval = window.setInterval(updateCurrentTime, 60000);
+
+  // Escape to dismiss
+  document.addEventListener('keydown', handleGlobalKeydown);
 });
 
 onUnmounted(() => {
   if (timeUpdateInterval) {
     clearInterval(timeUpdateInterval);
   }
+  document.removeEventListener('keydown', handleGlobalKeydown);
 });
 </script>
 
 <style scoped>
+/* 覆盖全局 card hover/active 缩放，避免拖拽时父容器合成层重采样 */
+.timeline-container.card:hover,
+.timeline-container.card:active {
+  transform: none;
+}
+
 .timeline-container {
-  padding: var(--space-5);
+  padding: var(--space-6);
   overflow: hidden;
   min-width: 380px;
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+.date-section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.date-picker {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 8px 14px;
+  background: var(--glass-bg);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+  user-select: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.date-picker:hover {
+  background: var(--bg-elevated);
+}
+
+.date-picker:active {
+  transform: scale(0.98);
+}
+
+.date-primary {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== 扁平化头部布局 ========== */
@@ -1694,9 +1784,53 @@ onUnmounted(() => {
 
 /* 次要日期：通过留白平衡，而非字号差异 */
 .date-secondary {
-  font-size: 15px;  /* 与主日期等高 */
-  font-weight: 400;  /* 通过字重区分 */
+  font-size: 15px;
+  font-weight: 400;
   color: var(--text-secondary);
+}
+
+.header-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 48px;
+  padding: 0 var(--space-5);
+}
+
+.view-switcher {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-md);
+}
+
+.view-mode-btn {
+  padding: 5px 14px;
+  border: none;
+  border-radius: var(--radius-btn-sm);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-standard);
+  white-space: nowrap;
+}
+
+.view-mode-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.view-mode-btn.active {
+  background: var(--glass-bg);
+  color: var(--ai-main);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .date-icon {
@@ -1742,64 +1876,89 @@ onUnmounted(() => {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
-/* 紧凑天气信息 */
+/* 天气信息 — 融入头部，零视觉重量 */
 .weather-info-compact {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--bg-elevated);
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-subtle);
+  opacity: 0.85;
+}
+
+.weather-icon {
+  font-size: 18px;
+  line-height: 1;
 }
 
 .weather-main {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.weather-icon {
-  font-size: 20px;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 
 .weather-temp {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
 }
 
-.weather-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
 .weather-desc {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
-  max-width: 60px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .weather-location {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
-  max-width: 60px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .timeline-wrapper {
   display: flex;
   position: relative;
   flex: 1;
-  min-height: 650px;
-  padding: var(--space-2);
+  min-height: 0;
+  padding: var(--space-3) var(--space-2);
+}
+
+.time-axis {
+  width: 56px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.hour-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  width: 44px;
+  text-align: right;
+  padding-right: var(--space-2);
+  font-weight: 500;
+}
+
+.hour-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.hour-mark.current-hour .hour-label {
+  color: var(--ai-main);
+  font-weight: 600;
+}
+
+.hour-mark.current-hour .hour-line {
+  background: var(--ai-main);
+}
+
+.events-area {
+  flex: 1;
+  position: relative;
+  margin-left: var(--space-2);
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  min-height: 0;
+  padding: var(--space-3);
 }
 
 /* 时间轴刻度 */
@@ -1864,17 +2023,19 @@ onUnmounted(() => {
 }
 
 .indicator-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--error);
-  box-shadow: 0 0 4px var(--error);
+  background: var(--ai-main);
+  box-shadow: 0 0 6px var(--ai-main);
+  backdrop-filter: blur(2px);
 }
 
 .indicator-line {
   flex: 1;
-  height: 2px;
-  background: linear-gradient(90deg, var(--error), transparent);
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--ai-main), transparent);
+  opacity: 0.7;
 }
 
 /* 事件块 */
@@ -1884,117 +2045,91 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: box-shadow var(--dur-fast) var(--ease-standard),
-              opacity var(--dur-fast) var(--ease-standard);
-  min-height: 32px;
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    transform var(--dur-fast) var(--ease-spring-smooth),
+    box-shadow var(--dur-fast) var(--ease-spring-smooth),
+    backdrop-filter var(--dur-fast) var(--ease-spring-smooth);
+  min-height: 36px;
+  background: var(--glass-bg);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: var(--shadow-xs);
   -webkit-font-smoothing: antialiased;
   contain: paint;
   z-index: 1;
 }
 
 .event-block:hover {
-  /* z-index: var(--z-content); */
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
-/* 事件类型 — 彩色毛玻璃背景 + 左侧色条 */
+.event-block:active {
+  transform: scale(0.995);
+}
+
 .event-block.task {
   background: var(--event-task-bg);
-  border-left: 2px solid var(--color-brand-500);
-  box-shadow: 0 0 12px rgba(37, 99, 235, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.task:hover {
-  /* background: rgba(37, 99, 235, 0.18); */
-  /* box-shadow: 0 0 20px rgba(37, 99, 235, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-task);
+  box-shadow: 0 0 8px var(--event-task-bg), var(--shadow-xs);
 }
 
 .event-block.work {
   background: var(--event-work-bg);
-  border-left: 2px solid var(--event-work);
-  box-shadow: 0 0 12px rgba(79, 70, 229, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.work:hover {
-  /* background: rgba(79, 70, 229, 0.18); */
-  /* box-shadow: 0 0 20px rgba(79, 70, 229, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-work);
+  box-shadow: 0 0 8px var(--event-work-bg), var(--shadow-xs);
 }
 
 .event-block.study {
   background: var(--event-study-bg);
-  border-left: 2px solid var(--event-study);
-  box-shadow: 0 0 12px rgba(6, 182, 212, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.study:hover {
-  /* background: rgba(6, 182, 212, 0.18); */
-  /* box-shadow: 0 0 20px rgba(6, 182, 212, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-study);
+  box-shadow: 0 0 8px var(--event-study-bg), var(--shadow-xs);
 }
 
 .event-block.exercise {
   background: var(--event-exercise-bg);
-  border-left: 2px solid var(--event-exercise);
-  box-shadow: 0 0 12px rgba(236, 72, 153, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.exercise:hover {
-  /* background: rgba(236, 72, 153, 0.18); */
-  /* box-shadow: 0 0 20px rgba(236, 72, 153, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-exercise);
+  box-shadow: 0 0 8px var(--event-exercise-bg), var(--shadow-xs);
 }
 
 .event-block.meeting {
   background: var(--event-meeting-bg);
-  border-left: 2px solid var(--event-meeting);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.meeting:hover {
-  /* background: rgba(245, 158, 11, 0.18); */
-  /* box-shadow: 0 0 20px rgba(245, 158, 11, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-meeting);
+  box-shadow: 0 0 8px var(--event-meeting-bg), var(--shadow-xs);
 }
 
 .event-block.schedule {
   background: var(--event-schedule-bg);
-  border-left: 2px solid var(--event-schedule);
-  box-shadow: 0 0 12px rgba(168, 85, 247, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.schedule:hover {
-  /* background: rgba(168, 85, 247, 0.18); */
-  /* box-shadow: 0 0 20px rgba(168, 85, 247, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-schedule);
+  box-shadow: 0 0 8px var(--event-schedule-bg), var(--shadow-xs);
 }
 
 .event-block.focus {
   background: var(--event-focus-bg);
-  border-left: 2px solid var(--event-focus);
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.focus:hover {
-  /* background: rgba(239, 68, 68, 0.18); */
-  /* box-shadow: 0 0 20px rgba(239, 68, 68, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-focus);
+  box-shadow: 0 0 8px var(--event-focus-bg), var(--shadow-xs);
 }
 
 .event-block.meal {
   background: var(--event-meal-bg);
-  border-left: 2px solid var(--event-meal);
-  box-shadow: 0 0 12px rgba(217, 119, 6, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.meal:hover {
-  /* background: rgba(217, 119, 6, 0.18); */
-  /* box-shadow: 0 0 20px rgba(217, 119, 6, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-meal);
+  box-shadow: 0 0 8px var(--event-meal-bg), var(--shadow-xs);
 }
 
 .event-block.break {
   background: var(--event-break-bg);
-  border-left: 2px solid var(--event-break);
-  box-shadow: 0 0 12px rgba(34, 197, 94, 0.15), 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.event-block.break:hover {
-  /* background: rgba(34, 197, 94, 0.18); */
-  /* box-shadow: 0 0 20px rgba(34, 197, 94, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08); */
+  border-left: 1.5px solid var(--event-break);
+  box-shadow: 0 0 8px var(--event-break-bg), var(--shadow-xs);
 }
 
 .event-block.completed {
-  opacity: 0.55;
-  filter: grayscale(0.4);
+  opacity: 0.5;
 }
 
 .event-block.completed .event-title {
@@ -2006,22 +2141,20 @@ onUnmounted(() => {
 /* ========== 当前时间指针上的事件块高亮（仅今日视图） ========== */
 .event-block.is-now {
   z-index: var(--z-header);
-  filter: brightness(1.3) saturate(1.25);
-  animation: now-pulse 2.4s ease-in-out infinite;
+  filter: brightness(1.15) saturate(1.1);
+  animation: now-pulse 3.6s ease-in-out infinite;
 }
 
 @keyframes now-pulse {
   0%, 100% {
     box-shadow:
-      0 0 8px rgba(255, 255, 255, 0.2),
-      0 0 24px rgba(255, 255, 255, 0.08),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+      0 0 12px var(--ai-bg),
+      0 0 24px var(--ai-bg);
   }
   50% {
     box-shadow:
-      0 0 16px rgba(255, 255, 255, 0.4),
-      0 0 40px rgba(255, 255, 255, 0.15),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+      0 0 20px var(--event-task-bg),
+      0 0 36px var(--event-task-bg);
   }
 }
 
@@ -2180,10 +2313,10 @@ onUnmounted(() => {
 /* 拖拽状态 */
 .event-block.dragging {
   opacity: 0.7;
-  transform: scale(0.97);
+  transform: none;
+  filter: none;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   cursor: grabbing;
-  filter: brightness(1.05);
 }
 
 .event-block:active {
@@ -2193,24 +2326,35 @@ onUnmounted(() => {
 /* 调整大小手柄 */
 .resize-handle {
   position: absolute;
-  bottom: 0;
   left: 0;
   right: 0;
   height: 8px;
   cursor: ns-resize;
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   background: transparent;
   transition: background 0.15s;
+}
+
+.resize-handle-bottom {
+  bottom: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.resize-handle-top {
+  top: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
 .resize-handle:hover {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.08), transparent);
 }
 
+.resize-handle-top:hover {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.08), transparent);
+}
+
 .resize-handle::after {
   content: '';
   position: absolute;
-  bottom: 2px;
   left: 50%;
   transform: translateX(-50%);
   width: 32px;
@@ -2219,6 +2363,14 @@ onUnmounted(() => {
   border-radius: 1px;
   opacity: 0;
   transition: opacity 0.15s;
+}
+
+.resize-handle-bottom::after {
+  bottom: 2px;
+}
+
+.resize-handle-top::after {
+  top: 2px;
 }
 
 .resize-handle:hover::after {
@@ -2317,17 +2469,21 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
+  opacity: 0.6;
 }
 
 .empty-icon {
-  font-size: 32px;
-  opacity: 0.5;
+  font-size: 36px;
+  opacity: 0.3;
+  filter: grayscale(0.3);
 }
 
 .empty-text {
   font-size: 14px;
   color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0.3px;
 }
 
 /* ========== 拖拽反馈系统（重构后） ========== */
@@ -2414,11 +2570,12 @@ onUnmounted(() => {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 1px;
+  gap: 4px;
   background: var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   overflow: hidden;
   margin-left: var(--space-2);
+  min-height: 650px;
 }
 
 .events-area-week .day-column {
@@ -2429,21 +2586,21 @@ onUnmounted(() => {
 }
 
 .events-area-week .day-column.is-today {
-  background: var(--bg-elevated);
+  background: var(--glass-bg);
 }
 
 .events-area-week .day-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-1);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-card);
 }
 
 .events-area-week .day-column.is-today .day-header {
   background: var(--ai-bg);
-  border-bottom-color: var(--ai-main);
+  border-bottom-color: transparent;
 }
 
 .events-area-week .day-label {
@@ -2457,7 +2614,7 @@ onUnmounted(() => {
 }
 
 .events-area-week .day-date {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
@@ -2468,61 +2625,47 @@ onUnmounted(() => {
 .events-area-week .day-events {
   flex: 1;
   position: relative;
-  min-height: 500px;
+  min-height: 0;
 }
 
 .events-area-week .event-block {
-  left: 2px;
-  right: 2px;
-  padding: 2px 4px;
-  min-height: 24px;
+  left: 4px;
+  right: 4px;
+  padding: 4px 6px;
+  min-height: 28px;
+  border-radius: var(--radius-sm);
 }
 
 .events-area-week .event-icon {
-  font-size: 10px;
+  font-size: 11px;
   width: 14px;
 }
 
 .events-area-week .event-title {
-  font-size: 10px;
-  line-height: 1.2;
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .events-area-week .current-time-indicator {
-  left: 2px;
-  right: 2px;
+  left: 4px;
+  right: 4px;
 }
 
 .events-area-week .indicator-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 .events-area-week .indicator-line {
   height: 1px;
 }
 
-.events-area-week .empty-state-mini {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.events-area-week .empty-icon-mini {
-  font-size: 14px;
-  color: var(--text-muted);
-  opacity: 0.3;
-}
-
-/* 一周视图溢出指示器 */
 .events-area-week .overflow-badge {
   font-size: 8px;
   padding: 1px 3px;
   min-width: 14px;
-  right: 2px;
+  right: 3px;
 }
-
 /* 一周视图响应式 */
 @media (max-width: 768px) {
   .events-area-week .day-header {
@@ -2556,11 +2699,12 @@ onUnmounted(() => {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1px;
+  gap: 4px;
   background: var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   overflow: hidden;
   margin-left: var(--space-2);
+  min-height: 650px;
 }
 
 .events-area-multi .day-column {
@@ -2571,21 +2715,21 @@ onUnmounted(() => {
 }
 
 .events-area-multi .day-column.is-today {
-  background: var(--bg-elevated);
+  background: var(--glass-bg);
 }
 
 .events-area-multi .day-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-card);
 }
 
 .events-area-multi .day-column.is-today .day-header {
   background: var(--ai-bg);
-  border-bottom-color: var(--ai-main);
+  border-bottom-color: transparent;
 }
 
 .events-area-multi .day-label {
@@ -2599,21 +2743,22 @@ onUnmounted(() => {
 }
 
 .events-area-multi .day-date {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
 .events-area-multi .day-events {
   flex: 1;
   position: relative;
-  min-height: 500px;
+  min-height: 0;
 }
 
 .events-area-multi .event-block {
-  left: 2px;
-  right: 2px;
-  padding: var(--space-1) var(--space-2);
-  min-height: 28px;
+  left: 4px;
+  right: 4px;
+  padding: 6px 8px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
 }
 
 .events-area-multi .event-icon {
@@ -2626,17 +2771,17 @@ onUnmounted(() => {
 }
 
 .events-area-multi .event-time {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .events-area-multi .current-time-indicator {
-  left: 2px;
-  right: 2px;
+  left: 4px;
+  right: 4px;
 }
 
 .events-area-multi .indicator-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 .events-area-multi .indicator-line {
@@ -2694,20 +2839,6 @@ onUnmounted(() => {
   
   .event-time {
     font-size: 10px;
-  }
-}
-
-@media (max-width: 480px) {
-  .weather-details {
-    display: none;
-  }
-  
-  .weather-info {
-    padding: var(--space-1) var(--space-2);
-  }
-  
-  .weather-location {
-    display: none;
   }
 }
 

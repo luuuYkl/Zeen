@@ -61,58 +61,8 @@ defineProps<{
   box-shadow: var(--shadow-float);
 }
 
-/* 🪟 玻璃态 */
-.card--glass :deep(.arco-card) {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: var(--elevation-2);
-}
+/* 🪟 玻璃态 / 📈 抬升态 / 🤖 AI特殊样式
+   均由全局 components.css 中的 .card--glass / .card--elevated / .card--ai 统一提供
+   因为 class 已透传至 Arco 的根元素 .arco-card，无需 :deep() 重复声明 */
 
-.card--glass :deep(.arco-card):hover {
-  backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(calc(var(--glass-saturate) + 0.2));
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(calc(var(--glass-saturate) + 0.2));
-  box-shadow: var(--shadow-float-hover);
-}
-
-/* 📈 抬升态 */
-.card--elevated :deep(.arco-card) {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-emphasis);
-  box-shadow: var(--elevation-2);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.card--elevated :deep(.arco-card):hover {
-  box-shadow: var(--shadow-float-hover);
-  transform: translateY(-4px);
-}
-
-/* 🤖 AI 特殊样式 */
-.card--ai :deep(.arco-card) {
-  border-left: 3px solid var(--ai-main);
-  background: var(--ai-bg);
-  border-color: var(--ai-border);
-}
-
-.card--ai :deep(.arco-card-body)::before {
-  content: '';
-  position: absolute;
-  left: var(--space-2);
-  top: var(--space-4);
-  width: 16px;
-  height: 16px;
-  background: var(--ai-main);
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z'/%3E%3C/svg%3E");
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z'/%3E%3C/svg%3E");
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  opacity: 0.8;
-}
 </style>

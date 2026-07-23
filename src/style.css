@@ -79,7 +79,7 @@ button:not(:disabled):active,
 .btn:not(:disabled):active,
 a.btn:not(:disabled):active,
 a:active {
-  transform: scale(0.97);
+  transform: scale(0.99);
   transition: transform var(--dur-fast) var(--ease-spring-smooth);
 }
 

@@ -443,7 +443,7 @@ function getEventsForDate(date: Date): CalendarEvent[] {
           title: task.title,
           description: task.description || "",
           date: new Date(dateStr),
-          color: "#4F46E5",
+          color: "var(--event-work)",
           type: "task",
           time: task.startTime || "全天",
         });
@@ -505,7 +505,7 @@ watch(selectedPlanId, (newPlanId) => {
   position: sticky;
   top: calc(var(--header-height, 64px) + var(--space-4));
   z-index: var(--z-sticky);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
   transition: all var(--dur-normal) var(--ease-standard);
   border: 1px solid var(--border-subtle);
 }

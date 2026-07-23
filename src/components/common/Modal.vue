@@ -36,8 +36,8 @@ function close() {
 :deep(.arco-modal) {
   border-radius: var(--radius-md, 12px);
   background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-blur-medium));
+  -webkit-backdrop-filter: blur(var(--glass-blur-medium));
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 

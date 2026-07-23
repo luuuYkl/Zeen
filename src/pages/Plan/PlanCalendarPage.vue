@@ -178,7 +178,7 @@ onMounted(() => {
   margin: 0 auto;
   padding: 24px 20px 60px;
   min-height: 100vh;
-  background: linear-gradient(180deg, #F5F3EF 0%, #EDEAE4 40%, #E8E5DE 100%);
+  background: var(--color-bg-page);
 }
 
 .calendar-header-bar {
@@ -248,9 +248,6 @@ onMounted(() => {
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 .retry-btn {
   padding: 8px 18px;

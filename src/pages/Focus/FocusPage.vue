@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTaskStore } from "@/store/tasks";
 import { useFocusStore } from "@/store/focus";
@@ -209,11 +209,13 @@ function handleSkipPhase() {
 
 function handleExtend() {
   focusStore.timeRemaining += 5 * 60;
+  focusStore.syncFocusState();
 }
 
 function handleReduce() {
   const newTime = focusStore.timeRemaining - 5 * 60;
   focusStore.timeRemaining = Math.max(60, newTime);
+  focusStore.syncFocusState();
 }
 
 async function handleCompleteTask(taskId: string) {
@@ -245,17 +247,6 @@ function handleExit() {
   focusStore.clearSelectedTask();
   router.push("/home");
 }
-
-// 监听倒计时归零，自动切换阶段
-watch(
-  () => focusStore.timeRemaining,
-  (val) => {
-    if (val <= 0 && focusStore.isInFocus) {
-      const taskTitle = currentTask.value?.title || "";
-      focusStore.nextPhase(taskTitle);
-    }
-  }
-);
 
 // ========== 生命周期 ==========
 // ========== 键盘快捷键 ==========

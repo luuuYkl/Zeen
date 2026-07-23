@@ -114,10 +114,10 @@
         <!-- 计划列表 -->
         <div class="plan-table-body">
           <div
-            v-for="plan in filteredPlans"
+            v-for="(plan, index) in filteredPlans"
             :key="plan.id"
             class="plan-row"
-            :class="{ 'has-risk': plan.isOverdue || plan.isAtRisk }"
+            :class="{ 'has-risk': plan.isOverdue || plan.isAtRisk, 'plan-row--primary': index === 0 }"
             @click="goToPlanDetail(plan.id)"
           >
             <!-- 计划名称 -->
@@ -190,6 +190,13 @@
                     <span class="dropdown-icon">✏️</span>
                     <span>编辑</span>
                   </a-doption>
+                  <a-doption
+                    v-if="plan.status === 'COMPLETED' || plan.status === 'OVERDUE'"
+                    :value="isArchived(plan.id) ? 'unarchive' : 'archive'"
+                  >
+                    <span class="dropdown-icon">{{ isArchived(plan.id) ? '📂' : '📁' }}</span>
+                    <span>{{ isArchived(plan.id) ? '取消归档' : '归档' }}</span>
+                  </a-doption>
                   <a-doption value="delete">
                     <span class="dropdown-icon">🗑️</span>
                     <span>删除</span>
@@ -261,10 +268,16 @@
                     <div class="metric-bar-fill blue" :style="{ width: progressAchievementRate + '%' }"></div>
                   </div>
                   <span class="metric-value">{{ progressAchievementRate }}%</span>
-                </div>
-              </div>
             </div>
           </div>
+
+          <!-- 归档开关 -->
+          <label class="archive-toggle">
+            <input type="checkbox" v-model="showArchived" />
+            <span>显示已归档</span>
+          </label>
+        </div>
+      </div>
 
           <!-- 任务密度详情 -->
           <div class="analysis-card">
@@ -355,12 +368,27 @@ const taskStore = useTaskStore();
 const taskAggregation = ref<Map<number, { total: number; done: number }>>(new Map());
 
 // 分析区域展开状态（默认展开）
-const isAnalysisExpanded = ref(true);
+const isAnalysisExpanded = ref(false);
 
 // 高级筛选状态
 const activeStatusFilters = ref<string[]>(["all"]);
 const timeWindowFilter = ref<string>("all");
 const activeTagFilters = ref<string[]>([]);
+const showArchived = ref(false);
+
+// 归档计划 ID 持久化
+const ARCHIVE_KEY = "scheduleapp_archived_plan_ids";
+const archivedPlanIds = ref<number[]>(JSON.parse(localStorage.getItem(ARCHIVE_KEY) || "[]"));
+
+function isArchived(planId: number) { return archivedPlanIds.value.includes(planId); }
+function toggleArchive(planId: number) {
+  if (isArchived(planId)) {
+    archivedPlanIds.value = archivedPlanIds.value.filter(id => id !== planId);
+  } else {
+    archivedPlanIds.value.push(planId);
+  }
+  localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archivedPlanIds.value));
+}
 
 // 筛选选项
 const statusFilters = [
@@ -487,6 +515,11 @@ const filteredPlans = computed(() => {
   // 标签筛选
   if (activeTagFilters.value.length > 0) {
     result = result.filter((p) => p.tags?.some((tag) => activeTagFilters.value.includes(tag)));
+  }
+
+  // 归档过滤
+  if (!showArchived.value) {
+    result = result.filter((p) => !isArchived(p.id));
   }
 
   return result;
@@ -668,6 +701,10 @@ function handleAction(action: string, planId: number) {
     case "edit":
       editPlan(planId);
       break;
+    case "archive":
+    case "unarchive":
+      toggleArchive(planId);
+      break;
     case "delete":
       deletePlan(planId);
       break;
@@ -848,6 +885,21 @@ onMounted(async () => {
   border-color: var(--ai-main);
 }
 
+/* 归档开关 */
+.archive-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.archive-toggle input {
+  accent-color: var(--ai-main);
+}
+
 /* ========== 紧凑型计划列表区域 ========== */
 .plan-list-section {
   background: var(--bg-card);
@@ -917,6 +969,11 @@ onMounted(async () => {
 
 .plan-row.has-risk:hover {
   background: var(--warning-bg);
+}
+
+.plan-row--primary {
+  border-left: 3px solid var(--ai-main);
+  padding-left: calc(var(--space-4) - 3px);
 }
 
 /* 各列样式 */

@@ -100,7 +100,7 @@ defineExpose({
 .page {
   width: 100%;
   height: 100%;
-  padding: var(--space-4);
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
 }
@@ -232,18 +232,6 @@ defineExpose({
   box-shadow: var(--shadow-lg);
   animation: slideDown 0.3s ease;
 }
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .page__content {
   width: 100%;
   flex: 1;

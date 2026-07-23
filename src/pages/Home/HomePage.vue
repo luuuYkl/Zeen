@@ -50,45 +50,23 @@
       </div>
     </template>
 
+    <!-- ========== Today Hero 区域 ========== -->
+    <div class="today-hero">
+      <p class="today-hero__eyebrow">{{ heroEyebrow }}</p>
+      <h2 class="today-hero__title">{{ heroTitle }}</h2>
+      <p class="today-hero__desc">{{ heroDesc }}</p>
+      <div class="today-hero__footer">
+        <span class="today-hero__status">{{ heroStatus }}</span>
+        <div class="today-hero__actions">
+          <Button variant="primary" size="small" @click="goToCreateTask">添加任务</Button>
+          <Button variant="secondary" size="small" @click="goToFocusMode">专注模式</Button>
+        </div>
+      </div>
+    </div>
+
     <!-- ========== 主内容区 ========== -->
     <div class="page-wrapper">
       <div class="home-content">
-      <!-- 今日仪表盘摘要卡片 -->
-      <div class="dashboard-summary" data-onboarding="dashboard">
-        <div class="summary-card summary-pending" @click="goToCreateTask">
-          <div class="summary-icon"><IconList :size="20" /></div>
-          <div class="summary-info">
-            <span class="summary-value">{{ pendingCount }}</span>
-            <span class="summary-label">待办</span>
-          </div>
-        </div>
-        <div class="summary-card summary-done">
-          <div class="summary-icon"><IconCheck :size="20" /></div>
-          <div class="summary-info">
-            <span class="summary-value">{{ completedCount }}</span>
-            <span class="summary-label">已完成</span>
-          </div>
-        </div>
-        <div class="summary-card summary-focus" @click="goToFocusMode">
-          <div class="summary-icon"><IconFire :size="20" /></div>
-          <div class="summary-info">
-            <span class="summary-value">{{ focusTimeToday }}</span>
-            <span class="summary-label">专注</span>
-          </div>
-        </div>
-        <div class="summary-card summary-plan">
-          <div class="summary-icon"><IconBarChart :size="20" /></div>
-          <div class="summary-info">
-            <div class="summary-progress">
-              <div class="progress-bar-mini">
-                <div class="progress-fill-mini" :style="{ width: planProgress + '%' }"></div>
-              </div>
-              <span class="progress-text">{{ planProgress }}%</span>
-            </div>
-            <span class="summary-label">今日任务进度</span>
-          </div>
-        </div>
-      </div>
 
       <!-- 时间轴视图 - 展示今日任务的时间分布 -->
       <div class="timeline-section" data-onboarding="timeline">
@@ -122,12 +100,11 @@
 // ═══════════════════════════════════════════════════════════════
 // 依赖导入
 // ═══════════════════════════════════════════════════════════════
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { onMounted, onUnmounted, computed } from "vue";
 import { useRouter } from "vue-router";
 
 // 状态管理
 import { useTaskStore } from "@/store/tasks";
-import { useFocusStore } from "@/store/focus";
 import { useOnboarding, shouldShowOnboarding } from "@/composables/useOnboarding";       // 任务数据仓库
 import { useScheduleStore } from "@/store/schedules"; // 日程数据仓库
 
@@ -142,9 +119,6 @@ import FloatingActionButton from "@/components/common/FloatingActionButton.vue";
 import {
   IconFire,
   IconPlus,
-  IconList,
-  IconCheck,
-  IconBarChart,
 } from "@arco-design/web-vue/es/icon";
 
 // ═══════════════════════════════════════════════════════════════
@@ -152,49 +126,31 @@ import {
 // ═══════════════════════════════════════════════════════════════
 const router = useRouter();
 const taskStore = useTaskStore();
-const focusStore = useFocusStore();
 const onboarding = useOnboarding();
 const scheduleStore = useScheduleStore();
 
-// 今日日期字符串 (YYYY-MM-DD格式)
 const todayStr = new Date().toISOString().slice(0, 10);
 
-// ═══════════════════════════════════════════════════════════════
-// 仪表盘计算属性
-// ═══════════════════════════════════════════════════════════════
-const todayLabel = computed(() => {
-  const now = new Date();
-  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-  return `${now.getMonth() + 1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
+// ========== Today Hero 文案 ==========
+const todayTasks = computed(() =>
+  taskStore.tasks.filter(t => t?.start_date <= todayStr && t?.end_date >= todayStr)
+);
+const doneCount = computed(() => todayTasks.value.filter(t => t.status === 'done').length);
+const totalCount = computed(() => todayTasks.value.length);
+const heroEyebrow = computed(() =>
+  doneCount.value === totalCount.value && totalCount.value > 0 ? '今天全部完成了' : '今日概览'
+);
+const heroTitle = computed(() => {
+  if (totalCount.value === 0) return '今天还没有安排';
+  if (doneCount.value === totalCount.value) return '今天的任务都完成了';
+  return `今天可以继续推进 ${totalCount.value - doneCount.value} 项任务`;
 });
-
-const pendingCount = computed(() => {
-  return taskStore.tasks.filter(t => 
-    t.start_date <= todayStr && t.end_date >= todayStr && t.status !== 'done'
-  ).length;
-});
-
-const completedCount = computed(() => {
-  return taskStore.tasks.filter(t => 
-    t.start_date <= todayStr && t.end_date >= todayStr && t.status === 'done'
-  ).length;
-});
-
-const focusTimeToday = computed(() => {
-  const seconds = focusStore.todayFocusTime;
-  if (seconds === 0) return "0h";
-  const hours = Math.round((seconds / 3600) * 10) / 10;
-  return `${hours}h`;
-});
-
-const planProgress = computed(() => {
-  const tasks = taskStore.tasks.filter(t => 
-    t.start_date <= todayStr && t.end_date >= todayStr
-  );
-  if (tasks.length === 0) return 0;
-  const done = tasks.filter(t => t.status === 'done').length;
-  return Math.round((done / tasks.length) * 100);
-});
+const heroDesc = computed(() =>
+  doneCount.value === totalCount.value ? '可以看看明天的计划，或者休息一下' : '保持节奏，一项一项来'
+);
+const heroStatus = computed(() =>
+  doneCount.value === totalCount.value ? '✓ 全部完成' : `${doneCount.value} / ${totalCount.value} 已完成`
+);
 
 // ═══════════════════════════════════════════════════════════════
 // 导航函数 - 路由跳转
@@ -277,202 +233,109 @@ onMounted(() => {
 
 <style scoped>
 .page-wrapper {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
   max-width: 950px;
   margin: 0 auto;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
 .home-content {
+  max-width: 950px;
+  margin: 0 auto;
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 
-/* ========== 今日仪表盘摘要卡片 ========== */
-.dashboard-summary {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-3);
+.timeline-section {
   width: 100%;
-  max-width: 900px;
+  max-width: 950px;
+  flex: 1;
 }
 
-.summary-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--bg-card);
+/* ===== Today Hero ===== */
+.today-hero {
+  max-width: 950px;
+  margin: 0 auto var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, var(--bg-card) 0%, rgba(255, 255, 255, 0.02) 100%);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  cursor: default;
-  transition: all 200ms var(--ease-standard);
-}
-
-.summary-card:hover {
-  transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
-  border-color: var(--border-main);
 }
 
-.summary-pending { cursor: pointer; }
-.summary-focus { cursor: pointer; }
+.today-hero__eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--ai-main);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
 
-.summary-icon {
-  font-size: 24px;
-  width: 36px;
-  height: 36px;
+.today-hero__title {
+  margin: 0;
+  color: var(--text-main);
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.today-hero__desc {
+  max-width: 560px;
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+  line-height: 1.7;
+}
+
+.today-hero__footer {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  flex-shrink: 0;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
 }
 
-.summary-pending .summary-icon {
-  background: rgba(59, 130, 246, 0.1);
+.today-hero__status {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
 }
 
-.summary-done .summary-icon {
-  background: rgba(16, 185, 129, 0.1);
-}
-
-.summary-focus .summary-icon {
-  background: rgba(239, 68, 68, 0.1);
-}
-
-.summary-plan .summary-icon {
-  background: rgba(168, 85, 247, 0.1);
-}
-
-.summary-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.summary-value {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-emphasis);
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.summary-label {
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-/* 计划进度条 */
-.summary-progress {
+.today-hero__actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.progress-bar-mini {
-  flex: 1;
-  height: 6px;
-  background: var(--bg-card-hover);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  min-width: 40px;
-}
-
-.progress-fill-mini {
-  height: 100%;
-  background: linear-gradient(90deg, var(--ai-main), #A855F7);
-  border-radius: var(--radius-full);
-  transition: width 0.5s var(--ease-standard);
-}
-
-.progress-text {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ai-main);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 时间轴区域 */
-.timeline-section {
-  width: 100%;
-  max-width: 900px;
-  flex: 1;
-}
-
-/* 大屏幕优化 */
-@media (min-width: 1400px) {
-  .page-wrapper {
-    max-width: 1550px;
-  }
-
-  .timeline-section {
-    max-width: 1500px;
-  }
-  
-  .dashboard-summary {
-    max-width: 1500px;
-  }
-}
-
-/* 中等屏幕适配 */
-@media (min-width: 1024px) and (max-width: 1399px) {
-  .timeline-section {
-    max-width: 900px;
-  }
-  
-  .dashboard-summary {
-    max-width: 900px;
-  }
-}
-
-/* 平板和小屏幕 */
-@media (max-width: 1023px) {
-  .page-wrapper {
-    max-width: 100%;
-    padding: var(--space-3);
-  }
-
-  .home-content {
-    padding: 0;
-  }
-  
-  .timeline-section {
-    max-width: 100%;
-  }
-  
-  .dashboard-summary {
-    max-width: 100%;
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-/* 浮动操作按钮区域 */
-.desktop-fab {
-  position: fixed;
-  bottom: 2rem;
-  right: 2rem;
-  z-index: var(--z-fixed);
-}
-
-/* 顶栏按钮 */
+/* ===== 顶栏按钮轻量化 ===== */
 .desktop-cta {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.desktop-cta .focus-btn {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  box-shadow: none;
+}
+
+.desktop-cta .focus-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-card);
+}
+
+.desktop-cta .cta-main {
+  box-shadow: none;
 }
 
 .focus-btn {
@@ -481,14 +344,8 @@ onMounted(() => {
   gap: var(--space-2);
 }
 
-.focus-icon {
-  font-size: 16px;
-}
-
-.focus-text {
-  font-size: 14px;
-  font-weight: 500;
-}
+.focus-icon { font-size: 16px; }
+.focus-text { font-size: 14px; font-weight: 500; }
 
 .cta-main {
   display: flex;
@@ -496,13 +353,59 @@ onMounted(() => {
   gap: var(--space-2);
 }
 
-.cta-icon {
-  font-size: 16px;
-  font-weight: 600;
+.cta-icon { font-size: 16px; font-weight: 600; }
+.cta-text { font-size: 14px; font-weight: 500; }
+
+/* ===== FAB 低优先级 ===== */
+.desktop-fab {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: var(--z-fixed);
+  opacity: 0.85;
+  transition: opacity var(--dur-fast);
 }
 
-.cta-text {
-  font-size: 14px;
-  font-weight: 500;
+.desktop-fab:hover {
+  opacity: 1;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 768px) {
+  .today-hero {
+    margin: 0 var(--space-3) var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+  }
+
+  .today-hero__title {
+    font-size: 28px;
+  }
+
+  .today-hero__footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .today-hero__actions {
+    width: 100%;
+  }
+
+  .today-hero__actions > * {
+    flex: 1;
+  }
+
+  .page-wrapper {
+    max-width: 100%;
+    padding: var(--space-3);
+  }
+
+  .home-content {
+    max-width: 100%;
+  }
+
+  .timeline-section {
+    max-width: 100%;
+  }
 }
 </style>

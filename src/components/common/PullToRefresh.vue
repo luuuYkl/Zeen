@@ -266,16 +266,6 @@ defineExpose({
   animation: spin 1s linear infinite;
   color: var(--ai-main);
 }
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* 文字 */
 .pull-text {
   font-size: 12px;

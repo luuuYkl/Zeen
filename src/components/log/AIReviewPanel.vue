@@ -679,16 +679,6 @@ watch(
 .animate-spin {
   animation: spin 1s linear infinite;
 }
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* 复盘主体 — floating glass card with depth layers */
 .review-body {
   display: flex;
@@ -699,8 +689,8 @@ watch(
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--elevation-2);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-blur-medium));
+  -webkit-backdrop-filter: blur(var(--glass-blur-medium));
   transition: 
     background-color var(--dur-normal) var(--ease-spring-smooth),
     border-color var(--dur-normal) var(--ease-spring-smooth),
